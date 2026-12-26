@@ -118,10 +118,12 @@ const VerifyMagicLink: React.FC = () => {
               onChange={(e) => setTotpCode(e.target.value)}
               required
               autoFocus
-              inputProps={{ inputMode: 'numeric', maxLength: 10 }}
               disabled={submitting}
               sx={{ mb: 2 }}
               helperText="A backup code also works if you don't have your authenticator handy."
+              slotProps={{
+                htmlInput: { inputMode: 'numeric', maxLength: 10 }
+              }}
             />
             <Button fullWidth type="submit" variant="contained" size="large" disabled={submitting}>
               {submitting ? <CircularProgress size={24} /> : 'Verify'}

@@ -63,11 +63,13 @@ const BlockingAlert: React.FC<BlockingAlertProps> = ({
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderTop: 4,
-          borderColor: config.color,
-        },
+      slotProps={{
+        paper: {
+          sx: {
+            borderTop: 4,
+            borderColor: config.color,
+          },
+        }
       }}
     >
       <DialogContent>

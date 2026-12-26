@@ -30,19 +30,23 @@ export default function MeaningSelect({ target, value, units, label, disabled, o
       // Moving to another stage drops what belonged to the old one.
       onChange(stageMeaning(merged.stage, merged.stage === parts.stage ? merged.disposition : '', merged.stage === parts.stage ? merged.participation : []));
     };
-    return <Stack spacing={1}>
-      <TextField {...common} value={parts.stage} inputProps={{ 'aria-label': `Member status for "${label}"` }} onChange={(event) => change({ stage: event.target.value })}>
-        {none}
-        {Object.entries(STAGE_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>{text}</MenuItem>)}
-      </TextField>
-      {parts.stage === 'historical' && <TextField {...common} value={parts.disposition} label="Disposition"
-        onChange={(event) => change({ disposition: event.target.value })}>
-        {none}
-        {Object.entries(DISPOSITION_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>{text}</MenuItem>)}
-      </TextField>}
-      {parts.stage !== '' && parts.stage !== 'historical' && <ParticipationSelect value={parts.participation} disabled={disabled}
-        label="Participation" onChange={(next) => change({ participation: next })} />}
-    </Stack>;
+    return (
+      <Stack spacing={1}>
+        <TextField {...common} value={parts.stage} onChange={(event) => change({ stage: event.target.value })} slotProps={{
+          htmlInput: { 'aria-label': `Member status for "${label}"` }
+        }}>
+          {none}
+          {Object.entries(STAGE_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>{text}</MenuItem>)}
+        </TextField>
+        {parts.stage === 'historical' && <TextField {...common} value={parts.disposition} label="Disposition"
+          onChange={(event) => change({ disposition: event.target.value })}>
+          {none}
+          {Object.entries(DISPOSITION_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>{text}</MenuItem>)}
+        </TextField>}
+        {parts.stage !== '' && parts.stage !== 'historical' && <ParticipationSelect value={parts.participation} disabled={disabled}
+          label="Participation" onChange={(next) => change({ participation: next })} />}
+      </Stack>
+    );
   }
 
   // ---------- Participation settings ----------
@@ -56,33 +60,48 @@ export default function MeaningSelect({ target, value, units, label, disabled, o
   const options = target.kind === 'yesno' ? [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]
     : target.kind === 'unit' ? units.map((unit) => ({ value: String(unit.value), label: unit.label }))
       : target.choices;
-  return <TextField {...common} value={encodeMeaning(value)} inputProps={{ 'aria-label': `Meaning of "${label}"` }}
-    onChange={(event) => onChange(decodeMeaning(target.kind, event.target.value))}>
-    {none}
-    {options.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-  </TextField>;
+  return (
+    <TextField {...common} value={encodeMeaning(value)} onChange={(event) => onChange(decodeMeaning(target.kind, event.target.value))}
+      slotProps={{
+        htmlInput: { 'aria-label': `Meaning of "${label}"` }
+      }}>
+      {none}
+      {options.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+    </TextField>
+  );
 }
 
 // A multi-select shows a checkbox on every option (DESIGN.md "Multi-Select Menus").
 function ParticipationSelect({ value, label, disabled, onChange }: {
   value: string[]; label: string; disabled: boolean; onChange: (next: string[]) => void;
 }) {
-  return <TextField select size="small" fullWidth disabled={disabled} label={label} value={value}
-    SelectProps={{
-      multiple: true,
-      displayEmpty: true,
-      renderValue: (selected) => (selected as string[]).length
-        ? (selected as string[]).map((code) => PARTICIPATION_LABELS[code as keyof typeof PARTICIPATION_LABELS] ?? code).join(', ')
-        : 'None chosen',
-    }}
-    InputLabelProps={{ shrink: true }}
-    onChange={(event) => {
-      const next = event.target.value as unknown;
-      onChange(typeof next === 'string' ? next.split(',') : (next as string[]));
-    }}>
-    {Object.entries(PARTICIPATION_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>
-      <Checkbox checked={value.includes(code)} sx={{ mr: 1 }} />
-      <ListItemText primary={text} />
-    </MenuItem>)}
-  </TextField>;
+  return (
+    <TextField
+      select
+      size="small"
+      fullWidth
+      disabled={disabled}
+      label={label}
+      value={value}
+      onChange={(event) => {
+        const next = event.target.value as unknown;
+        onChange(typeof next === 'string' ? next.split(',') : (next as string[]));
+      }}
+      slotProps={{
+        select: {
+          multiple: true,
+          displayEmpty: true,
+          renderValue: (selected) => (selected as string[]).length
+            ? (selected as string[]).map((code) => PARTICIPATION_LABELS[code as keyof typeof PARTICIPATION_LABELS] ?? code).join(', ')
+            : 'None chosen',
+        },
+
+        inputLabel: { shrink: true }
+      }}>
+      {Object.entries(PARTICIPATION_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>
+        <Checkbox checked={value.includes(code)} sx={{ mr: 1 }} />
+        <ListItemText primary={text} />
+      </MenuItem>)}
+    </TextField>
+  );
 }

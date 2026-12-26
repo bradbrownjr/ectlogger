@@ -123,8 +123,10 @@ const CalendarFeedSection: React.FC<Props> = ({ preferUtc }) => {
           {feed.url ? (
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
               <TextField label="Calendar link" value={feed.url} size="small"
-                onFocus={(event) => event.target.select()} InputProps={{ readOnly: true }}
-                sx={{ flex: '1 1 240px' }} />
+                onFocus={(event) => event.target.select()} sx={{ flex: '1 1 240px' }}
+                slotProps={{
+                  input: { readOnly: true }
+                }} />
               <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={copy} sx={{ minHeight: 44 }}>
                 Copy
               </Button>

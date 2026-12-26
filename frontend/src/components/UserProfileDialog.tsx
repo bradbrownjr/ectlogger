@@ -85,7 +85,9 @@ const UserProfileDialog: React.FC<UserProfileDialogProps> = ({ userId, callsign,
   const open = userId !== null || !!callsign;
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 3 } } }}>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 3 } } }
+    }}>
       {/* Close button — no title bar */}
       <IconButton onClick={onClose} size="small" sx={{ position: 'absolute', right: 8, top: 8, zIndex: 1 }}>
         <CloseIcon fontSize="small" />

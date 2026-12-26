@@ -117,7 +117,9 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
   );
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 3 } } }}>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 3 } } }
+    }}>
       <IconButton onClick={onClose} size="small" aria-label="Close" sx={{ position: 'absolute', right: 8, top: 8, zIndex: 1 }}>
         <CloseIcon fontSize="small" />
       </IconButton>

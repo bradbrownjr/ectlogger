@@ -124,7 +124,9 @@ export function RecordDialog({ team, board, section, dismiss, done }: {
     }
   };
   const field = (key: keyof typeof text, label: string, rows: number) => <TextField key={key} multiline minRows={rows} label={label}
-    inputProps={{ maxLength: 10000 }} value={text[key]} onChange={event => setText({ ...text, [key]: event.target.value })} />;
+    value={text[key]} onChange={event => setText({ ...text, [key]: event.target.value })} slotProps={{
+    htmlInput: { maxLength: 10000 }
+  }} />;
   return <MemberDialog title={headings[section]} action="Save" maxWidth="sm" busy={busy} error={error} onClose={dismiss} onSubmit={submit}>
     <Typography variant="body2" color="text.secondary">{readers}</Typography>
     {section === 'notes' ? field('notes', 'Notes', 10) : <>

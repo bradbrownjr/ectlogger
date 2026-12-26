@@ -29,19 +29,23 @@ export default function NeedsAttention({ teamId }: { teamId: number }) {
 
   if (failed) return <Alert severity="error">Could not load what needs attention.</Alert>;
   if (!rows?.length) return null;
-  return <Paper component="section" aria-labelledby="needs-attention" variant="outlined">
-    <Box sx={dashboardHeading}>
-      <WarningAmberOutlinedIcon color="primary" fontSize="small" />
-      <Typography id="needs-attention" variant="subtitle1" component="h2">Needs attention</Typography>
-    </Box>
-    <List disablePadding>{rows.map((row, index) => <ListItem key={row.key} disablePadding divider={index < rows.length - 1}>
-      <ListItemButton component={RouterLink} to={row.to} sx={{ minHeight: 48, gap: 1 }}>
-        {/* Overdue rows carry the error colour and icon; due-soon rows a clock; a row with nothing for the viewer to do an hourglass. */}
-        <ListItemIcon sx={{ minWidth: 0 }}>{row.overdue ? <ErrorOutlineIcon color="error" fontSize="small" />
-          : row.quiet ? <HourglassEmptyIcon color="action" fontSize="small" /> : <ScheduleIcon color="action" fontSize="small" />}</ListItemIcon>
-        <ListItemText primary={row.text} primaryTypographyProps={row.quiet ? { color: 'text.secondary' } : undefined} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />
-        <ChevronRightIcon fontSize="small" color="action" />
-      </ListItemButton>
-    </ListItem>)}</List>
-  </Paper>;
+  return (
+    <Paper component="section" aria-labelledby="needs-attention" variant="outlined">
+      <Box sx={dashboardHeading}>
+        <WarningAmberOutlinedIcon color="primary" fontSize="small" />
+        <Typography id="needs-attention" variant="subtitle1" component="h2">Needs attention</Typography>
+      </Box>
+      <List disablePadding>{rows.map((row, index) => <ListItem key={row.key} disablePadding divider={index < rows.length - 1}>
+        <ListItemButton component={RouterLink} to={row.to} sx={{ minHeight: 48, gap: 1 }}>
+          {/* Overdue rows carry the error colour and icon; due-soon rows a clock; a row with nothing for the viewer to do an hourglass. */}
+          <ListItemIcon sx={{ minWidth: 0 }}>{row.overdue ? <ErrorOutlineIcon color="error" fontSize="small" />
+            : row.quiet ? <HourglassEmptyIcon color="action" fontSize="small" /> : <ScheduleIcon color="action" fontSize="small" />}</ListItemIcon>
+          <ListItemText primary={row.text} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} slotProps={{
+            primary: row.quiet ? { color: 'text.secondary' } : undefined
+          }} />
+          <ChevronRightIcon fontSize="small" color="action" />
+        </ListItemButton>
+      </ListItem>)}</List>
+    </Paper>
+  );
 }

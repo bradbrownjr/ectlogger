@@ -64,7 +64,9 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{ sx: { borderTop: 4, borderColor: 'warning.main' } }}
+      slotProps={{
+        paper: { sx: { borderTop: 4, borderColor: 'warning.main' } }
+      }}
     >
       <DialogContent>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
@@ -73,14 +75,18 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
             <Typography variant="h6" gutterBottom>
               {creating === 'team' ? 'Cannot Create Team Yet' : 'Cannot Create Schedule Yet'}
             </Typography>
-            <Typography variant="body1" color="text.secondary" paragraph>
+            <Typography variant="body1" color="text.secondary" sx={{
+              marginBottom: "16px"
+            }}>
               {message}
             </Typography>
 
             {/* Before sending: explain the option and collect an optional note */}
             {!sent && (
               <>
-                <Typography variant="body1" color="text.secondary" paragraph>
+                <Typography variant="body1" color="text.secondary" sx={{
+                  marginBottom: "16px"
+                }}>
                   An administrator can give you early access. Send them a request below, and you will get an email when it is granted.
                 </Typography>
                 <TextField
@@ -91,8 +97,10 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
                   multiline
                   minRows={2}
                   fullWidth
-                  inputProps={{ maxLength: 1000 }}
                   disabled={sending}
+                  slotProps={{
+                    htmlInput: { maxLength: 1000 }
+                  }}
                 />
               </>
             )}

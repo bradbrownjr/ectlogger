@@ -251,9 +251,11 @@ const SecurityTab: React.FC = () => {
             label="Two-factor code"
             value={emailCode}
             onChange={(e) => setEmailCode(e.target.value)}
-            inputProps={{ inputMode: 'numeric', autoComplete: 'one-time-code' }}
             required
             sx={{ flex: '0 1 180px' }}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code' }
+            }}
           />
         )}
         <Button type="submit" variant="contained" disabled={emailLocked || emailBusy || !newEmail.trim()} sx={{ minHeight: 56 }}>
@@ -439,9 +441,11 @@ const SecurityTab: React.FC = () => {
             onChange={(e) => setMfaCode(e.target.value)}
             required
             autoFocus
-            inputProps={{ inputMode: 'numeric', maxLength: 10 }}
             disabled={mfaBusy}
             sx={{ mb: 2 }}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', maxLength: 10 }
+            }}
           />
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Button type="submit" variant="contained" disabled={mfaBusy}>

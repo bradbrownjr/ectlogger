@@ -251,7 +251,9 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
             placeholder="Memorial Day"
             fullWidth
             margin="normal"
-            inputProps={{ maxLength: 100 }}
+            slotProps={{
+              htmlInput: { maxLength: 100 }
+            }}
           />
           <FormControl fullWidth margin="normal">
             <InputLabel>Repeats</InputLabel>
@@ -269,7 +271,9 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
               onChange={(e) => setForm({ ...form, on_date: e.target.value || null })}
               fullWidth
               margin="normal"
-              InputLabelProps={{ shrink: true }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
           )}
 

@@ -27,19 +27,21 @@ const AdminFilterBar: React.FC<AdminFilterBarProps> = ({ value, onChange, placeh
       value={value}
       onChange={(e) => onChange(e.target.value)}
       sx={{ flex: { xs: '1 1 100%', sm: '1 1 240px' }, maxWidth: { sm: maxWidth } }}
-      InputProps={{
-        startAdornment: (
-          <InputAdornment position="start">
-            <SearchIcon color="action" />
-          </InputAdornment>
-        ),
-        endAdornment: value && (
-          <InputAdornment position="end">
-            <IconButton size="small" onClick={() => onChange('')} aria-label="Clear filter">
-              <ClearIcon fontSize="small" />
-            </IconButton>
-          </InputAdornment>
-        ),
+      slotProps={{
+        input: {
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon color="action" />
+            </InputAdornment>
+          ),
+          endAdornment: value && (
+            <InputAdornment position="end">
+              <IconButton size="small" onClick={() => onChange('')} aria-label="Clear filter">
+                <ClearIcon fontSize="small" />
+              </IconButton>
+            </InputAdornment>
+          ),
+        }
       }}
     />
     {children}

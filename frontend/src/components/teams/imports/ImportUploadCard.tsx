@@ -83,75 +83,79 @@ export default function ImportUploadCard({ teamId, allowed, initial, onUploaded 
     }
   };
 
-  return <Paper variant="outlined" component="section" aria-label="Upload an import file" sx={{ p: { xs: 2, sm: 3 } }}>
-    <Stack spacing={2}>
-      <Typography variant="h6" component="h2">Import a file</Typography>
-      <Typography variant="body2" color="text.secondary">
-        {kind === 'assets' ? 'Give each new item a key and say where it is.'
-          : kind === 'sweeps' ? 'Add the antenna system first. Import past tests only.'
-          : kind === 'radio_plans' ? 'One row for each line of a plan. Each plan is saved as a draft for you to adopt.'
-          : kind === 'past_activities' ? 'Use one row per person at each activity. Give those rows the same activity key.'
-          : 'Import members first, then equipment, then stations, then what works on each station.'}
-      </Typography>
-      <TextField select label="File kind" size="small" value={kind} disabled={busy} onChange={(event) => setKind(event.target.value as TeamImportKind)} fullWidth sx={{ maxWidth: 420, '& .MuiInputBase-root': { minHeight: 44 } }}>
-        {kinds.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
-      </TextField>
-      {error && <TeamError message={error} />}
-
-      {/* ========== FILE ========== */}
-      <Stack spacing={1} alignItems="flex-start">
-        <Button component="label" variant="outlined" color="inherit" disabled={busy} startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }}>
-          {file ? 'Choose a different file' : 'Choose a CSV file'}
-          <input type="file" hidden accept=".csv,text/csv" onChange={(event) => { pick(event.target.files?.[0] ?? null); event.target.value = ''; }} />
-        </Button>
-        {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.name} ({formatFileSize(file.size)})</Typography>}
-        {problem && <Alert severity="error" sx={{ alignSelf: 'stretch' }}>{problem}</Alert>}
+  return (
+    <Paper variant="outlined" component="section" aria-label="Upload an import file" sx={{ p: { xs: 2, sm: 3 } }}>
+      <Stack spacing={2}>
+        <Typography variant="h6" component="h2">Import a file</Typography>
         <Typography variant="body2" color="text.secondary">
-          Up to 2 MB and 2,000 rows. Save the file as CSV UTF-8.
+          {kind === 'assets' ? 'Give each new item a key and say where it is.'
+            : kind === 'sweeps' ? 'Add the antenna system first. Import past tests only.'
+            : kind === 'radio_plans' ? 'One row for each line of a plan. Each plan is saved as a draft for you to adopt.'
+            : kind === 'past_activities' ? 'Use one row per person at each activity. Give those rows the same activity key.'
+            : 'Import members first, then equipment, then stations, then what works on each station.'}
         </Typography>
+        <TextField select label="File kind" size="small" value={kind} disabled={busy} onChange={(event) => setKind(event.target.value as TeamImportKind)} fullWidth sx={{ maxWidth: 420, '& .MuiInputBase-root': { minHeight: 44 } }}>
+          {kinds.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
+        </TextField>
+        {error && <TeamError message={error} />}
 
+        {/* ========== FILE ========== */}
+        <Stack spacing={1} alignItems="flex-start">
+          <Button component="label" variant="outlined" color="inherit" disabled={busy} startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }}>
+            {file ? 'Choose a different file' : 'Choose a CSV file'}
+            <input type="file" hidden accept=".csv,text/csv" onChange={(event) => { pick(event.target.files?.[0] ?? null); event.target.value = ''; }} />
+          </Button>
+          {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.name} ({formatFileSize(file.size)})</Typography>}
+          {problem && <Alert severity="error" sx={{ alignSelf: 'stretch' }}>{problem}</Alert>}
+          <Typography variant="body2" color="text.secondary">
+            Up to 2 MB and 2,000 rows. Save the file as CSV UTF-8.
+          </Typography>
+
+        </Stack>
+
+        {/* ========== SOURCE NAME ========== */}
+        {importHasSource(kind) && <TextField label="Source name" size="small" value={source} disabled={busy} fullWidth
+          onChange={(event) => setSource(event.target.value)} helperText="Use the same source name for related files and re-imports."
+          slotProps={{
+            htmlInput: { maxLength: SOURCE_NAME_MAX }
+          }} />}
+
+        {/* ========== PROGRESS ========== */}
+        {/* At 100% the server is still reading the file. */}
+        {busy && progress !== null && <Box aria-live="polite">
+          <Typography variant="body2" color="text.secondary">{progress < 100 ? `Uploading ${progress}%` : 'Reading the file'}</Typography>
+          <LinearProgress variant="determinate" value={progress} />
+        </Box>}
+
+        <Box>
+          <Button variant="contained" color="primary" disabled={!file || Boolean(problem) || busy} onClick={() => void upload()}
+            startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Upload and continue</Button>
+        </Box>
+
+        {/* ========== TEMPLATES AND REFERENCE KEYS ========== */}
+        <Box component="section" aria-label="Templates and keys">
+          <Typography variant="h6" component="h3">Templates and keys</Typography>
+          {/* Radio plans are matched by name and have no source or keys. */}
+          {kinds.some((entry) => importHasSource(entry.value)) && <Typography variant="body2" color="text.secondary">
+            Reference keys connect files that use the same source name.
+          </Typography>}
+          {kinds.map((entry) => <Box key={entry.value} sx={{ py: 1, borderBottom: 1, borderColor: 'divider',
+            '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
+            <Typography>{entry.label}</Typography>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <TemplateButtons label={entry.label} disabled={templateBusy || busy} onDownload={(example) => downloadTemplate(entry.value, example)} />
+              <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys(entry.value)}
+                aria-label={`${entry.label} ${entry.value === 'radio_plans' ? 'plan names' : 'reference keys'}`} sx={{ minHeight: 44, textTransform: 'none' }}
+                startIcon={<FileDownloadOutlinedIcon />}>{entry.value === 'radio_plans' ? 'Plan names' : 'Reference keys'}</Button>
+            </Stack>
+            {/* The guide lists the accepted labels and gives a worked attendance example. */}
+            {entry.value === 'past_activities' && <Button href={PAST_ACTIVITIES_GUIDE}
+              sx={{ minHeight: 44, textTransform: 'none' }}>How to import past activities</Button>}
+          </Box>)}
+          {templateError && <Alert severity="error" sx={{ mt: 1 }}>{templateError}</Alert>}
+          {keysError && <Alert severity="error" sx={{ mt: 1 }}>{keysError}</Alert>}
+        </Box>
       </Stack>
-
-      {/* ========== SOURCE NAME ========== */}
-      {importHasSource(kind) && <TextField label="Source name" size="small" value={source} disabled={busy} fullWidth
-        onChange={(event) => setSource(event.target.value)} inputProps={{ maxLength: SOURCE_NAME_MAX }}
-        helperText="Use the same source name for related files and re-imports." />}
-
-      {/* ========== PROGRESS ========== */}
-      {/* At 100% the server is still reading the file. */}
-      {busy && progress !== null && <Box aria-live="polite">
-        <Typography variant="body2" color="text.secondary">{progress < 100 ? `Uploading ${progress}%` : 'Reading the file'}</Typography>
-        <LinearProgress variant="determinate" value={progress} />
-      </Box>}
-
-      <Box>
-        <Button variant="contained" color="primary" disabled={!file || Boolean(problem) || busy} onClick={() => void upload()}
-          startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Upload and continue</Button>
-      </Box>
-
-      {/* ========== TEMPLATES AND REFERENCE KEYS ========== */}
-      <Box component="section" aria-label="Templates and keys">
-        <Typography variant="h6" component="h3">Templates and keys</Typography>
-        {/* Radio plans are matched by name and have no source or keys. */}
-        {kinds.some((entry) => importHasSource(entry.value)) && <Typography variant="body2" color="text.secondary">
-          Reference keys connect files that use the same source name.
-        </Typography>}
-        {kinds.map((entry) => <Box key={entry.value} sx={{ py: 1, borderBottom: 1, borderColor: 'divider',
-          '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
-          <Typography>{entry.label}</Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <TemplateButtons label={entry.label} disabled={templateBusy || busy} onDownload={(example) => downloadTemplate(entry.value, example)} />
-            <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys(entry.value)}
-              aria-label={`${entry.label} ${entry.value === 'radio_plans' ? 'plan names' : 'reference keys'}`} sx={{ minHeight: 44, textTransform: 'none' }}
-              startIcon={<FileDownloadOutlinedIcon />}>{entry.value === 'radio_plans' ? 'Plan names' : 'Reference keys'}</Button>
-          </Stack>
-          {/* The guide lists the accepted labels and gives a worked attendance example. */}
-          {entry.value === 'past_activities' && <Button href={PAST_ACTIVITIES_GUIDE}
-            sx={{ minHeight: 44, textTransform: 'none' }}>How to import past activities</Button>}
-        </Box>)}
-        {templateError && <Alert severity="error" sx={{ mt: 1 }}>{templateError}</Alert>}
-        {keysError && <Alert severity="error" sx={{ mt: 1 }}>{keysError}</Alert>}
-      </Box>
-    </Stack>
-  </Paper>;
+    </Paper>
+  );
 }

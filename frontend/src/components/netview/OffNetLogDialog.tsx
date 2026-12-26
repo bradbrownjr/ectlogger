@@ -179,7 +179,9 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
         </IconButton>
       </DialogTitle>
       <DialogContent dividers>
-        <Typography variant="body2" color="text.secondary" paragraph>
+        <Typography variant="body2" color="text.secondary" sx={{
+          marginBottom: "16px"
+        }}>
           What a station did away from this net, such as checking in to another net or sending a Winlink message.
           Each entry is a line on this net's ICS-309. Log that it happened, not the message itself.
         </Typography>
@@ -212,9 +214,11 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
                   type="datetime-local"
                   value={draft.time}
                   onChange={(e) => setDraft({ ...draft, time: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
                   size="small"
                   required
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }}
                 />
                 {/* Net control logs for any station; a station logs as itself */}
                 <TextField
@@ -225,7 +229,9 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
                   helperText={log?.adds_accepted ? 'The station that made the contact' : 'Your callsign'}
                   size="small"
                   required
-                  inputProps={{ maxLength: 100 }}
+                  slotProps={{
+                    htmlInput: { maxLength: 100 }
+                  }}
                 />
                 <TextField
                   label="To"
@@ -234,7 +240,9 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
                   onChange={(e) => setDraft({ ...draft, to_station: e.target.value })}
                   size="small"
                   required
-                  inputProps={{ maxLength: 200 }}
+                  slotProps={{
+                    htmlInput: { maxLength: 200 }
+                  }}
                 />
                 {/* A text box with suggestions, not a pick-list: off-net activity
                     is usually on a frequency this net doesn't use (another
@@ -249,7 +257,10 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
                   renderInput={(params) => (
                     <TextField {...params} label="Channel" placeholder="147.345 FM, 3.940 LSB, a DMR talkgroup, Winlink" size="small"
                       helperText="Type any frequency, or pick one of this net's"
-                      inputProps={{ ...params.inputProps, maxLength: 200 }} />
+                      slotProps={{
+                        ...params.slotProps,
+                        htmlInput: { ...params.slotProps.htmlInput, maxLength: 200 }
+                      }} />
                   )}
                 />
               </Box>
@@ -261,7 +272,9 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
                 size="small"
                 required
                 multiline
-                inputProps={{ maxLength: 1000 }}
+                slotProps={{
+                  htmlInput: { maxLength: 1000 }
+                }}
               />
               <TextField
                 label="Message ID (optional)"
@@ -269,7 +282,9 @@ const OffNetLogDialog: React.FC<OffNetLogDialogProps> = ({ open, onClose, netId,
                 value={draft.message_id}
                 onChange={(e) => setDraft({ ...draft, message_id: e.target.value })}
                 size="small"
-                inputProps={{ maxLength: 100 }}
+                slotProps={{
+                  htmlInput: { maxLength: 100 }
+                }}
               />
               {!log?.adds_accepted && (
                 <Typography variant="caption" color="text.secondary">

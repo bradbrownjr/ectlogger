@@ -107,70 +107,88 @@ function Editor({ teamId, planId }: { teamId: number; planId?: number }) {
     });
   };
 
-  return <Stack spacing={2}>
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}>
-      <BackArrow to={back} label={planId === undefined ? 'Back to the radio plans' : 'Back to the plan'} />{title}
-    </Typography>
-    {error && <Alert severity="error">{error}</Alert>}
-    {!draft && !error && <CircularProgress aria-label="Loading the radio plan" />}
-    {draft && <Box component="form" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}><Stack spacing={2}>
-      {/* Shows when this starts or continues a draft beside a plan in force. */}
-      {plan?.adopted && <Alert severity="info">Version {plan.adopted.number} stays in force until this draft is adopted.</Alert>}
+  return (
+    <Stack spacing={2}>
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <BackArrow to={back} label={planId === undefined ? 'Back to the radio plans' : 'Back to the plan'} />{title}
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {!draft && !error && <CircularProgress aria-label="Loading the radio plan" />}
+      {draft && <Box component="form" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}><Stack spacing={2}>
+        {/* Shows when this starts or continues a draft beside a plan in force. */}
+        {plan?.adopted && <Alert severity="info">Version {plan.adopted.number} stays in force until this draft is adopted.</Alert>}
 
-      {/* ========== WHEN IT IS USED ========== */}
-      <Paper sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={2}>
-        <TextField label="Name" required value={draft.name} fullWidth placeholder="Storm activation" inputProps={{ maxLength: PLAN_LIMITS.name }} onChange={(e) => set({ name: e.target.value })} />
-        <TextField label="For" value={draft.purpose ?? ''} fullWidth multiline placeholder="Coastal storms and wide power outages" inputProps={{ maxLength: PLAN_LIMITS.text }} onChange={(e) => set({ purpose: e.target.value })} />
-        <TextField label="Start listening" value={draft.start_when ?? ''} fullWidth multiline placeholder="When the county EMA calls, or when phones are out" inputProps={{ maxLength: PLAN_LIMITS.text }} onChange={(e) => set({ start_when: e.target.value })} />
-        {/* ---------- Listening windows ---------- */}
-        <Box role="group" aria-label="Listening windows">
-          <Typography variant="subtitle2">Listening windows</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Times are {zoneName(timeZone)}, from the team's settings.</Typography>
-          <Stack spacing={1.5}>
-            {draft.windows.map((window, index) => <Box key={index} sx={{ display: 'grid', gap: 1, alignItems: 'center', gridTemplateColumns: { xs: '1fr 1fr 44px', sm: '1fr 150px 150px 44px' } }}>
-              <TextField label="When" value={window.when ?? ''} placeholder="First ten minutes of each hour" inputProps={{ maxLength: PLAN_LIMITS.when }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} onChange={(e) => setWindow(index, { when: e.target.value })} />
-              <TextField label="From" type="time" value={window.start ?? ''} InputLabelProps={{ shrink: true }} onChange={(e) => setWindow(index, { start: e.target.value || null })} />
-              <TextField label="To" type="time" value={window.end ?? ''} disabled={!window.start} InputLabelProps={{ shrink: true }} onChange={(e) => setWindow(index, { end: e.target.value || null })} />
-              <Tooltip title="Remove"><IconButton aria-label={`Remove listening window ${index + 1}`} color="error" sx={{ width: 44, height: 44 }}
-                onClick={() => set({ windows: draft.windows.filter((_, i) => i !== index) })}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
-            </Box>)}
-          </Stack>
-          {draft.windows.length < PLAN_LIMITS.windows && <Button startIcon={<AddIcon />} sx={{ mt: 1, minHeight: 44 }} onClick={() => set({ windows: [...draft.windows, EMPTY_WINDOW] })}>Add a window</Button>}
-        </Box>
-        <TextField label="If nobody is heard" value={draft.if_unheard ?? ''} fullWidth multiline placeholder="Call twice, wait five minutes, then go to the alternate" inputProps={{ maxLength: PLAN_LIMITS.text }} onChange={(e) => set({ if_unheard: e.target.value })} />
-        <TextField label="Who may order a switch" value={draft.switch_authority ?? ''} fullWidth multiline placeholder="Net control or the emergency coordinator" inputProps={{ maxLength: PLAN_LIMITS.text }} onChange={(e) => set({ switch_authority: e.target.value })} />
-      </Stack></Paper>
+        {/* ========== WHEN IT IS USED ========== */}
+        <Paper sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={2}>
+          <TextField label="Name" required value={draft.name} fullWidth placeholder="Storm activation" onChange={(e) => set({ name: e.target.value })} slotProps={{
+            htmlInput: { maxLength: PLAN_LIMITS.name }
+          }} />
+          <TextField label="For" value={draft.purpose ?? ''} fullWidth multiline placeholder="Coastal storms and wide power outages" onChange={(e) => set({ purpose: e.target.value })} slotProps={{
+            htmlInput: { maxLength: PLAN_LIMITS.text }
+          }} />
+          <TextField label="Start listening" value={draft.start_when ?? ''} fullWidth multiline placeholder="When the county EMA calls, or when phones are out" onChange={(e) => set({ start_when: e.target.value })} slotProps={{
+            htmlInput: { maxLength: PLAN_LIMITS.text }
+          }} />
+          {/* ---------- Listening windows ---------- */}
+          <Box role="group" aria-label="Listening windows">
+            <Typography variant="subtitle2">Listening windows</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Times are {zoneName(timeZone)}, from the team's settings.</Typography>
+            <Stack spacing={1.5}>
+              {draft.windows.map((window, index) => <Box key={index} sx={{ display: 'grid', gap: 1, alignItems: 'center', gridTemplateColumns: { xs: '1fr 1fr 44px', sm: '1fr 150px 150px 44px' } }}>
+                <TextField label="When" value={window.when ?? ''} placeholder="First ten minutes of each hour" sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} onChange={(e) => setWindow(index, { when: e.target.value })} slotProps={{
+                  htmlInput: { maxLength: PLAN_LIMITS.when }
+                }} />
+                <TextField label="From" type="time" value={window.start ?? ''} onChange={(e) => setWindow(index, { start: e.target.value || null })} slotProps={{
+                  inputLabel: { shrink: true }
+                }} />
+                <TextField label="To" type="time" value={window.end ?? ''} disabled={!window.start} onChange={(e) => setWindow(index, { end: e.target.value || null })} slotProps={{
+                  inputLabel: { shrink: true }
+                }} />
+                <Tooltip title="Remove"><IconButton aria-label={`Remove listening window ${index + 1}`} color="error" sx={{ width: 44, height: 44 }}
+                  onClick={() => set({ windows: draft.windows.filter((_, i) => i !== index) })}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
+              </Box>)}
+            </Stack>
+            {draft.windows.length < PLAN_LIMITS.windows && <Button startIcon={<AddIcon />} sx={{ mt: 1, minHeight: 44 }} onClick={() => set({ windows: [...draft.windows, EMPTY_WINDOW] })}>Add a window</Button>}
+          </Box>
+          <TextField label="If nobody is heard" value={draft.if_unheard ?? ''} fullWidth multiline placeholder="Call twice, wait five minutes, then go to the alternate" onChange={(e) => set({ if_unheard: e.target.value })} slotProps={{
+            htmlInput: { maxLength: PLAN_LIMITS.text }
+          }} />
+          <TextField label="Who may order a switch" value={draft.switch_authority ?? ''} fullWidth multiline placeholder="Net control or the emergency coordinator" onChange={(e) => set({ switch_authority: e.target.value })} slotProps={{
+            htmlInput: { maxLength: PLAN_LIMITS.text }
+          }} />
+        </Stack></Paper>
 
-      {/* ========== THE LINES, BY ROLE ========== */}
-      <SharedNotes entries={draft.entries} />
-      {PLAN_ROLES.map(({ value: role, label }) => {
-        const lines = draft.entries.filter((entry) => entry.role === role);
-        return <Paper key={role} component="section" aria-label={label} sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={1.5} alignItems="stretch">
-          <Typography variant="h6" component="h2">{label}</Typography>
-          {lines.map((entry, index) => <PlanEntryFields key={entry.key} entry={entry} label={`${label} ${index + 1}`} frequencies={frequencies}
-            known={draft.entries.flatMap((other) => other.depends_on)} first={index === 0} last={index === lines.length - 1}
-            onChange={(change) => setLine(entry.key, change)} onMove={(delta) => moveLine(role, index, delta)}
-            onRemove={() => set({ entries: draft.entries.filter((other) => other.key !== entry.key) })}
-            onNewFrequency={() => setAdding(entry.key)} />)}
-          {/* Hidden at the limit that keeps the card on one page. */}
-          {draft.entries.length < PLAN_LIMITS.entries && <Button startIcon={<AddIcon />} sx={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => addLine(role)}>Add {label.toLowerCase()}</Button>}
-        </Stack></Paper>;
-      })}
+        {/* ========== THE LINES, BY ROLE ========== */}
+        <SharedNotes entries={draft.entries} />
+        {PLAN_ROLES.map(({ value: role, label }) => {
+          const lines = draft.entries.filter((entry) => entry.role === role);
+          return <Paper key={role} component="section" aria-label={label} sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={1.5} alignItems="stretch">
+            <Typography variant="h6" component="h2">{label}</Typography>
+            {lines.map((entry, index) => <PlanEntryFields key={entry.key} entry={entry} label={`${label} ${index + 1}`} frequencies={frequencies}
+              known={draft.entries.flatMap((other) => other.depends_on)} first={index === 0} last={index === lines.length - 1}
+              onChange={(change) => setLine(entry.key, change)} onMove={(delta) => moveLine(role, index, delta)}
+              onRemove={() => set({ entries: draft.entries.filter((other) => other.key !== entry.key) })}
+              onNewFrequency={() => setAdding(entry.key)} />)}
+            {/* Hidden at the limit that keeps the card on one page. */}
+            {draft.entries.length < PLAN_LIMITS.entries && <Button startIcon={<AddIcon />} sx={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => addLine(role)}>Add {label.toLowerCase()}</Button>}
+          </Stack></Paper>;
+        })}
 
-      {/* ========== SAVE ========== */}
-      {problem && <Alert severity="error">{problem}</Alert>}
-      {action.error && <TeamError message={action.error} onReload={() => window.location.reload()} />}
-      <Stack direction="row" spacing={1} justifyContent="flex-end">
-        <Button component={RouterLink} to={back} variant="outlined" color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
-        <Button type="submit" variant="contained" disabled={Boolean(action.busy)} sx={{ minHeight: 44 }}>Save draft</Button>
-      </Stack>
-    </Stack></Box>}
-    {adding !== undefined && <NewFrequencyDialog onClose={() => setAdding(undefined)} onAdded={(added) => {
-      setFrequencies((list) => [...list, added]);
-      setLine(adding, { frequency_id: added.id, channel: added });
-      setAdding(undefined);
-    }} />}
-  </Stack>;
+        {/* ========== SAVE ========== */}
+        {problem && <Alert severity="error">{problem}</Alert>}
+        {action.error && <TeamError message={action.error} onReload={() => window.location.reload()} />}
+        <Stack direction="row" spacing={1} justifyContent="flex-end">
+          <Button component={RouterLink} to={back} variant="outlined" color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
+          <Button type="submit" variant="contained" disabled={Boolean(action.busy)} sx={{ minHeight: 44 }}>Save draft</Button>
+        </Stack>
+      </Stack></Box>}
+      {adding !== undefined && <NewFrequencyDialog onClose={() => setAdding(undefined)} onAdded={(added) => {
+        setFrequencies((list) => [...list, added]);
+        setLine(adding, { frequency_id: added.id, channel: added });
+        setAdding(undefined);
+      }} />}
+    </Stack>
+  );
 }
 
 export default function TeamRadioPlanEdit() {

@@ -494,7 +494,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth={gridMode ? 'md' : 'sm'} fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={open} onClose={onClose} maxWidth={gridMode ? 'md' : 'sm'} fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>Who can {reporterCheckIn.callsign} hear?</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -589,7 +591,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                           checked={selectAllState(checkedByFrequency[freq.id]).all}
                           indeterminate={selectAllState(checkedByFrequency[freq.id]).some}
                           onChange={() => toggleAllInColumn(freq.id)}
-                          inputProps={{ 'aria-label': `All stations on ${frequencyLabel(freq)}` }}
+                          slotProps={{
+                            input: { 'aria-label': `All stations on ${frequencyLabel(freq)}` }
+                          }}
                         />
                       </Box>
                     </TableCell>
@@ -607,7 +611,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                         <Checkbox
                           checked={isGroupChecked(checkedByFrequency[freq.id], group)}
                           onChange={() => toggleGridStation(freq.id, group)}
-                          inputProps={{ 'aria-label': `${group.station.callsign} on ${frequencyLabel(freq)}` }}
+                          slotProps={{
+                            input: { 'aria-label': `${group.station.callsign} on ${frequencyLabel(freq)}` }
+                          }}
                         />
                       </TableCell>
                     ))}
@@ -717,7 +723,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                     value={entry?.note || ''}
                     disabled={!entry}
                     onChange={(e) => setAccessNote(target.id, e.target.value)}
-                    inputProps={{ maxLength: 500, 'aria-label': `Note for ${target.name}` }}
+                    slotProps={{
+                      htmlInput: { maxLength: 500, 'aria-label': `Note for ${target.name}` }
+                    }}
                   />
                 </Box>
               );

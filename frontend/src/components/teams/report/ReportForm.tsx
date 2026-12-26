@@ -40,19 +40,23 @@ function HeaderRow({ name, item, label, data, busy, save }: Omit<Shared, 'teamId
       {entry.value || 'Not filled in'}
     </Typography>
   </>;
-  return <Box sx={{ ...textColumns, ...rowSx }}>
-    <Typography {...number}>{item}</Typography>
-    {data.actions.edit ? <Label open={open} controls={body} onToggle={toggle}>{shown}</Label> : <Box>{shown}</Box>}
-    <CopyButton text={entry.value} label={label} />
-    {data.actions.edit && <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
-      <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 1 }}>
-        <TextField size="small" label={label} value={text} onChange={(event) => setText(event.target.value)}
-          inputProps={{ maxLength: 200 }} sx={{ flex: '1 1 180px' }}
-          helperText={entry.typed !== null && entry.drafted ? `From the team: ${entry.drafted}` : 'Remembered for next month.'} />
-        <ManagementButton type="submit" variant="outlined" busy={busy}>Save</ManagementButton>
-      </Box>
-    </Collapse>}
-  </Box>;
+  return (
+    <Box sx={{ ...textColumns, ...rowSx }}>
+      <Typography {...number}>{item}</Typography>
+      {data.actions.edit ? <Label open={open} controls={body} onToggle={toggle}>{shown}</Label> : <Box>{shown}</Box>}
+      <CopyButton text={entry.value} label={label} />
+      {data.actions.edit && <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
+        <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 1 }}>
+          <TextField size="small" label={label} value={text} onChange={(event) => setText(event.target.value)}
+            sx={{ flex: '1 1 180px' }} helperText={entry.typed !== null && entry.drafted ? `From the team: ${entry.drafted}` : 'Remembered for next month.'}
+            slotProps={{
+              htmlInput: { maxLength: 200 }
+            }} />
+          <ManagementButton type="submit" variant="outlined" busy={busy}>Save</ManagementButton>
+        </Box>
+      </Collapse>}
+    </Box>
+  );
 }
 
 // ========== TYPING A FIGURE OVER ECTLOGGER'S ==========
@@ -70,16 +74,20 @@ function TypedFigure({ valueKey, label, data, busy, save }: Omit<Shared, 'teamId
   const restore = async () => {
     if (await save({ values: { [valueKey]: null } })) setText('');
   };
-  return <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
-    <TextField size="small" label={label} value={text} onChange={(event) => setText(event.target.value)}
-      inputProps={{ inputMode: isHours(valueKey) ? 'decimal' : 'numeric' }} sx={{ width: 220 }}
-      error={!!text.trim() && value === null}
-      helperText={text.trim() && value === null ? (isHours(valueKey) ? 'A number of hours.' : 'A whole number.') : undefined} />
-    <ManagementButton type="submit" variant="outlined" busy={busy} disabled={value === null || value === entry.typed}>Save</ManagementButton>
-    {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void restore()}>
-      {entry.computed === null ? 'Clear' : `Use ${formatValue(valueKey, entry.computed)}`}
-    </ManagementButton>}
-  </Box>;
+  return (
+    <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+      <TextField size="small" label={label} value={text} onChange={(event) => setText(event.target.value)}
+        sx={{ width: 220 }} error={!!text.trim() && value === null}
+        helperText={text.trim() && value === null ? (isHours(valueKey) ? 'A number of hours.' : 'A whole number.') : undefined}
+        slotProps={{
+          htmlInput: { inputMode: isHours(valueKey) ? 'decimal' : 'numeric' }
+        }} />
+      <ManagementButton type="submit" variant="outlined" busy={busy} disabled={value === null || value === entry.typed}>Save</ManagementButton>
+      {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void restore()}>
+        {entry.computed === null ? 'Clear' : `Use ${formatValue(valueKey, entry.computed)}`}
+      </ManagementButton>}
+    </Box>
+  );
 }
 
 // Shows under a label when somebody typed over the figure: both are kept in sight.

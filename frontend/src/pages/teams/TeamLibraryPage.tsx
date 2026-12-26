@@ -119,15 +119,19 @@ function AdoptDialog({ teamId, item, onClose, onSaved, onReload }: {
     onSaved(data);
   });
   const readers = item.visibility === 'staff' ? 'Team staff' : item.visibility === 'public' ? 'Anyone who can see the team' : 'Members';
-  return <MemberDialog title={`Adopt ${item.title}?`} action="Adopt" color="success" busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit} onReload={onReload}>
-    <Typography>{readers} will read this version.{item.adoption ? ` Version ${item.adoption.number} moves to Earlier adopted versions.` : ''}</Typography>
-    <TextField label="Approved by" value={approvedBy} fullWidth autoFocus disabled={Boolean(busy)} placeholder="Name and agency" inputProps={{ maxLength: 200 }}
-      helperText="Members see this. Optional." onChange={(event) => setApprovedBy(event.target.value)} />
-    <MemberDateField label="Effective date" value={effective} disabled={Boolean(busy)} onChange={(event) => setEffective(event.target.value)} />
-    {/* Only for an item that asks members to confirm: whether what they said of the last version still counts. */}
-    {item.confirm_requested && <FormControlLabel label="Ask everyone to confirm again" sx={{ minHeight: 44 }}
-      control={<Checkbox checked={askAgain} disabled={Boolean(busy)} onChange={(event) => setAskAgain(event.target.checked)} />} />}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={`Adopt ${item.title}?`} action="Adopt" color="success" busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit} onReload={onReload}>
+      <Typography>{readers} will read this version.{item.adoption ? ` Version ${item.adoption.number} moves to Earlier adopted versions.` : ''}</Typography>
+      <TextField label="Approved by" value={approvedBy} fullWidth autoFocus disabled={Boolean(busy)} placeholder="Name and agency" helperText="Members see this. Optional."
+        onChange={(event) => setApprovedBy(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <MemberDateField label="Effective date" value={effective} disabled={Boolean(busy)} onChange={(event) => setEffective(event.target.value)} />
+      {/* Only for an item that asks members to confirm: whether what they said of the last version still counts. */}
+      {item.confirm_requested && <FormControlLabel label="Ask everyone to confirm again" sx={{ minHeight: 44 }}
+        control={<Checkbox checked={askAgain} disabled={Boolean(busy)} onChange={(event) => setAskAgain(event.target.checked)} />} />}
+    </MemberDialog>
+  );
 }
 
 // ========== LIBRARY PAGE ==========

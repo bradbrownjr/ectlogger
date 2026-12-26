@@ -211,137 +211,147 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
   const nextStep = application?.next_step === 'other' ? null
     : application?.next_step && NEXT_STEPS[application.next_step as keyof typeof NEXT_STEPS];
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    {/* Shows while loading the team or if the team could not be read. */}
-    {!team && (error ? <Alert severity="error"><SensitiveText text={error} /></Alert> : <CircularProgress aria-label="Loading application" />)}
-    {team && <>
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-        <BackArrow to={teamPath} label={`Back to ${team.name}`} />Apply to {team.name}
-      </Typography>
-      <Paper sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack spacing={2}>
-          {/* Status takes precedence over eligibility for applications the account already filed. */}
-          {unavailable && <Typography>{refusal}</Typography>}
-          {pending && <Typography variant="h6" component="h2">Waiting for review</Typography>}
-          {status === 'approved' && <>
-            <Alert severity="success">Your application was approved.</Alert>
-            {/* Older approvals may have no next step. */}
-            {nextStep && <Typography>Your next step is {nextStep}.</Typography>}
-            {application?.next_step === 'other' && application.next_step_note && <Typography sx={{ overflowWrap: 'anywhere' }}>Your next step: {application.next_step_note}</Typography>}
-          </>}
-          {/* After a decline or a withdrawal the person may apply again while the team takes applications. */}
-          {status === 'declined' && <Typography>Your application was declined.</Typography>}
-          {status === 'withdrawn' && !unavailable && <Typography>You withdrew your application.</Typography>}
-          {(status === 'declined' || status === 'withdrawn') && mayApply &&
-            <Box><Button variant="contained" onClick={restart} sx={touchTarget}>Start a new application</Button></Box>}
-          {/* Only a draft or a new application may be edited. */}
-          {mayApply && (!status || draft) && <>
-            {/* Introduce the team on the first step. */}
-            {step === 0 && <>
-              {team.description && <Typography sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{team.description}</Typography>}
-              <Typography variant="body2" color="text.secondary">A team administrator will review your application.</Typography>
+  return (
+    <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+      {/* Shows while loading the team or if the team could not be read. */}
+      {!team && (error ? <Alert severity="error"><SensitiveText text={error} /></Alert> : <CircularProgress aria-label="Loading application" />)}
+      {team && <>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
+          <BackArrow to={teamPath} label={`Back to ${team.name}`} />Apply to {team.name}
+        </Typography>
+        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+          <Stack spacing={2}>
+            {/* Status takes precedence over eligibility for applications the account already filed. */}
+            {unavailable && <Typography>{refusal}</Typography>}
+            {pending && <Typography variant="h6" component="h2">Waiting for review</Typography>}
+            {status === 'approved' && <>
+              <Alert severity="success">Your application was approved.</Alert>
+              {/* Older approvals may have no next step. */}
+              {nextStep && <Typography>Your next step is {nextStep}.</Typography>}
+              {application?.next_step === 'other' && application.next_step_note && <Typography sx={{ overflowWrap: 'anywhere' }}>Your next step: {application.next_step_note}</Typography>}
             </>}
-            {/* ========== STEP INDICATOR ========== */}
-            <Stack spacing={2} aria-live="polite">
-              <Box sx={{ display: { xs: 'block', sm: 'none' } }}>
-                <Typography variant="body2">Step {step + 1} of {APPLICATION_SECTIONS.length}</Typography>
-                <Typography variant="h6" component="h2">{label}</Typography>
-              </Box>
-              <Stepper activeStep={step} alternativeLabel sx={{ display: { xs: 'none', sm: 'flex' } }}>
-                {APPLICATION_SECTIONS.map(({ id, label: title }) => <Step key={id}><StepLabel>{title}</StepLabel></Step>)}
-              </Stepper>
-            </Stack>
-            {/* ========== ANSWER FIELDS ========== */}
-            <Stack component="fieldset" disabled={Boolean(busy)} spacing={2} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
-              {/* The required About you section is always answered. */}
-              {sectionId === 'about' && <>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <TextField fullWidth label="First name" autoComplete="given-name" value={text('first_name')} onChange={(e) => setValue('first_name', e.target.value)} inputProps={{ maxLength: 100 }} />
-                  <TextField fullWidth label="Last name" autoComplete="family-name" value={text('last_name')} onChange={(e) => setValue('last_name', e.target.value)} inputProps={{ maxLength: 100 }} />
-                </Stack>
-                <TextField label="Callsign" value={text('callsign')} onChange={(e) => setValue('callsign', e.target.value)} inputProps={{ maxLength: 50 }} />
-                <TextField required multiline label="Interests" value={text('interests')} onChange={(e) => setValue('interests', e.target.value)} helperText="For example, radio, logging, or technical support." />
+            {/* After a decline or a withdrawal the person may apply again while the team takes applications. */}
+            {status === 'declined' && <Typography>Your application was declined.</Typography>}
+            {status === 'withdrawn' && !unavailable && <Typography>You withdrew your application.</Typography>}
+            {(status === 'declined' || status === 'withdrawn') && mayApply &&
+              <Box><Button variant="contained" onClick={restart} sx={touchTarget}>Start a new application</Button></Box>}
+            {/* Only a draft or a new application may be edited. */}
+            {mayApply && (!status || draft) && <>
+              {/* Introduce the team on the first step. */}
+              {step === 0 && <>
+                {team.description && <Typography sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{team.description}</Typography>}
+                <Typography variant="body2" color="text.secondary">A team administrator will review your application.</Typography>
               </>}
-              {/* The questions show unless the applicant ticked Prefer not to say. A section left
-                  blank counts as skipped on submission. Consent is separate. */}
-              {section?.state !== 'private' && <>
-                {sectionId === 'contact' && <>
-                  <SensitiveTextField kind="email" label="Email" type="email" autoComplete="email" value={text('email')} onChange={(e) => setValue('email', e.target.value)} inputProps={{ maxLength: 255 }} />
-                  <SensitiveTextField kind="phone" label="Cell phone" type="tel" autoComplete="tel" value={text('phone')} onChange={(e) => setValue('phone', e.target.value)} inputProps={{ maxLength: 40 }} />
-                  {([{ key: 'ok_to_text', label: 'OK to text' }, { key: 'ok_to_call', label: 'OK to call' }] as const).map((choice) => (
-                    <TextField key={choice.key} select label={choice.label} value={preference(choice.key)}
-                      onChange={(e) => setValue(choice.key, e.target.value === '' ? '' : e.target.value === 'true')}>
-                      <MenuItem value="">Leave blank</MenuItem><MenuItem value="true">Yes</MenuItem><MenuItem value="false">No</MenuItem>
+              {/* ========== STEP INDICATOR ========== */}
+              <Stack spacing={2} aria-live="polite">
+                <Box sx={{ display: { xs: 'block', sm: 'none' } }}>
+                  <Typography variant="body2">Step {step + 1} of {APPLICATION_SECTIONS.length}</Typography>
+                  <Typography variant="h6" component="h2">{label}</Typography>
+                </Box>
+                <Stepper activeStep={step} alternativeLabel sx={{ display: { xs: 'none', sm: 'flex' } }}>
+                  {APPLICATION_SECTIONS.map(({ id, label: title }) => <Step key={id}><StepLabel>{title}</StepLabel></Step>)}
+                </Stepper>
+              </Stack>
+              {/* ========== ANSWER FIELDS ========== */}
+              <Stack component="fieldset" disabled={Boolean(busy)} spacing={2} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
+                {/* The required About you section is always answered. */}
+                {sectionId === 'about' && <>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                    <TextField fullWidth label="First name" autoComplete="given-name" value={text('first_name')} onChange={(e) => setValue('first_name', e.target.value)} slotProps={{
+                      htmlInput: { maxLength: 100 }
+                    }} />
+                    <TextField fullWidth label="Last name" autoComplete="family-name" value={text('last_name')} onChange={(e) => setValue('last_name', e.target.value)} slotProps={{
+                      htmlInput: { maxLength: 100 }
+                    }} />
+                  </Stack>
+                  <TextField label="Callsign" value={text('callsign')} onChange={(e) => setValue('callsign', e.target.value)} slotProps={{
+                    htmlInput: { maxLength: 50 }
+                  }} />
+                  <TextField required multiline label="Interests" value={text('interests')} onChange={(e) => setValue('interests', e.target.value)} helperText="For example, radio, logging, or technical support." />
+                </>}
+                {/* The questions show unless the applicant ticked Prefer not to say. A section left
+                    blank counts as skipped on submission. Consent is separate. */}
+                {section?.state !== 'private' && <>
+                  {sectionId === 'contact' && <>
+                    <SensitiveTextField kind="email" label="Email" type="email" autoComplete="email" value={text('email')} onChange={(e) => setValue('email', e.target.value)} inputProps={{ maxLength: 255 }} />
+                    <SensitiveTextField kind="phone" label="Cell phone" type="tel" autoComplete="tel" value={text('phone')} onChange={(e) => setValue('phone', e.target.value)} inputProps={{ maxLength: 40 }} />
+                    {([{ key: 'ok_to_text', label: 'OK to text' }, { key: 'ok_to_call', label: 'OK to call' }] as const).map((choice) => (
+                      <TextField key={choice.key} select label={choice.label} value={preference(choice.key)}
+                        onChange={(e) => setValue(choice.key, e.target.value === '' ? '' : e.target.value === 'true')}>
+                        <MenuItem value="">Leave blank</MenuItem><MenuItem value="true">Yes</MenuItem><MenuItem value="false">No</MenuItem>
+                      </TextField>
+                    ))}
+                  </>}
+                  {sectionId === 'participation' && <>
+                    <TextField select label="Willingness to deploy" value={text('deployment')} onChange={(e) => setValue('deployment', e.target.value)}>
+                      <MenuItem value="">Leave blank</MenuItem>
+                      {Object.entries(DEPLOYMENT_LABELS).map(([value, title]) => <MenuItem key={value} value={value}>{title}</MenuItem>)}
                     </TextField>
-                  ))}
-                </>}
-                {sectionId === 'participation' && <>
-                  <TextField select label="Willingness to deploy" value={text('deployment')} onChange={(e) => setValue('deployment', e.target.value)}>
+                    <TextField select label="Participation places" value={participation}
+                      onChange={(e) => { const selected = e.target.value as unknown; setValue('participation', typeof selected === 'string' ? selected.split(',').filter(Boolean) : selected as string[]); }}
+                      slotProps={{
+                        select: { multiple: true, renderValue: (selected) => (selected as string[]).map((place) => memberLabel(PARTICIPATION_LABELS, place)).join(', ') }
+                      }}>
+                      {Object.entries(PARTICIPATION_LABELS).map(([value, title]) => <MenuItem key={value} value={value}>
+                        <Checkbox size="small" checked={participation.includes(value)} /><ListItemText primary={title} />
+                      </MenuItem>)}
+                    </TextField>
+                  </>}
+                  {optionalChoice && <TextField select label={label} value={text(optionalChoice.field)}
+                    onChange={(e) => setValue(optionalChoice.field, e.target.value)}>
                     <MenuItem value="">Leave blank</MenuItem>
-                    {Object.entries(DEPLOYMENT_LABELS).map(([value, title]) => <MenuItem key={value} value={value}>{title}</MenuItem>)}
-                  </TextField>
-                  <TextField select label="Participation places" value={participation}
-                    onChange={(e) => { const selected = e.target.value as unknown; setValue('participation', typeof selected === 'string' ? selected.split(',').filter(Boolean) : selected as string[]); }}
-                    SelectProps={{ multiple: true, renderValue: (selected) => (selected as string[]).map((place) => memberLabel(PARTICIPATION_LABELS, place)).join(', ') }}>
-                    {Object.entries(PARTICIPATION_LABELS).map(([value, title]) => <MenuItem key={value} value={value}>
-                      <Checkbox size="small" checked={participation.includes(value)} /><ListItemText primary={title} />
-                    </MenuItem>)}
-                  </TextField>
+                    {Object.entries(optionalChoice.choices).map(([value, title]) => <MenuItem key={value} value={value}>{title}</MenuItem>)}
+                  </TextField>}
                 </>}
-                {optionalChoice && <TextField select label={label} value={text(optionalChoice.field)}
-                  onChange={(e) => setValue(optionalChoice.field, e.target.value)}>
-                  <MenuItem value="">Leave blank</MenuItem>
-                  {Object.entries(optionalChoice.choices).map(([value, title]) => <MenuItem key={value} value={value}>{title}</MenuItem>)}
-                </TextField>}
-              </>}
-              {/* ========== PREFER NOT TO SAY ========== */}
-              {/* Every optional section. On Contact only when the account email can stand in as the way to reach them. */}
-              {sectionId !== 'about' && (sectionId !== 'contact' || user.email) &&
-                <FormControlLabel label="Prefer not to say" control={<Checkbox checked={section?.state === 'private'}
-                  onChange={(e) => setState(e.target.checked ? 'private' : 'answered')} />} />}
-              {sectionId === 'contact' && <>
-                <Typography variant="body2">The team uses these details to review your application and contact you about joining. Application notices go to your account email.</Typography>
-                <FormControlLabel control={<Checkbox required checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError(''); }} />}
-                  label="I agree to the team's data use statement" />
-              </>}
-            </Stack>
-            {/* ========== SHARING PREVIEW ========== */}
-            <Paper variant="outlined" sx={{ p: 2 }}>
-              <Typography variant="subtitle2">What the team will see</Typography>
-              <ApplicationAnswer id={sectionId} section={section} />
-              {sectionId === 'contact' && accepted && <Typography variant="body2">Data use statement accepted.</Typography>}
-            </Paper>
-            {notice && <Alert severity="success">{notice}</Alert>}
-            {error && !confirmWithdraw && <TeamError message={error} onReload={() => void reloadApplication()}><SensitiveText text={error} /></TeamError>}
-            {/* ========== FORM FOOTER ========== */}
-            <Box component="fieldset" disabled={Boolean(busy)} sx={{ border: 0, p: 0, m: 0, minWidth: 0, '& .MuiButton-root': touchTarget }}>
-              <FormWizardFooter onCancel={() => navigate(teamPath)} onPrevious={step > 0 ? () => move(step - 1) : undefined}
-                onNext={step < lastStep ? () => nextIssue ? setError(nextIssue.message) : move(step + 1) : undefined}>
-                <Button variant="outlined" onClick={() => void persist(false)} disabled={Boolean(busy)}
-                  startIcon={busy === 'save' ? <CircularProgress size={20} /> : undefined}>Save draft</Button>
-                {step === lastStep && <Button variant="contained" onClick={() => void persist(true)} disabled={Boolean(busy)}
-                  startIcon={busy === 'submit' ? <CircularProgress size={20} /> : undefined}>Submit</Button>}
-              </FormWizardFooter>
-            </Box>
-          </>}
-          {/* Drafts and pending applications can be withdrawn. */}
-          {(draft || pending) && <Box><Button color="error" variant="outlined" onClick={() => { setError(''); setConfirmWithdraw(true); }}
-            disabled={Boolean(busy)} sx={touchTarget}>Withdraw</Button></Box>}
-        </Stack>
-      </Paper>
-    </>}
-    {/* ========== WITHDRAW CONFIRMATION ========== */}
-    <Dialog open={confirmWithdraw} onClose={busy ? undefined : () => setConfirmWithdraw(false)} aria-labelledby="withdraw-title" fullWidth maxWidth="xs">
-      <DialogTitle id="withdraw-title">Withdraw application?</DialogTitle>
-      <DialogContent>
-        <Typography>{draft ? 'This ends your draft.' : 'The team will stop reviewing your application.'}</Typography>
-        {error && <TeamError message={error} onReload={() => void reloadApplication()} sx={{ mt: 2 }}><SensitiveText text={error} /></TeamError>}
-      </DialogContent>
-      <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1 }}>
-        <Button color="inherit" variant="outlined" disabled={Boolean(busy)} sx={touchTarget} onClick={() => setConfirmWithdraw(false)}>Cancel</Button>
-        <Button color="error" variant="contained" disabled={Boolean(busy)} sx={touchTarget} onClick={() => void withdraw()}
-          startIcon={busy === 'withdraw' ? <CircularProgress size={20} /> : undefined}>Withdraw</Button>
-      </DialogActions>
-    </Dialog>
-  </Stack></Container>;
+                {/* ========== PREFER NOT TO SAY ========== */}
+                {/* Every optional section. On Contact only when the account email can stand in as the way to reach them. */}
+                {sectionId !== 'about' && (sectionId !== 'contact' || user.email) &&
+                  <FormControlLabel label="Prefer not to say" control={<Checkbox checked={section?.state === 'private'}
+                    onChange={(e) => setState(e.target.checked ? 'private' : 'answered')} />} />}
+                {sectionId === 'contact' && <>
+                  <Typography variant="body2">The team uses these details to review your application and contact you about joining. Application notices go to your account email.</Typography>
+                  <FormControlLabel control={<Checkbox required checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError(''); }} />}
+                    label="I agree to the team's data use statement" />
+                </>}
+              </Stack>
+              {/* ========== SHARING PREVIEW ========== */}
+              <Paper variant="outlined" sx={{ p: 2 }}>
+                <Typography variant="subtitle2">What the team will see</Typography>
+                <ApplicationAnswer id={sectionId} section={section} />
+                {sectionId === 'contact' && accepted && <Typography variant="body2">Data use statement accepted.</Typography>}
+              </Paper>
+              {notice && <Alert severity="success">{notice}</Alert>}
+              {error && !confirmWithdraw && <TeamError message={error} onReload={() => void reloadApplication()}><SensitiveText text={error} /></TeamError>}
+              {/* ========== FORM FOOTER ========== */}
+              <Box component="fieldset" disabled={Boolean(busy)} sx={{ border: 0, p: 0, m: 0, minWidth: 0, '& .MuiButton-root': touchTarget }}>
+                <FormWizardFooter onCancel={() => navigate(teamPath)} onPrevious={step > 0 ? () => move(step - 1) : undefined}
+                  onNext={step < lastStep ? () => nextIssue ? setError(nextIssue.message) : move(step + 1) : undefined}>
+                  <Button variant="outlined" onClick={() => void persist(false)} disabled={Boolean(busy)}
+                    startIcon={busy === 'save' ? <CircularProgress size={20} /> : undefined}>Save draft</Button>
+                  {step === lastStep && <Button variant="contained" onClick={() => void persist(true)} disabled={Boolean(busy)}
+                    startIcon={busy === 'submit' ? <CircularProgress size={20} /> : undefined}>Submit</Button>}
+                </FormWizardFooter>
+              </Box>
+            </>}
+            {/* Drafts and pending applications can be withdrawn. */}
+            {(draft || pending) && <Box><Button color="error" variant="outlined" onClick={() => { setError(''); setConfirmWithdraw(true); }}
+              disabled={Boolean(busy)} sx={touchTarget}>Withdraw</Button></Box>}
+          </Stack>
+        </Paper>
+      </>}
+      {/* ========== WITHDRAW CONFIRMATION ========== */}
+      <Dialog open={confirmWithdraw} onClose={busy ? undefined : () => setConfirmWithdraw(false)} aria-labelledby="withdraw-title" fullWidth maxWidth="xs">
+        <DialogTitle id="withdraw-title">Withdraw application?</DialogTitle>
+        <DialogContent>
+          <Typography>{draft ? 'This ends your draft.' : 'The team will stop reviewing your application.'}</Typography>
+          {error && <TeamError message={error} onReload={() => void reloadApplication()} sx={{ mt: 2 }}><SensitiveText text={error} /></TeamError>}
+        </DialogContent>
+        <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1 }}>
+          <Button color="inherit" variant="outlined" disabled={Boolean(busy)} sx={touchTarget} onClick={() => setConfirmWithdraw(false)}>Cancel</Button>
+          <Button color="error" variant="contained" disabled={Boolean(busy)} sx={touchTarget} onClick={() => void withdraw()}
+            startIcon={busy === 'withdraw' ? <CircularProgress size={20} /> : undefined}>Withdraw</Button>
+        </DialogActions>
+      </Dialog>
+    </Stack></Container>
+  );
 }

@@ -147,8 +147,10 @@ const ScheduleTab: React.FC = () => {
           value={oneTimeScheduledStartTime}
           onChange={(e) => setOneTimeScheduledStartTime(e.target.value)}
           margin="normal"
-          InputLabelProps={{ shrink: true }}
           helperText="Optional. Leave blank to create the net now with no scheduled start."
+          slotProps={{
+            inputLabel: { shrink: true }
+          }}
         />
       )}
 
@@ -161,7 +163,9 @@ const ScheduleTab: React.FC = () => {
           value={scheduleConfig.time}
           onChange={(e) => setScheduleConfig({ ...scheduleConfig, time: e.target.value })}
           margin="normal"
-          InputLabelProps={{ shrink: true }}
+          slotProps={{
+            inputLabel: { shrink: true }
+          }}
         />
       )}
 
@@ -190,8 +194,10 @@ const ScheduleTab: React.FC = () => {
               label={`Time (${timezoneAbbr})`}
               value={scheduleConfig.time}
               onChange={(e) => setScheduleConfig({ ...scheduleConfig, time: e.target.value })}
-              InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 150 }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
           </Box>
           {canConfigureFifthWeekOperator && (
@@ -264,8 +270,10 @@ const ScheduleTab: React.FC = () => {
               label={`Time (${timezoneAbbr})`}
               value={scheduleConfig.time}
               onChange={(e) => setScheduleConfig({ ...scheduleConfig, time: e.target.value })}
-              InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 150 }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
           </Box>
         </Box>

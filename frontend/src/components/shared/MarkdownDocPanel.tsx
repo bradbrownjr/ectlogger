@@ -272,7 +272,9 @@ const MarkdownDocPanel: React.FC<MarkdownDocPanelProps> = ({
               inputRef={textAreaRef}
               variant="outlined"
               sx={{ flex: 1, '& .MuiInputBase-root': { height: '100%', alignItems: 'flex-start', fontFamily: 'monospace', fontSize: '0.85rem' }, '& .MuiOutlinedInput-notchedOutline': { border: 'none' }, '& textarea': { resize: 'none', height: '100% !important', overflowY: 'auto' } }}
-              InputProps={{ sx: { height: '100%' } }}
+              slotProps={{
+                input: { sx: { height: '100%' } }
+              }}
             />
           )}
         </>

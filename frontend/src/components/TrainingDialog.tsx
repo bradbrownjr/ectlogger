@@ -174,7 +174,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
           </IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          <Typography variant="body2" color="text.secondary" paragraph>
+          <Typography variant="body2" color="text.secondary" sx={{
+            marginBottom: "16px"
+          }}>
             Training materials and videos are still being developed.
           </Typography>
 
@@ -227,7 +229,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
                   onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                   size="small"
                   required
-                  inputProps={{ maxLength: 200 }}
+                  slotProps={{
+                    htmlInput: { maxLength: 200 }
+                  }}
                 />
                 <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
                   <TextField
@@ -235,18 +239,22 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
                     type="datetime-local"
                     value={draft.starts}
                     onChange={(e) => setDraft({ ...draft, starts: e.target.value })}
-                    InputLabelProps={{ shrink: true }}
                     size="small"
                     required
+                    slotProps={{
+                      inputLabel: { shrink: true }
+                    }}
                   />
                   <TextField
                     label="Ends"
                     type="datetime-local"
                     value={draft.ends}
                     onChange={(e) => setDraft({ ...draft, ends: e.target.value })}
-                    InputLabelProps={{ shrink: true }}
                     helperText="Optional. With no end time, it stays listed 2 hours."
                     size="small"
+                    slotProps={{
+                      inputLabel: { shrink: true }
+                    }}
                   />
                 </Box>
                 <TextField
@@ -254,7 +262,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
                   value={draft.location}
                   onChange={(e) => setDraft({ ...draft, location: e.target.value })}
                   size="small"
-                  inputProps={{ maxLength: 300 }}
+                  slotProps={{
+                    htmlInput: { maxLength: 300 }
+                  }}
                 />
                 <TextField
                   label="Online meeting link"
@@ -263,7 +273,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
                   placeholder="https://"
                   helperText="Shown to signed-in users only."
                   size="small"
-                  inputProps={{ maxLength: 500 }}
+                  slotProps={{
+                    htmlInput: { maxLength: 500 }
+                  }}
                 />
                 <TextField
                   label="Details"
@@ -273,7 +285,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
                   size="small"
                   multiline
                   minRows={3}
-                  inputProps={{ maxLength: 4000 }}
+                  slotProps={{
+                    htmlInput: { maxLength: 4000 }
+                  }}
                 />
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
                   <Button variant="outlined" color="inherit" onClick={() => { setDraft(null); setError(''); }} disabled={saving} sx={{ minHeight: 44 }}>

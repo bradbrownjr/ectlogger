@@ -42,8 +42,10 @@ const ShareLinkField: React.FC<ShareLinkFieldProps> = ({ link, label, hint, copi
           label={label}
           // Select-all on focus: the manual fallback when the clipboard is blocked
           onFocus={(e) => e.target.select()}
-          InputProps={{ readOnly: true }}
           sx={{ flex: '1 1 240px' }}
+          slotProps={{
+            input: { readOnly: true }
+          }}
         />
         <Button
           variant="outlined"

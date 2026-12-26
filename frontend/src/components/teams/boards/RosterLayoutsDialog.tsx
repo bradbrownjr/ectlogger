@@ -54,34 +54,52 @@ function LayoutForm({ team, layout, agencies, dismiss, saved }: {
       setBusy(false);
     }
   };
-  return <MemberDialog title={layout ? 'Edit layout' : 'Add layout'} action="Save" busy={busy} error={error}
-    onClose={dismiss} onSubmit={submit} maxWidth="sm">
-    <TextField required label="Sheet title" {...field('title')} inputProps={{ maxLength: 200 }} />
-    <TextField select label="Agency" {...field('agency')} InputLabelProps={{ shrink: true }}
-      SelectProps={{ displayEmpty: true }}>
-      <MenuItem value="">Whole team</MenuItem>
-      {agencies.map(agency => <MenuItem key={agency.id} value={String(agency.id)}>{agency.name}</MenuItem>)}
-    </TextField>
-    <TextField multiline minRows={3} label="Footer text" {...field('footer')} inputProps={{ maxLength: 5000 }}
-      helperText="Copy the agency's wording exactly. It prints as entered." />
-    <TextField label="Source" {...field('source')} inputProps={{ maxLength: 500 }}
-      helperText="Who gave you this form, or the document it came from." />
-    <TextField type="date" label="Revision date" {...field('revised')} InputLabelProps={{ shrink: true }} />
-    <Box>
-      <FormControlLabel label="Published" sx={{ minHeight: 44 }}
-        control={<Switch checked={published} onChange={(_, on) => setPublished(on)} />} />
-      <Typography variant="body2" color="text.secondary">
-        Publishing needs a source, and a revision date if there is footer text.
-      </Typography>
-    </Box>
-    <Box component="details">
-      <Typography component="summary" sx={{ cursor: 'pointer', py: 1 }}>Column headings</Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, pt: 1 }}>
-        {SHEET_HEADINGS.map(key => <TextField key={key} size="small" label={HEADINGS[key]} placeholder={HEADINGS[key]}
-          {...field(`label_${key}`)} inputProps={{ maxLength: 80 }} />)}
+  return (
+    <MemberDialog title={layout ? 'Edit layout' : 'Add layout'} action="Save" busy={busy} error={error}
+      onClose={dismiss} onSubmit={submit} maxWidth="sm">
+      <TextField required label="Sheet title" {...field('title')} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <TextField
+        select
+        label="Agency"
+        {...field('agency')}
+        slotProps={{
+          select: { displayEmpty: true },
+          inputLabel: { shrink: true }
+        }}>
+        <MenuItem value="">Whole team</MenuItem>
+        {agencies.map(agency => <MenuItem key={agency.id} value={String(agency.id)}>{agency.name}</MenuItem>)}
+      </TextField>
+      <TextField multiline minRows={3} label="Footer text" {...field('footer')} helperText="Copy the agency's wording exactly. It prints as entered."
+        slotProps={{
+          htmlInput: { maxLength: 5000 }
+        }} />
+      <TextField label="Source" {...field('source')} helperText="Who gave you this form, or the document it came from."
+        slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} />
+      <TextField type="date" label="Revision date" {...field('revised')} slotProps={{
+        inputLabel: { shrink: true }
+      }} />
+      <Box>
+        <FormControlLabel label="Published" sx={{ minHeight: 44 }}
+          control={<Switch checked={published} onChange={(_, on) => setPublished(on)} />} />
+        <Typography variant="body2" color="text.secondary">
+          Publishing needs a source, and a revision date if there is footer text.
+        </Typography>
       </Box>
-    </Box>
-  </MemberDialog>;
+      <Box component="details">
+        <Typography component="summary" sx={{ cursor: 'pointer', py: 1 }}>Column headings</Typography>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, pt: 1 }}>
+          {SHEET_HEADINGS.map(key => <TextField key={key} size="small" label={HEADINGS[key]} placeholder={HEADINGS[key]}
+            {...field(`label_${key}`)} slotProps={{
+            htmlInput: { maxLength: 80 }
+          }} />)}
+        </Box>
+      </Box>
+    </MemberDialog>
+  );
 }
 
 // ========== SIGN-IN SHEET LAYOUTS ==========

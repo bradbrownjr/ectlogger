@@ -96,7 +96,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
         open={archiveHelp.open}
         onClose={archiveHelp.onClose}
         maxWidth="sm"
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Archive vs. Delete</DialogTitle>
         <DialogContent>
@@ -127,7 +129,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
         onClose={archiveDeleteConfirm.onClose}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

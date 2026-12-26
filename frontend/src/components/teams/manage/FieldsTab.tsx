@@ -36,60 +36,70 @@ function FieldForm({ draft, setDraft, field, busy }: {
   const kindLocked = Boolean(field?.in_use);
   const setAudience = (audience: TeamCustomFieldAudience) =>
     setDraft({ ...draft, audience, editors: audience === 'staff' ? 'staff' : draft.editors });
-  return <>
-    <TextField label="Label" required autoFocus value={draft.label} disabled={busy} inputProps={{ maxLength: 60 }}
-      onChange={(event) => set('label', event.target.value)} />
-    <TextField label="Help text" value={draft.help} disabled={busy} multiline minRows={2} inputProps={{ maxLength: 300 }}
-      helperText="Shown under the field on a member's record." onChange={(event) => set('help', event.target.value)} />
-    <TextField select label="Answer type" value={draft.kind} disabled={busy || kindLocked}
-      helperText={kindLocked ? 'Records hold values for this field, so its kind cannot change.' : undefined}
-      onChange={(event) => {
-        const kind = event.target.value as TeamCustomFieldKind;
-        setDraft({ ...draft, kind, choices: kind === 'choice' && !draft.choices.length ? [{ label: '' }] : draft.choices });
-      }}>
-      {Object.entries(FIELD_KIND_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-    </TextField>
+  return (
+    <>
+      <TextField label="Label" required autoFocus value={draft.label} disabled={busy} onChange={(event) => set('label', event.target.value)}
+        slotProps={{
+          htmlInput: { maxLength: 60 }
+        }} />
+      <TextField label="Help text" value={draft.help} disabled={busy} multiline minRows={2} helperText="Shown under the field on a member's record."
+        onChange={(event) => set('help', event.target.value)} slotProps={{
+        htmlInput: { maxLength: 300 }
+      }} />
+      <TextField select label="Answer type" value={draft.kind} disabled={busy || kindLocked}
+        helperText={kindLocked ? 'Records hold values for this field, so its kind cannot change.' : undefined}
+        onChange={(event) => {
+          const kind = event.target.value as TeamCustomFieldKind;
+          setDraft({ ...draft, kind, choices: kind === 'choice' && !draft.choices.length ? [{ label: '' }] : draft.choices });
+        }}>
+        {Object.entries(FIELD_KIND_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+      </TextField>
 
-    {/* ========== CHOICES (choice fields only) ========== */}
-    {draft.kind === 'choice' && <Stack spacing={1} component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
-      <Typography component="legend" variant="body2" color="text.secondary">Choices</Typography>
-      {draft.choices.map((choice, index) => {
-        const saved = Boolean(choice.code && field?.choices.some(({ code }) => code === choice.code));
-        return <Stack key={choice.code ?? `new-${index}`} direction="row" spacing={1} alignItems="center">
-          <TextField size="small" fullWidth label={`Choice ${index + 1}`} value={choice.label} disabled={busy}
-            inputProps={{ maxLength: 60 }}
-            onChange={(event) => set('choices', draft.choices.map((item, i) => (i === index ? { ...item, label: event.target.value } : item)))} />
-          {/* A saved choice may be in use; the server refuses removing one a record holds. */}
-          <Tooltip title={saved && field?.in_use ? 'Remove (refused if a record uses it)' : 'Remove'}>
-            <span><IconButton aria-label={`Remove choice ${index + 1}`} disabled={busy} sx={{ minWidth: 44, minHeight: 44 }}
-              onClick={() => set('choices', draft.choices.filter((_, i) => i !== index))}><DeleteIcon /></IconButton></span>
-          </Tooltip>
-        </Stack>;
-      })}
-      <Box><ManagementButton variant="outlined" disabled={busy || draft.choices.length >= 50}
-        onClick={() => set('choices', [...draft.choices, { label: '' }])}>Add choice</ManagementButton></Box>
-    </Stack>}
+      {/* ========== CHOICES (choice fields only) ========== */}
+      {draft.kind === 'choice' && <Stack spacing={1} component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+        <Typography component="legend" variant="body2" color="text.secondary">Choices</Typography>
+        {draft.choices.map((choice, index) => {
+          const saved = Boolean(choice.code && field?.choices.some(({ code }) => code === choice.code));
+          return (
+            <Stack key={choice.code ?? `new-${index}`} direction="row" spacing={1} alignItems="center">
+              <TextField size="small" fullWidth label={`Choice ${index + 1}`} value={choice.label} disabled={busy}
+                onChange={(event) => set('choices', draft.choices.map((item, i) => (i === index ? { ...item, label: event.target.value } : item)))}
+                slotProps={{
+                  htmlInput: { maxLength: 60 }
+                }} />
+              {/* A saved choice may be in use; the server refuses removing one a record holds. */}
+              <Tooltip title={saved && field?.in_use ? 'Remove (refused if a record uses it)' : 'Remove'}>
+                <span><IconButton aria-label={`Remove choice ${index + 1}`} disabled={busy} sx={{ minWidth: 44, minHeight: 44 }}
+                  onClick={() => set('choices', draft.choices.filter((_, i) => i !== index))}><DeleteIcon /></IconButton></span>
+              </Tooltip>
+            </Stack>
+          );
+        })}
+        <Box><ManagementButton variant="outlined" disabled={busy || draft.choices.length >= 50}
+          onClick={() => set('choices', [...draft.choices, { label: '' }])}>Add choice</ManagementButton></Box>
+      </Stack>}
 
-    {/* ========== WHO SEES IT, WHO CHANGES IT ========== */}
-    <FormControl disabled={busy}>
-      <FormLabel id="field-audience">Who can see it</FormLabel>
-      <RadioGroup aria-labelledby="field-audience" value={draft.audience} onChange={(event) => setAudience(event.target.value as TeamCustomFieldAudience)}>
-        {Object.entries(FIELD_AUDIENCE_LABELS).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label} />)}
-      </RadioGroup>
-    </FormControl>
-    <FormControl disabled={busy}>
-      <FormLabel id="field-editors">Who can change it</FormLabel>
-      <RadioGroup aria-labelledby="field-editors" value={draft.editors} onChange={(event) => set('editors', event.target.value as FieldDraft['editors'])}>
-        {Object.entries(FIELD_EDITOR_LABELS).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label}
-          disabled={value === 'member' && draft.audience === 'staff'} />)}
-      </RadioGroup>
-      {draft.audience === 'staff' && <Typography variant="body2" color="text.secondary">Only staff change a field only staff see.</Typography>}
-    </FormControl>
-    <FormControlLabel label="Include in exports" control={<Checkbox checked={draft.exportable} disabled={busy}
-      onChange={(event) => set('exportable', event.target.checked)} />} />
-    <FormControlLabel label="Counts as a contact detail (removed with contact details)" control={<Checkbox checked={draft.contact_detail} disabled={busy}
-      onChange={(event) => set('contact_detail', event.target.checked)} />} />
-  </>;
+      {/* ========== WHO SEES IT, WHO CHANGES IT ========== */}
+      <FormControl disabled={busy}>
+        <FormLabel id="field-audience">Who can see it</FormLabel>
+        <RadioGroup aria-labelledby="field-audience" value={draft.audience} onChange={(event) => setAudience(event.target.value as TeamCustomFieldAudience)}>
+          {Object.entries(FIELD_AUDIENCE_LABELS).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label} />)}
+        </RadioGroup>
+      </FormControl>
+      <FormControl disabled={busy}>
+        <FormLabel id="field-editors">Who can change it</FormLabel>
+        <RadioGroup aria-labelledby="field-editors" value={draft.editors} onChange={(event) => set('editors', event.target.value as FieldDraft['editors'])}>
+          {Object.entries(FIELD_EDITOR_LABELS).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label}
+            disabled={value === 'member' && draft.audience === 'staff'} />)}
+        </RadioGroup>
+        {draft.audience === 'staff' && <Typography variant="body2" color="text.secondary">Only staff change a field only staff see.</Typography>}
+      </FormControl>
+      <FormControlLabel label="Include in exports" control={<Checkbox checked={draft.exportable} disabled={busy}
+        onChange={(event) => set('exportable', event.target.checked)} />} />
+      <FormControlLabel label="Counts as a contact detail (removed with contact details)" control={<Checkbox checked={draft.contact_detail} disabled={busy}
+        onChange={(event) => set('contact_detail', event.target.checked)} />} />
+    </>
+  );
 }
 
 // ========== TEAM FIELDS ==========

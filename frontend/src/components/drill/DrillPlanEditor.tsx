@@ -87,7 +87,9 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
       multiline={opts.multiline}
       minRows={opts.multiline ? 3 : undefined}
       placeholder={opts.placeholder}
-      inputProps={{ maxLength: opts.max ?? 200 }}
+      slotProps={{
+        htmlInput: { maxLength: opts.max ?? 200 }
+      }}
     />
   );
 
@@ -120,7 +122,10 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
                 value={o.heading || ''}
                 onInputChange={(_, v) => setObjective(i, { heading: v })}
                 sx={{ flex: { xs: '1 1 100%', sm: '0 0 34%' } }}
-                renderInput={(params) => <TextField {...params} label="Heading" size="small" inputProps={{ ...params.inputProps, maxLength: 200 }} />}
+                renderInput={(params) => <TextField {...params} label="Heading" size="small" slotProps={{
+                  ...params.slotProps,
+                  htmlInput: { ...params.slotProps.htmlInput, maxLength: 200 }
+                }} />}
               />
               <TextField
                 label="Objective"
@@ -129,7 +134,9 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
                 onChange={(e) => setObjective(i, { text: e.target.value })}
                 fullWidth
                 multiline
-                inputProps={{ maxLength: 2000 }}
+                slotProps={{
+                  htmlInput: { maxLength: 2000 }
+                }}
               />
               <RowButtons
                 index={i} count={draft.objectives.length} label="objective"
@@ -158,7 +165,9 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
                 value={o.result_note || ''}
                 onChange={(e) => setObjective(i, { result_note: e.target.value })}
                 fullWidth
-                inputProps={{ maxLength: 4000 }}
+                slotProps={{
+                  htmlInput: { maxLength: 4000 }
+                }}
               />
             </Box>
           </Box>
@@ -187,17 +196,26 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
             <Box key={e.id ?? `new-${i}`} data-drill-event={i} sx={{ borderTop: i ? 1 : 0, borderColor: 'divider', pt: i ? 1.5 : 0, mb: 1.5 }}>
               <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr 1fr', sm: '110px 1fr 1fr 130px auto' }, alignItems: 'start' }}>
                 <TextField label="Time" size="small" value={e.time_label || ''} placeholder="09:15"
-                  onChange={(ev) => setEvent(i, { time_label: ev.target.value })} inputProps={{ maxLength: 40 }} />
+                  onChange={(ev) => setEvent(i, { time_label: ev.target.value })} slotProps={{
+                  htmlInput: { maxLength: 40 }
+                }} />
                 <TextField label="Initiator" size="small" value={e.initiator || ''}
-                  onChange={(ev) => setEvent(i, { initiator: ev.target.value })} inputProps={{ maxLength: 120 }} />
+                  onChange={(ev) => setEvent(i, { initiator: ev.target.value })} slotProps={{
+                  htmlInput: { maxLength: 120 }
+                }} />
                 <TextField label="Receiver" size="small" value={e.receiver || ''}
-                  onChange={(ev) => setEvent(i, { receiver: ev.target.value })} inputProps={{ maxLength: 120 }} />
+                  onChange={(ev) => setEvent(i, { receiver: ev.target.value })} slotProps={{
+                  htmlInput: { maxLength: 120 }
+                }} />
                 <Autocomplete
                   freeSolo
                   options={EVENT_TYPES}
                   value={e.event_type || ''}
                   onInputChange={(_, v) => setEvent(i, { event_type: v })}
-                  renderInput={(params) => <TextField {...params} label="Type" size="small" inputProps={{ ...params.inputProps, maxLength: 40 }} />}
+                  renderInput={(params) => <TextField {...params} label="Type" size="small" slotProps={{
+                    ...params.slotProps,
+                    htmlInput: { ...params.slotProps.htmlInput, maxLength: 40 }
+                  }} />}
                 />
                 <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, justifySelf: { xs: 'end', sm: 'auto' } }}>
                   <RowButtons
@@ -209,7 +227,9 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
               </Box>
               <Box sx={{ display: 'grid', gap: 1, mt: 1, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
                 <TextField label="Method" size="small" value={e.method || ''} placeholder="2m simplex, HF Winlink"
-                  onChange={(ev) => setEvent(i, { method: ev.target.value })} inputProps={{ maxLength: 80 }} />
+                  onChange={(ev) => setEvent(i, { method: ev.target.value })} slotProps={{
+                  htmlInput: { maxLength: 80 }
+                }} />
                 <FormControl size="small">
                   <InputLabel id={`site-${i}`}>Site</InputLabel>
                   <Select labelId={`site-${i}`} label="Site" value={e.site_id ?? ''}
@@ -222,9 +242,13 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
                   </Select>
                 </FormControl>
                 <TextField label="Event" size="small" multiline value={e.description || ''}
-                  onChange={(ev) => setEvent(i, { description: ev.target.value })} inputProps={{ maxLength: 4000 }} />
+                  onChange={(ev) => setEvent(i, { description: ev.target.value })} slotProps={{
+                  htmlInput: { maxLength: 4000 }
+                }} />
                 <TextField label="Expected actions" size="small" multiline value={e.expected_actions || ''}
-                  onChange={(ev) => setEvent(i, { expected_actions: ev.target.value })} inputProps={{ maxLength: 4000 }} />
+                  onChange={(ev) => setEvent(i, { expected_actions: ev.target.value })} slotProps={{
+                  htmlInput: { maxLength: 4000 }
+                }} />
               </Box>
 
               <FormControlLabel
@@ -246,15 +270,21 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
                   ] as const).map(([field, label, max]) => (
                     <TextField key={field} label={label} size="small" disabled={sent}
                       value={(e.message?.[field] as string) || ''}
-                      onChange={(ev) => setMessage(i, { [field]: ev.target.value })} inputProps={{ maxLength: max }} />
+                      onChange={(ev) => setMessage(i, { [field]: ev.target.value })} slotProps={{
+                      htmlInput: { maxLength: max }
+                    }} />
                   ))}
                   <TextField label="Subject" size="small" disabled={sent} sx={{ gridColumn: { sm: '1 / -1' } }}
                     value={e.message.subject || ''} onChange={(ev) => setMessage(i, { subject: ev.target.value })}
-                    inputProps={{ maxLength: 200 }} />
+                    slotProps={{
+                      htmlInput: { maxLength: 200 }
+                    }} />
                   <TextField label="Message" size="small" multiline minRows={3} disabled={sent} sx={{ gridColumn: { sm: '1 / -1' } }}
                     value={e.message.message || ''} onChange={(ev) => setMessage(i, { message: ev.target.value })}
                     helperText='"THIS IS AN EXERCISE" is added at the start and end when it is sent.'
-                    inputProps={{ maxLength: 5000 }} />
+                    slotProps={{
+                      htmlInput: { maxLength: 5000 }
+                    }} />
                   <FormControl size="small" disabled={sent}>
                     <InputLabel id={`priority-${i}`}>Priority</InputLabel>
                     <Select labelId={`priority-${i}`} label="Priority" value={e.message.priority || 'Routine'}

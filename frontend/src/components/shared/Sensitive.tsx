@@ -109,17 +109,19 @@ function PublicTextField({ kind, mask = true, value, onChange, onBlur, InputProp
         hide();
         onBlur?.(event);
       }}
-      InputLabelProps={hidden ? { ...props.InputLabelProps, shrink: true } : props.InputLabelProps}
-      InputProps={hidden ? {
-        ...InputProps,
-        readOnly: true,
-        startAdornment: <RevealBar kind={kind} onClick={() => {
-          focusOnReveal.current = !props.disabled && !InputProps?.readOnly;
-          reveal();
-        }} />,
-      } : InputProps}
-      inputProps={hidden ? { ...inputProps, tabIndex: -1, 'aria-hidden': true, autoComplete: 'off' } : inputProps}
-    />
+      slotProps={{
+        input: hidden ? {
+          ...InputProps,
+          readOnly: true,
+          startAdornment: <RevealBar kind={kind} onClick={() => {
+            focusOnReveal.current = !props.disabled && !InputProps?.readOnly;
+            reveal();
+          }} />,
+        } : InputProps,
+
+        htmlInput: hidden ? { ...inputProps, tabIndex: -1, 'aria-hidden': true, autoComplete: 'off' } : inputProps,
+        inputLabel: hidden ? { ...props.InputLabelProps, shrink: true } : props.InputLabelProps
+      }} />
   );
 }
 

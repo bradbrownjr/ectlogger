@@ -252,7 +252,9 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
             </FormControl>
           )}
           <TextField label="Name" value={form.name} onChange={(e) => set({ name: e.target.value })}
-            fullWidth margin="normal" inputProps={{ maxLength: 100 }} autoFocus />
+            fullWidth margin="normal" autoFocus slotProps={{
+            htmlInput: { maxLength: 100 }
+          }} />
 
           {/* Shows for SFTP targets */}
           {form.kind === 'sftp' ? (
@@ -261,7 +263,9 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
                 <TextField label="Host" value={form.host} onChange={(e) => set({ host: e.target.value })}
                   fullWidth margin="normal" />
                 <TextField label="Port" value={form.port} onChange={(e) => set({ port: e.target.value.replace(/\D/g, '') })}
-                  margin="normal" sx={{ width: 110 }} inputProps={{ inputMode: 'numeric', maxLength: 5 }} />
+                  margin="normal" sx={{ width: 110 }} slotProps={{
+                  htmlInput: { inputMode: 'numeric', maxLength: 5 }
+                }} />
               </Box>
               <TextField label="Username" value={form.username} onChange={(e) => set({ username: e.target.value })}
                 fullWidth margin="normal" />

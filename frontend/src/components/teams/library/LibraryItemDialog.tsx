@@ -131,96 +131,108 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
   const unpinned = references.filter((ref) => !items.some((other) => other.reference?.id === ref.id));
   const earlierFiles = (detail?.files ?? []).filter((row) => !row.is_current);
 
-  return <MemberDialog title={title} action="Save" busy={Boolean(busy)} disabled={!ready || Boolean(missing)} error={error}
-    onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }}
-    maxWidth={itemKind === 'page' ? 'md' : 'sm'} fullScreen={itemKind === 'page' && phone}>
-    {loadError && <Alert severity="error">{loadError}</Alert>}
-    {!ready && !loadError && <CircularProgress aria-label="Loading the item" />}
-    {ready && <>
-      {/* ---------- Pin: which shared reference ---------- */}
-      {!item && itemKind === 'reference' && <Autocomplete options={unpinned} value={picked} disabled={Boolean(busy)}
-        getOptionLabel={(ref) => `${ref.title} (${ref.organization})`} isOptionEqualToValue={(a, b) => a.id === b.id}
-        noOptionsText={references.length ? 'Every shared reference is already pinned.' : 'No shared references.'}
-        onChange={(_, ref) => {
-          setPicked(ref);
-          // The title and category follow the pick until the title is typed over.
-          if (ref) setDraft((current) => ({
-            ...current,
-            title: !current.title.trim() || current.title === picked?.title ? ref.title : current.title,
-            category: pinnedCategory(ref.category),
-          }));
-        }}
-        renderInput={(params) => <TextField {...params} label="Shared reference" required autoFocus />} />}
-      {/* ---------- Upload: which file ---------- */}
-      {!item && itemKind === 'file' && <FilePicker file={file} problem={fileIssue} busy={Boolean(busy)} progress={progress} onPick={setFile} />}
+  return (
+    <MemberDialog title={title} action="Save" busy={Boolean(busy)} disabled={!ready || Boolean(missing)} error={error}
+      onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }}
+      maxWidth={itemKind === 'page' ? 'md' : 'sm'} fullScreen={itemKind === 'page' && phone}>
+      {loadError && <Alert severity="error">{loadError}</Alert>}
+      {!ready && !loadError && <CircularProgress aria-label="Loading the item" />}
+      {ready && <>
+        {/* ---------- Pin: which shared reference ---------- */}
+        {!item && itemKind === 'reference' && <Autocomplete options={unpinned} value={picked} disabled={Boolean(busy)}
+          getOptionLabel={(ref) => `${ref.title} (${ref.organization})`} isOptionEqualToValue={(a, b) => a.id === b.id}
+          noOptionsText={references.length ? 'Every shared reference is already pinned.' : 'No shared references.'}
+          onChange={(_, ref) => {
+            setPicked(ref);
+            // The title and category follow the pick until the title is typed over.
+            if (ref) setDraft((current) => ({
+              ...current,
+              title: !current.title.trim() || current.title === picked?.title ? ref.title : current.title,
+              category: pinnedCategory(ref.category),
+            }));
+          }}
+          renderInput={(params) => <TextField {...params} label="Shared reference" required autoFocus />} />}
+        {/* ---------- Upload: which file ---------- */}
+        {!item && itemKind === 'file' && <FilePicker file={file} problem={fileIssue} busy={Boolean(busy)} progress={progress} onPick={setFile} />}
 
-      <TextField label="Title" required value={draft.title} disabled={Boolean(busy)} autoFocus={itemKind !== 'reference'}
-        inputProps={{ maxLength: 200 }} onChange={(event) => set('title', event.target.value)} />
-      {itemKind !== 'reference' && <TextField select label="Category" value={draft.category} disabled={Boolean(busy)}
-        onChange={(event) => set('category', event.target.value)}>
-        {LIBRARY_CATEGORIES.map(({ id, label }) => <MenuItem key={id} value={id}>{label}</MenuItem>)}
-      </TextField>}
-      <TextField label={itemKind === 'reference' ? 'Note for this team' : 'Description'} multiline minRows={2} value={draft.description}
-        disabled={Boolean(busy)} inputProps={{ maxLength: 20000 }} onChange={(event) => set('description', event.target.value)} />
-      {itemKind === 'link' && <TextField label="Web address" required type="url" value={draft.url} disabled={Boolean(busy)}
-        inputProps={{ maxLength: 2000 }} helperText="Starts with http:// or https://" onChange={(event) => set('url', event.target.value)} />}
-      {itemKind === 'page' && <MarkdownEditor label="Page text" value={draft.body} disabled={Boolean(busy)} renderSx={taskListSx}
-        helperText={`A line that starts with - [ ] shows as a checklist box.${adopted ? ' A new text is saved as a draft. Members read the adopted one until the draft is adopted.' : ''}`} onChange={(value) => set('body', value)} />}
+        <TextField label="Title" required value={draft.title} disabled={Boolean(busy)} autoFocus={itemKind !== 'reference'}
+          onChange={(event) => set('title', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+        {itemKind !== 'reference' && <TextField select label="Category" value={draft.category} disabled={Boolean(busy)}
+          onChange={(event) => set('category', event.target.value)}>
+          {LIBRARY_CATEGORIES.map(({ id, label }) => <MenuItem key={id} value={id}>{label}</MenuItem>)}
+        </TextField>}
+        <TextField label={itemKind === 'reference' ? 'Note for this team' : 'Description'} multiline minRows={2} value={draft.description}
+          disabled={Boolean(busy)} onChange={(event) => set('description', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 20000 }
+        }} />
+        {itemKind === 'link' && <TextField label="Web address" required type="url" value={draft.url} disabled={Boolean(busy)}
+          helperText="Starts with http:// or https://" onChange={(event) => set('url', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 2000 }
+        }} />}
+        {itemKind === 'page' && <MarkdownEditor label="Page text" value={draft.body} disabled={Boolean(busy)} renderSx={taskListSx}
+          helperText={`A line that starts with - [ ] shows as a checklist box.${adopted ? ' A new text is saved as a draft. Members read the adopted one until the draft is adopted.' : ''}`} onChange={(value) => set('body', value)} />}
 
-      {itemKind !== 'reference' && <>
-        <TextField label="Edition" value={draft.edition} disabled={Boolean(busy)} inputProps={{ maxLength: 200 }}
-          onChange={(event) => set('edition', event.target.value)} />
-        <MemberDateField label="Effective date" value={draft.effective_on} disabled={Boolean(busy)} onChange={(event) => set('effective_on', event.target.value)} />
-        <MemberDateField label="Review date" value={draft.review_on} disabled={Boolean(busy)} onChange={(event) => set('review_on', event.target.value)} />
-        {canPickPeople && roster && <>{personPicker('Owner', 'owner_membership_id')}{personPicker('Deputy', 'deputy_membership_id')}</>}
+        {itemKind !== 'reference' && <>
+          <TextField label="Edition" value={draft.edition} disabled={Boolean(busy)} onChange={(event) => set('edition', event.target.value)}
+            slotProps={{
+              htmlInput: { maxLength: 200 }
+            }} />
+          <MemberDateField label="Effective date" value={draft.effective_on} disabled={Boolean(busy)} onChange={(event) => set('effective_on', event.target.value)} />
+          <MemberDateField label="Review date" value={draft.review_on} disabled={Boolean(busy)} onChange={(event) => set('review_on', event.target.value)} />
+          {canPickPeople && roster && <>{personPicker('Owner', 'owner_membership_id')}{personPicker('Deputy', 'deputy_membership_id')}</>}
+        </>}
+
+        {/* ---------- Status, and which item replaced this one ---------- */}
+        <TextField select label="Status" value={draft.status} disabled={Boolean(busy) || waiting}
+          helperText={waiting ? 'Adopt or discard the draft before changing this.' : draft.status === 'draft' ? 'Only team administrators and library editors see a draft.' : undefined}
+          onChange={(event) => set('status', event.target.value as ItemDraft['status'])}>
+          <MenuItem value="draft">Draft</MenuItem>
+          <MenuItem value="adopted">Adopted</MenuItem>
+          {(itemKind !== 'reference' || draft.status === 'superseded') && <MenuItem value="superseded">Replaced by</MenuItem>}
+        </TextField>
+        {draft.status === 'superseded' && <TextField select label="Replaced by" value={draft.superseded_by_id ?? ''} disabled={Boolean(busy)}
+          onChange={(event) => set('superseded_by_id', event.target.value === '' ? null : Number(event.target.value))}>
+          <MenuItem value="">Not chosen</MenuItem>
+          {items.filter((other) => other.kind !== 'reference' && other.id !== item?.id)
+            .map((other) => <MenuItem key={other.id} value={other.id} sx={{ whiteSpace: 'normal' }}>{other.title}</MenuItem>)}
+        </TextField>}
+
+        {/* The menu shows the label alone; what each choice means is the line under the box. */}
+        <TextField select label="Who can see it" value={draft.visibility} disabled={Boolean(busy)}
+          helperText={VISIBILITY_CHOICES.find((choice) => choice.value === draft.visibility)?.help}
+          onChange={(event) => set('visibility', event.target.value as ItemDraft['visibility'])}
+          slotProps={{
+            select: { renderValue: (value) => VISIBILITY_CHOICES.find((choice) => choice.value === value)?.label }
+          }}>
+          {VISIBILITY_CHOICES.map(({ value, label, help }) => <MenuItem key={value} value={value} sx={{ whiteSpace: 'normal' }}>
+            <Box><Typography>{label}</Typography><Typography variant="body2" color="text.secondary">{help}</Typography></Box>
+          </MenuItem>)}
+        </TextField>
+
+        {/* ---------- Read and understood: only for a page or file members can read now ---------- */}
+        {item && (askable || draft.confirm_requested) && <Box>
+          <FormControlLabel label="Ask members to confirm they have read it" sx={{ minHeight: 44 }}
+            control={<Checkbox checked={draft.confirm_requested} disabled={Boolean(busy)} onChange={(event) => set('confirm_requested', event.target.checked)} />} />
+          <FormHelperText>Team staff see who has and hasn&apos;t. It is not a training record.</FormHelperText>
+        </Box>}
+
+        {/* ---------- File history, for library editors ---------- */}
+        {item && itemKind === 'file' && <Stack spacing={1}>
+          <GuideKits team={teamId} kits={detail?.guide_kits} />
+          <Typography variant="subtitle2" component="h3">Earlier files</Typography>
+          {files.error && <Alert severity="error">{files.error}</Alert>}
+          {earlierFiles.length ? earlierFiles.map((row) => <Box key={row.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ overflowWrap: 'anywhere' }}>{row.file_name}</Typography>
+              <Typography variant="body2" color="text.secondary">{[formatDate(row.uploaded_at, user?.prefer_utc), row.uploaded_by, formatFileSize(row.size)].filter(Boolean).join(' · ')}</Typography>
+            </Box>
+            <Button variant="outlined" color="inherit" disabled={files.busyId !== null} onClick={() => void files.download(item.id, row)} sx={{ minHeight: 44 }}
+              startIcon={files.busyId === row.id ? <CircularProgress size={20} /> : undefined}>Download</Button>
+          </Box>) : <Typography color="text.secondary">No earlier files.</Typography>}
+        </Stack>}
       </>}
-
-      {/* ---------- Status, and which item replaced this one ---------- */}
-      <TextField select label="Status" value={draft.status} disabled={Boolean(busy) || waiting}
-        helperText={waiting ? 'Adopt or discard the draft before changing this.' : draft.status === 'draft' ? 'Only team administrators and library editors see a draft.' : undefined}
-        onChange={(event) => set('status', event.target.value as ItemDraft['status'])}>
-        <MenuItem value="draft">Draft</MenuItem>
-        <MenuItem value="adopted">Adopted</MenuItem>
-        {(itemKind !== 'reference' || draft.status === 'superseded') && <MenuItem value="superseded">Replaced by</MenuItem>}
-      </TextField>
-      {draft.status === 'superseded' && <TextField select label="Replaced by" value={draft.superseded_by_id ?? ''} disabled={Boolean(busy)}
-        onChange={(event) => set('superseded_by_id', event.target.value === '' ? null : Number(event.target.value))}>
-        <MenuItem value="">Not chosen</MenuItem>
-        {items.filter((other) => other.kind !== 'reference' && other.id !== item?.id)
-          .map((other) => <MenuItem key={other.id} value={other.id} sx={{ whiteSpace: 'normal' }}>{other.title}</MenuItem>)}
-      </TextField>}
-
-      {/* The menu shows the label alone; what each choice means is the line under the box. */}
-      <TextField select label="Who can see it" value={draft.visibility} disabled={Boolean(busy)}
-        SelectProps={{ renderValue: (value) => VISIBILITY_CHOICES.find((choice) => choice.value === value)?.label }}
-        helperText={VISIBILITY_CHOICES.find((choice) => choice.value === draft.visibility)?.help}
-        onChange={(event) => set('visibility', event.target.value as ItemDraft['visibility'])}>
-        {VISIBILITY_CHOICES.map(({ value, label, help }) => <MenuItem key={value} value={value} sx={{ whiteSpace: 'normal' }}>
-          <Box><Typography>{label}</Typography><Typography variant="body2" color="text.secondary">{help}</Typography></Box>
-        </MenuItem>)}
-      </TextField>
-
-      {/* ---------- Read and understood: only for a page or file members can read now ---------- */}
-      {item && (askable || draft.confirm_requested) && <Box>
-        <FormControlLabel label="Ask members to confirm they have read it" sx={{ minHeight: 44 }}
-          control={<Checkbox checked={draft.confirm_requested} disabled={Boolean(busy)} onChange={(event) => set('confirm_requested', event.target.checked)} />} />
-        <FormHelperText>Team staff see who has and hasn&apos;t. It is not a training record.</FormHelperText>
-      </Box>}
-
-      {/* ---------- File history, for library editors ---------- */}
-      {item && itemKind === 'file' && <Stack spacing={1}>
-        <GuideKits team={teamId} kits={detail?.guide_kits} />
-        <Typography variant="subtitle2" component="h3">Earlier files</Typography>
-        {files.error && <Alert severity="error">{files.error}</Alert>}
-        {earlierFiles.length ? earlierFiles.map((row) => <Box key={row.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ overflowWrap: 'anywhere' }}>{row.file_name}</Typography>
-            <Typography variant="body2" color="text.secondary">{[formatDate(row.uploaded_at, user?.prefer_utc), row.uploaded_by, formatFileSize(row.size)].filter(Boolean).join(' · ')}</Typography>
-          </Box>
-          <Button variant="outlined" color="inherit" disabled={files.busyId !== null} onClick={() => void files.download(item.id, row)} sx={{ minHeight: 44 }}
-            startIcon={files.busyId === row.id ? <CircularProgress size={20} /> : undefined}>Download</Button>
-        </Box>) : <Typography color="text.secondary">No earlier files.</Typography>}
-      </Stack>}
-    </>}
-  </MemberDialog>;
+    </MemberDialog>
+  );
 }

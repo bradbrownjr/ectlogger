@@ -193,7 +193,9 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
               onChange={(e) => setSubject(e.target.value)}
               fullWidth
               size="small"
-              inputProps={{ maxLength: 200 }}
+              slotProps={{
+                htmlInput: { maxLength: 200 }
+              }}
             />
             <TextField
               label="Description"
@@ -202,8 +204,10 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
               fullWidth
               multiline
               rows={5}
-              inputProps={{ maxLength: 5000 }}
               helperText={`${body.length} / 5000`}
+              slotProps={{
+                htmlInput: { maxLength: 5000 }
+              }}
             />
 
             <Box>

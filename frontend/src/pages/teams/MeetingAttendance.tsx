@@ -134,109 +134,115 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
       {attendanceLabels[cell.status]}
     </Button>;
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}>
-    <Stack spacing={2}>
-      {/* ========== PAGE HEADER ========== */}
-      <ReportHeader title="Meeting attendance" back={hasBar ? undefined : { to: `/teams/${sectionId}`, label: 'Back to the section' }}
-        ready={Boolean(data?.meetings.length)} printing={Boolean(printing)} onPdf={print}
-        onCsv={() => void download(attendance.csv, `meeting-attendance-${month}.csv`)} />
-      {loadError && <Alert severity="error">{loadError}</Alert>}
-      {!data && !loadError && <CircularProgress aria-label="Loading meeting attendance" />}
-      {error && !selected && <Alert severity="error" onClose={clearError}>{error}</Alert>}
-      {data && <>
-        <MonthPicker month={data.month} timezone={data.timezone} onChange={(next) => setParams({ month: next })} />
-        {/* Shows when the selected year has no meetings. */}
-        {data.meetings.length === 0 && <Alert severity="info">
-          Start a meeting from Activities.
-          ECs and alternates who sign in count for their county.
-        </Alert>}
-        {data.meetings.length > 0 && data.counties.length === 0 && <Alert severity="info">Add counties from Counties.</Alert>}
+  return (
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}>
+      <Stack spacing={2}>
+        {/* ========== PAGE HEADER ========== */}
+        <ReportHeader title="Meeting attendance" back={hasBar ? undefined : { to: `/teams/${sectionId}`, label: 'Back to the section' }}
+          ready={Boolean(data?.meetings.length)} printing={Boolean(printing)} onPdf={print}
+          onCsv={() => void download(attendance.csv, `meeting-attendance-${month}.csv`)} />
+        {loadError && <Alert severity="error">{loadError}</Alert>}
+        {!data && !loadError && <CircularProgress aria-label="Loading meeting attendance" />}
+        {error && !selected && <Alert severity="error" onClose={clearError}>{error}</Alert>}
+        {data && <>
+          <MonthPicker month={data.month} timezone={data.timezone} onChange={(next) => setParams({ month: next })} />
+          {/* Shows when the selected year has no meetings. */}
+          {data.meetings.length === 0 && <Alert severity="info">
+            Start a meeting from Activities.
+            ECs and alternates who sign in count for their county.
+          </Alert>}
+          {data.meetings.length > 0 && data.counties.length === 0 && <Alert severity="info">Add counties from Counties.</Alert>}
 
-        {/* ========== DESKTOP GRID ========== */}
-        {/* The meetings' one name is given once, not over every column. */}
-        {data.meetings.length > 0 && data.counties.length > 0 && sameName &&
-          <Typography color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>{data.meetings[0].name}</Typography>}
-        {data.meetings.length > 0 && data.counties.length > 0 &&
-          <TableContainer component={Paper} {...frozenTableProps}
-            sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
-            <Table size="small" aria-label="Meeting attendance by county">
-              <TableHead><TableRow>
-                <TableCell>County</TableCell>
-                {/* Before the meetings, so a full year doesn't push it off the screen. */}
-                <TableCell>Attended</TableCell>
-                {data.meetings.map((meeting) => <MeetingHeading key={meeting.id} sectionId={sectionId} meeting={meeting} named={!sameName} />)}
-              </TableRow></TableHead>
-              <TableBody>{data.counties.map((county) => <TableRow key={countyKey(county)} sx={(theme) => ({
-                '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
-              })}>
-                <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, maxWidth: 240, overflowWrap: 'anywhere' }}>{county.name}</TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>{county.counted ? count(county) : '-'}</TableCell>
-                {data.meetings.map((meeting, index) => <TableCell key={meeting.id} sx={{ px: 1 }}>{cellButton(county, meeting, county.cells[index])}</TableCell>)}
-              </TableRow>)}</TableBody>
-            </Table>
-          </TableContainer>}
+          {/* ========== DESKTOP GRID ========== */}
+          {/* The meetings' one name is given once, not over every column. */}
+          {data.meetings.length > 0 && data.counties.length > 0 && sameName &&
+            <Typography color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>{data.meetings[0].name}</Typography>}
+          {data.meetings.length > 0 && data.counties.length > 0 &&
+            <TableContainer component={Paper} {...frozenTableProps}
+              sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
+              <Table size="small" aria-label="Meeting attendance by county">
+                <TableHead><TableRow>
+                  <TableCell>County</TableCell>
+                  {/* Before the meetings, so a full year doesn't push it off the screen. */}
+                  <TableCell>Attended</TableCell>
+                  {data.meetings.map((meeting) => <MeetingHeading key={meeting.id} sectionId={sectionId} meeting={meeting} named={!sameName} />)}
+                </TableRow></TableHead>
+                <TableBody>{data.counties.map((county) => <TableRow key={countyKey(county)} sx={(theme) => ({
+                  '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
+                })}>
+                  <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, maxWidth: 240, overflowWrap: 'anywhere' }}>{county.name}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{county.counted ? count(county) : '-'}</TableCell>
+                  {data.meetings.map((meeting, index) => <TableCell key={meeting.id} sx={{ px: 1 }}>{cellButton(county, meeting, county.cells[index])}</TableCell>)}
+                </TableRow>)}</TableBody>
+              </Table>
+            </TableContainer>}
 
-        {/* ========== PHONE CARDS ========== */}
-        {data.meetings.length > 0 && <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-          {data.counties.map((county) => {
-            const last = data.meetings[county.cells.findIndex((cell) => cell.status === 'present')];
-            return <Accordion key={countyKey(county)} disableGutters>
-              <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}>
-                <Stack>
-                  <Typography>{county.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {county.counted ? `Attended ${count(county)}${last ? `, last ${recordDate(last.date)}` : ''}` : attendanceLabels[county.cells[0].status]}
-                  </Typography>
-                </Stack>
-              </AccordionSummary>
-              <AccordionDetails><Stack spacing={1}>
-                {data.meetings.map((meeting, index) => <Box key={meeting.id} sx={{ display: 'grid', alignItems: 'center', gap: 1,
-                  gridTemplateColumns: 'minmax(0, 1fr) auto', justifyItems: 'start' }}>
-                  <MeetingTitle sectionId={sectionId} meeting={meeting} />
-                  {cellButton(county, meeting, county.cells[index])}
-                </Box>)}
-              </Stack></AccordionDetails>
-            </Accordion>;
-          })}
-        </Box>}
+          {/* ========== PHONE CARDS ========== */}
+          {data.meetings.length > 0 && <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            {data.counties.map((county) => {
+              const last = data.meetings[county.cells.findIndex((cell) => cell.status === 'present')];
+              return <Accordion key={countyKey(county)} disableGutters>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}>
+                  <Stack>
+                    <Typography>{county.name}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {county.counted ? `Attended ${count(county)}${last ? `, last ${recordDate(last.date)}` : ''}` : attendanceLabels[county.cells[0].status]}
+                    </Typography>
+                  </Stack>
+                </AccordionSummary>
+                <AccordionDetails><Stack spacing={1}>
+                  {data.meetings.map((meeting, index) => <Box key={meeting.id} sx={{ display: 'grid', alignItems: 'center', gap: 1,
+                    gridTemplateColumns: 'minmax(0, 1fr) auto', justifyItems: 'start' }}>
+                    <MeetingTitle sectionId={sectionId} meeting={meeting} />
+                    {cellButton(county, meeting, county.cells[index])}
+                  </Box>)}
+                </Stack></AccordionDetails>
+              </Accordion>;
+            })}
+          </Box>}
 
-        {/* ========== COUNTY AT ONE MEETING ========== */}
-        {selected && <Dialog open fullWidth maxWidth="xs" aria-labelledby="attendance-detail-title"
-          onClose={busy ? undefined : close}
-          PaperProps={{ component: 'form', onSubmit: (event: FormEvent) => { event.preventDefault(); if (typed.trim()) void change(false); } }}>
-          <DialogTitle id="attendance-detail-title">{selected.county.name}</DialogTitle>
-          <DialogContent><Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
-            <MeetingTitle sectionId={sectionId} meeting={selected.meeting} />
-            <CellDetails cell={selected.cell} />
-            {error && <Alert severity="error">{error}</Alert>}
-            {data.actions.edit && <TextField label="Entered by the section" value={typed} disabled={busy}
-              placeholder="Pat Example, W1PINE" inputProps={{ maxLength: 200 }} onChange={(event) => setTyped(event.target.value)} />}
-          </Stack></DialogContent>
-          <DialogActions sx={{ flexWrap: 'wrap' }}>
-            <Button disabled={busy} sx={{ minHeight: 44 }} onClick={close}>Close</Button>
-            {data.actions.edit && selected.cell.version > 0 &&
-              <Button color="error" disabled={busy} sx={{ minHeight: 44 }} onClick={() => void change(true)}>Remove entry</Button>}
-            {data.actions.edit && <Button variant="contained" type="submit" disabled={busy || !typed.trim()} sx={{ minHeight: 44 }}>Save entry</Button>}
-          </DialogActions>
-        </Dialog>}
+          {/* ========== COUNTY AT ONE MEETING ========== */}
+          {selected && <Dialog open fullWidth maxWidth="xs" aria-labelledby="attendance-detail-title"
+            onClose={busy ? undefined : close}
+            slotProps={{
+              paper: { component: 'form', onSubmit: (event: FormEvent) => { event.preventDefault(); if (typed.trim()) void change(false); } }
+            }}>
+            <DialogTitle id="attendance-detail-title">{selected.county.name}</DialogTitle>
+            <DialogContent><Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
+              <MeetingTitle sectionId={sectionId} meeting={selected.meeting} />
+              <CellDetails cell={selected.cell} />
+              {error && <Alert severity="error">{error}</Alert>}
+              {data.actions.edit && <TextField label="Entered by the section" value={typed} disabled={busy}
+                placeholder="Pat Example, W1PINE" onChange={(event) => setTyped(event.target.value)} slotProps={{
+                htmlInput: { maxLength: 200 }
+              }} />}
+            </Stack></DialogContent>
+            <DialogActions sx={{ flexWrap: 'wrap' }}>
+              <Button disabled={busy} sx={{ minHeight: 44 }} onClick={close}>Close</Button>
+              {data.actions.edit && selected.cell.version > 0 &&
+                <Button color="error" disabled={busy} sx={{ minHeight: 44 }} onClick={() => void change(true)}>Remove entry</Button>}
+              {data.actions.edit && <Button variant="contained" type="submit" disabled={busy || !typed.trim()} sx={{ minHeight: 44 }}>Save entry</Button>}
+            </DialogActions>
+          </Dialog>}
 
-        {/* ========== PDF COPY ========== */}
-        {printing && <Box aria-hidden sx={{ position: 'fixed', top: 0, left: '-10000px', width: 800 }}>
-          <ReportPaper id={PRINT_ID}>
-            <ReportMasthead eyebrow="Meeting attendance by county" title={data.section_name} when={`Year ending ${monthLabel(data.month)}`} />
-            {data.counties.map((county) => <Box key={countyKey(county)} data-pdf-avoid-break="true" sx={{ overflowWrap: 'anywhere' }}>
-              <ReportSectionTitle>{county.name}{county.counted > 0 && ` · attended ${count(county)}`}</ReportSectionTitle>
-              <Box component="table" sx={{ ...table, tableLayout: 'fixed' }}><tbody>
-                {data.meetings.map((meeting, index) => <tr key={meeting.id}>
-                  <td>{meetingLabel(meeting)}{meeting.open && ' · In progress'}</td>
-                  <td>{cellText(county.cells[index])}</td>
-                </tr>)}
-              </tbody></Box>
-            </Box>)}
-            <ReportFooter generatedAt={printing} />
-          </ReportPaper>
-        </Box>}
-      </>}
-    </Stack>
-  </Container>;
+          {/* ========== PDF COPY ========== */}
+          {printing && <Box aria-hidden sx={{ position: 'fixed', top: 0, left: '-10000px', width: 800 }}>
+            <ReportPaper id={PRINT_ID}>
+              <ReportMasthead eyebrow="Meeting attendance by county" title={data.section_name} when={`Year ending ${monthLabel(data.month)}`} />
+              {data.counties.map((county) => <Box key={countyKey(county)} data-pdf-avoid-break="true" sx={{ overflowWrap: 'anywhere' }}>
+                <ReportSectionTitle>{county.name}{county.counted > 0 && ` · attended ${count(county)}`}</ReportSectionTitle>
+                <Box component="table" sx={{ ...table, tableLayout: 'fixed' }}><tbody>
+                  {data.meetings.map((meeting, index) => <tr key={meeting.id}>
+                    <td>{meetingLabel(meeting)}{meeting.open && ' · In progress'}</td>
+                    <td>{cellText(county.cells[index])}</td>
+                  </tr>)}
+                </tbody></Box>
+              </Box>)}
+              <ReportFooter generatedAt={printing} />
+            </ReportPaper>
+          </Box>}
+        </>}
+      </Stack>
+    </Container>
+  );
 }

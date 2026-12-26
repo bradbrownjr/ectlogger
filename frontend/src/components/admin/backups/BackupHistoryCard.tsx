@@ -268,7 +268,9 @@ const BackupHistoryCard: React.FC<Props> = ({ runs, onChanged, showSnackbar }) =
             fullWidth
             autoFocus
             autoComplete="one-time-code"
-            inputProps={{ inputMode: 'numeric', maxLength: 8 }}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', maxLength: 8 }
+            }}
           />
           {dialogError && <Alert severity="error" sx={{ mt: 2 }}>{dialogError}</Alert>}
         </DialogContent>

@@ -247,12 +247,14 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
         onClose={topicPollDialog.onClose}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             onSaveAndStart();
           }
+        }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
         }}
       >
         <DialogTitle>Configure Community Net Features</DialogTitle>
@@ -298,12 +300,14 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
         onClose={frequencyDialog.onClose}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
             frequencyDialog.onClose();
           }
+        }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
         }}
       >
         <DialogTitle>Available Frequencies</DialogTitle>
@@ -327,10 +331,10 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
                   placeholder="Choose frequencies..."
                 />
               )}
-              renderTags={(value: any[], getTagProps) =>
+              renderValue={(value: any[], getItemProps) =>
                 value.map((option: any, index: number) => (
                   <Chip
-                    {...getTagProps({ index })}
+                    {...getItemProps({ index })}
                     label={withFrequencyDetails(formatFrequency(option), option)}
                     size="small"
                   />

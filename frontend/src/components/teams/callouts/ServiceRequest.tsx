@@ -35,30 +35,38 @@ export function RequestFields({ teamId, draft, onChange, zone, saved }: {
     return () => { active = false; };
   }, [teamId, savedId, savedName]);
   const field = (key: keyof RequestDraft, label: string, max = 200) => <TextField label={label} value={draft[key]} fullWidth
-    inputProps={{ maxLength: max }} onChange={(e) => onChange({ ...draft, [key]: e.target.value })} />;
+    onChange={(e) => onChange({ ...draft, [key]: e.target.value })} slotProps={{
+    htmlInput: { maxLength: max }
+  }} />;
   const time = (key: 'requested_at' | 'authorized_at', label: string) => <TextField label={label} type="datetime-local" value={draft[key]} fullWidth
-    InputLabelProps={{ shrink: true }} onChange={(e) => onChange({ ...draft, [key]: e.target.value })} />;
-  return <>
-    <FieldGrid>
-      {field('requested_by', 'Requested by')}
-      <TextField select label="Agency" value={agencies.some((agency) => String(agency.id) === draft.agency_id) ? draft.agency_id : ''} fullWidth
-        onChange={(e) => onChange({ ...draft, agency_id: e.target.value })}>
-        <MenuItem value="">Not recorded</MenuItem>
-        {agencies.map((agency) => <MenuItem key={agency.id} value={String(agency.id)}>{agency.name}</MenuItem>)}
-      </TextField>
-      {time('requested_at', 'Request made')}
-      <TextField select label="How" value={draft.method} fullWidth onChange={(e) => onChange({ ...draft, method: e.target.value })}>
-        <MenuItem value="">Not recorded</MenuItem>
-        {Object.entries(METHODS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-      </TextField>
-      {field('authorized_by', 'Authorized by')}
-      {time('authorized_at', 'Authorized at')}
-      <Full>{field('incident_number', "The agency's incident number", 100)}</Full>
-      <Full><TextField label="Limits" value={draft.limits} fullWidth multiline minRows={2} inputProps={{ maxLength: 1000 }}
-        placeholder="Where, how long, and what the team may not do" onChange={(e) => onChange({ ...draft, limits: e.target.value })} /></Full>
-    </FieldGrid>
-    <Typography variant="body2" color="text.secondary">{zoneNote(zone)} Leave blank whatever you don't know yet.</Typography>
-  </>;
+    onChange={(e) => onChange({ ...draft, [key]: e.target.value })} slotProps={{
+    inputLabel: { shrink: true }
+  }} />;
+  return (
+    <>
+      <FieldGrid>
+        {field('requested_by', 'Requested by')}
+        <TextField select label="Agency" value={agencies.some((agency) => String(agency.id) === draft.agency_id) ? draft.agency_id : ''} fullWidth
+          onChange={(e) => onChange({ ...draft, agency_id: e.target.value })}>
+          <MenuItem value="">Not recorded</MenuItem>
+          {agencies.map((agency) => <MenuItem key={agency.id} value={String(agency.id)}>{agency.name}</MenuItem>)}
+        </TextField>
+        {time('requested_at', 'Request made')}
+        <TextField select label="How" value={draft.method} fullWidth onChange={(e) => onChange({ ...draft, method: e.target.value })}>
+          <MenuItem value="">Not recorded</MenuItem>
+          {Object.entries(METHODS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </TextField>
+        {field('authorized_by', 'Authorized by')}
+        {time('authorized_at', 'Authorized at')}
+        <Full>{field('incident_number', "The agency's incident number", 100)}</Full>
+        <Full><TextField label="Limits" value={draft.limits} fullWidth multiline minRows={2} placeholder="Where, how long, and what the team may not do"
+          onChange={(e) => onChange({ ...draft, limits: e.target.value })} slotProps={{
+          htmlInput: { maxLength: 1000 }
+        }} /></Full>
+      </FieldGrid>
+      <Typography variant="body2" color="text.secondary">{zoneNote(zone)} Leave blank whatever you don't know yet.</Typography>
+    </>
+  );
 }
 
 function RequestDialog({ teamId, request, zone, save, onClose, onReload }: {

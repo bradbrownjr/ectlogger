@@ -122,23 +122,30 @@ export function AppointmentStep({ team, state, me, hints, today, onSaved, onDone
     await onDone();
   });
 
-  return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={dirty ? !title.trim() : !held.length}
-    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
-    <Typography>ECTLogger records an appointment. It doesn&apos;t make one or change what you can do here.</Typography>
-    {/* Titles already on the record; they are ended on the member's own page. */}
-    {held.length > 0 && <Box>
-      {held.map((item) => <Typography key={item.id}><strong>{item.title}</strong>
-        {item.appointed_by && `, appointed by ${item.appointed_by}`}{item.starts_on && `, from ${recordDate(item.starts_on)}`}</Typography>)}
-      <Button component={RouterLink} to={`/teams/${team.id}/members/${me.id}`} sx={{ minHeight: 44, px: 0 }}>Your record</Button>
-    </Box>}
-    <Autocomplete freeSolo options={titleSuggestions(team.kind, team.programs)} inputValue={title} disabled={Boolean(busy)}
-      onInputChange={(_, value) => setTitle(value)}
-      renderInput={(params) => <TextField {...params} label={held.length ? 'Another title' : 'Title'} required={dirty}
-        inputProps={{ ...params.inputProps, maxLength: 60 }} />} />
-    <TextField label="Appointed by" value={by} disabled={Boolean(busy)} inputProps={{ maxLength: 200 }} onChange={(event) => setBy(event.target.value)} />
-    <MemberDateField label="Effective date" value={starts} disabled={Boolean(busy)} onChange={(event) => setStarts(event.target.value)} />
-    <HintNote hint={hintFor(hints, 'appointment')} />
-  </StepFrame>;
+  return (
+    <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={dirty ? !title.trim() : !held.length}
+      onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
+      <Typography>ECTLogger records an appointment. It doesn&apos;t make one or change what you can do here.</Typography>
+      {/* Titles already on the record; they are ended on the member's own page. */}
+      {held.length > 0 && <Box>
+        {held.map((item) => <Typography key={item.id}><strong>{item.title}</strong>
+          {item.appointed_by && `, appointed by ${item.appointed_by}`}{item.starts_on && `, from ${recordDate(item.starts_on)}`}</Typography>)}
+        <Button component={RouterLink} to={`/teams/${team.id}/members/${me.id}`} sx={{ minHeight: 44, px: 0 }}>Your record</Button>
+      </Box>}
+      <Autocomplete freeSolo options={titleSuggestions(team.kind, team.programs)} inputValue={title} disabled={Boolean(busy)}
+        onInputChange={(_, value) => setTitle(value)}
+        renderInput={(params) => <TextField {...params} label={held.length ? 'Another title' : 'Title'} required={dirty}
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, maxLength: 60 }
+          }} />} />
+      <TextField label="Appointed by" value={by} disabled={Boolean(busy)} onChange={(event) => setBy(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <MemberDateField label="Effective date" value={starts} disabled={Boolean(busy)} onChange={(event) => setStarts(event.target.value)} />
+      <HintNote hint={hintFor(hints, 'appointment')} />
+    </StepFrame>
+  );
 }
 
 // ========== PROGRAMS AND COUNTRY ==========

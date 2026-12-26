@@ -83,7 +83,9 @@ const BlankIcs213Dialog: React.FC<BlankIcs213DialogProps> = ({ open, onClose, de
           onChange={(e) => setIncidentName(e.target.value)}
           fullWidth
           margin="normal"
-          inputProps={{ maxLength: 100 }}
+          slotProps={{
+            htmlInput: { maxLength: 100 }
+          }}
         />
         <TextField
           label="Copies"
@@ -91,8 +93,10 @@ const BlankIcs213Dialog: React.FC<BlankIcs213DialogProps> = ({ open, onClose, de
           value={copies}
           onChange={(e) => setCopies(e.target.value)}
           margin="normal"
-          inputProps={{ min: 1, max: MAX_COPIES }}
           helperText={`Up to ${MAX_COPIES}`}
+          slotProps={{
+            htmlInput: { min: 1, max: MAX_COPIES }
+          }}
         />
         <FormControlLabel
           sx={{ display: 'flex' }}

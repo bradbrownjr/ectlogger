@@ -94,7 +94,9 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValues({ ...values, [key]: event.target.value }),
   });
   const time = (key: string, label: string) => <TextField {...field(key)} label={label} type="datetime-local"
-    InputLabelProps={{ shrink: true }} required={key.endsWith('_at')} />;
+    required={key.endsWith('_at')} slotProps={{
+    inputLabel: { shrink: true }
+  }} />;
   const channel = values.channel as Channel;
   const title = kind === 'void' && row?.pending ? 'Decline' : titles[kind];
   const inside = detail?.tags.filter(person => !person.voided_at && person.state === 'in').length ?? 0;
@@ -190,123 +192,137 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     }
   };
 
-  return <><MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'open' ? 'Start' : kind === 'edit' || kind === 'heard' ? 'Save' : kind === 'claim' ? 'Send' : title}
-    color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
-    onClose={dismiss} onSubmit={() => void submit()} onReload={reload}>
-    {children}
-    {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
-    {/* ========== OPENING AND GUEST DETAILS ========== */}
-    {(kind === 'open' || kind === 'guest') && <TextField required label="Name" {...field('name')} />}
-    {kind === 'open' && <>
-      <TextField select label="Linked net" {...field('net')}>
-        <MenuItem value="">None</MenuItem>
-        {choices.map(net => <MenuItem key={net.id} value={net.id}>{net.name} (#{net.id})</MenuItem>)}
-      </TextField>
-      <TextField type="number" label="Check interval (minutes)" inputProps={{ min: 0, max: 1440, step: 1 }} {...field('check')}
-        helperText="Someone not heard from for this long is overdue. 0 turns this off." />
-      <TextField label="Incident reference" {...field('reference')} />
-      <TextField label="Authorized by" {...field('authority')} />
-      <TextField label="Role" {...field('role')} />
-      <TextField label="Agency" {...field('agency')} />
-    </>}
-    {kind === 'guest' && <>
-      <TextField label="Agency" {...field('agency')} />
-      <TextField label="Title" {...field('title')} />
-      <TextField label="Phone" type="tel" {...field('phone')} />
-      <TextField label="Email" type="email" {...field('email')} />
-      {needsUnit && <TextField select required={!board?.actions.add_guest_without_unit} label="Unit" {...field('unit')}>
-        {board?.actions.add_guest_without_unit && <MenuItem value="">None</MenuItem>}
-        {detail?.guest_unit_ids.map(unit => <MenuItem key={unit} value={unit}>{choices.find(item => item.id === unit)?.name ?? `Unit #${unit}`}</MenuItem>)}
-      </TextField>}
-    </>}
-    {kind === 'void' && afterVoid && afterVoidText(afterVoid, personLabel(row!)) &&
-      <Alert severity={afterVoid.nowhere ? 'warning' : 'info'}>{afterVoidText(afterVoid, personLabel(row!))}</Alert>}
-    {/* Voiding the last confirmed visit may also remove its training records. */}
-    {kind === 'void' && credit && <Alert severity="info">
-      {credit.count} {credit.count === 1 ? 'training record came' : 'training records came'} from this activity.
-      {credit.courses.map(course => <Typography key={course} variant="body2">{course}</Typography>)}
-      {credit.may_remove ? <RadioGroup aria-label="Training credit" value={creditChoice === undefined ? '' : String(creditChoice)}
-        onChange={(_, value) => setCreditChoice(value === 'true')}>
-        <FormControlLabel value="false" control={<Radio />} label="Keep training credit" />
-        <FormControlLabel value="true" control={<Radio />} label="Remove training credit" />
-      </RadioGroup> : <Typography variant="body2">Training credit stays. Team staff who manage this member’s training records can remove it.</Typography>}
-    </Alert>}
-    {/* ========== KEEPER AND ASSISTED PICKERS ========== */}
-    {picker && <Autocomplete options={options} value={member} onChange={(_, value) => setMember(value)}
-      getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
-      isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
-      renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'Who runs it next' : 'Person'} />} />}
-    {/* ========== MEETINGS ========== */}
-    {kind === 'attendee_out' && <Typography>This records that they left now, in person, entered by you.</Typography>}
-    {kind === 'everyone_out' && <Typography>
-      This tags out {inside === 1 ? 'the 1 person' : `the ${inside} people`} who {inside === 1 ? 'is' : 'are'} in. People en route stay listed.
-    </Typography>}
-    {kind === 'claim' && <Typography>{board?.keeper ? `${board.keeper} or a team lead` : 'A team lead'} confirms your entry before it counts.</Typography>}
-    {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard' || kind === 'everyone_out' || kind === 'claim') && <Typography variant="body2">
-      Times are in {zoneName(zone)}.{kind !== 'edit' && kind !== 'claim' && ' Leave the time blank to use the current time.'}
-    </Typography>}
-    {!self && (transition || kind === 'edit' || kind === 'void' || kind === 'heard') &&
-      <TextField select label="Channel" {...field('channel')}>
-        {Object.entries(channels).filter(([key]) => key !== 'self' && !(kind === 'heard' && key === 'paper')).map(([key, name]) => <MenuItem value={key} key={key}>{name}</MenuItem>)}
-      </TextField>}
-    {(transition || kind === 'handover' || kind === 'heard' || kind === 'everyone_out') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
-    {kind === 'claim' && <>
-      {time('in_at', 'Time in')}
-      {time('out_at', 'Time out')}
-    </>}
-    {kind === 'edit' && <>
-      {row?.en_route_at && time('en_route_at', 'En route')}
-      {row?.in_at && time('in_at', 'Tagged in')}
-      {row?.out_at && time('out_at', 'Tagged out')}
-    </>}
-    {/* ========== PLACE AND TRAVEL ========== */}
-    {(transition || kind === 'edit') && <>
-      {kind !== 'out' && <>
-        <TextField select label="Place" {...field('site')}>
-          {board?.is_meeting && !row && <MenuItem value="board">{board.place ? `Meeting place (${board.place})` : 'Meeting place'}</MenuItem>}
-          <MenuItem value="text">Enter a place</MenuItem>
-          <MenuItem value="mobile">Mobile</MenuItem>
-          {locations?.map(place => <MenuItem key={place.id} value={String(place.id)}>{place.name}</MenuItem>)}
-          {row?.location_id && !locations?.some(place => place.id === row.location_id) &&
-            <MenuItem disabled value={String(row.location_id)}>{row.place}</MenuItem>}
+  return (
+    <><MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'open' ? 'Start' : kind === 'edit' || kind === 'heard' ? 'Save' : kind === 'claim' ? 'Send' : title}
+      color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
+      onClose={dismiss} onSubmit={() => void submit()} onReload={reload}>
+      {children}
+      {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
+      {/* ========== OPENING AND GUEST DETAILS ========== */}
+      {(kind === 'open' || kind === 'guest') && <TextField required label="Name" {...field('name')} />}
+      {kind === 'open' && <>
+        <TextField select label="Linked net" {...field('net')}>
+          <MenuItem value="">None</MenuItem>
+          {choices.map(net => <MenuItem key={net.id} value={net.id}>{net.name} (#{net.id})</MenuItem>)}
         </TextField>
-        {values.site === 'text' && <TextField required label="Place name" {...field('place')} />}
-        <TextField label="Task" {...field('task')} />
-        {/* A new En route, or a correction for someone who is or was expected. */}
-        {(kind === 'en_route' || (kind === 'edit' && row?.en_route_at && (row.state === 'en_route' || row.expected_in_at))) &&
-          time('arrival', 'Expected arrival')}
-        {time('expected', 'Expected out')}
+        <TextField
+          type="number"
+          label="Check interval (minutes)"
+          {...field('check')}
+          helperText="Someone not heard from for this long is overdue. 0 turns this off."
+          slotProps={{
+            htmlInput: { min: 0, max: 1440, step: 1 }
+          }} />
+        <TextField label="Incident reference" {...field('reference')} />
+        <TextField label="Authorized by" {...field('authority')} />
+        <TextField label="Role" {...field('role')} />
+        <TextField label="Agency" {...field('agency')} />
       </>}
-    </>}
-    {(transition || kind === 'edit' || kind === 'claim') &&
-      <TextField type="number" label="Round trip travel (minutes)" inputProps={{ min: 0, step: 1 }} {...field('travel')} />}
-    {(transition || kind === 'claim' || kind === 'void' || kind === 'handover' || kind === 'edit' || kind === 'heard') &&
-      <TextField multiline minRows={2} required={kind === 'void' || kind === 'handover'} {...field('note')}
-        label={kind === 'void' ? 'Reason' : kind === 'handover' ? 'Briefing' : 'Note'} />}
-    {/* Each open visit needs its own acknowledgment, including people en route. */}
-    {kind === 'close' && <>
-      <Alert severity="warning">Closing leaves open tags in place. Confirm each person still in or en route.</Alert>
-      {pending.map(person => <FormControlLabel key={person.id}
-        label={[personLabel(person), person.state === 'in' ? 'In' : 'En route', person.place].filter(Boolean).join(' · ')}
-        control={<Checkbox checked={checked.includes(person.id)} onChange={(_, on) =>
-          setChecked(on ? [...checked, person.id] : checked.filter(id => id !== person.id))} />} />)}
-    </>}
-  </MemberDialog>
-  {move.prompt}
-  {/* ========== IS THE GUEST A MEMBER? ========== */}
-  {/* Shows when a teammate this viewer can tag in has the name or callsign typed for a guest. */}
-  {known && <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : () => setKnown(undefined)} aria-labelledby="guest-known">
-    <DialogTitle id="guest-known">Already on the roster?</DialogTitle>
-    <DialogContent><Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
-      {error && <Alert severity="error">{error}</Alert>}
-      <Typography>{known.map(personLabel).join(', ')} {known.length === 1 ? 'is on the roster. Tag in the member instead?' : 'are on the roster. Tag in one of them instead?'}</Typography>
-    </Stack></DialogContent>
-    <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
-      <Button variant="outlined" color="inherit" busy={busy} onClick={() => void submit(true)}>Add as a guest</Button>
-      {known.map(person => <Button key={person.membership_id} variant="contained" disabled={busy} onClick={() => tagIn?.(person)}>
-        {known.length === 1 ? 'Tag in member' : `Tag in ${personLabel(person)}`}
-      </Button>)}
-    </DialogActions>
-  </Dialog>}
-  </>;
+      {kind === 'guest' && <>
+        <TextField label="Agency" {...field('agency')} />
+        <TextField label="Title" {...field('title')} />
+        <TextField label="Phone" type="tel" {...field('phone')} />
+        <TextField label="Email" type="email" {...field('email')} />
+        {needsUnit && <TextField select required={!board?.actions.add_guest_without_unit} label="Unit" {...field('unit')}>
+          {board?.actions.add_guest_without_unit && <MenuItem value="">None</MenuItem>}
+          {detail?.guest_unit_ids.map(unit => <MenuItem key={unit} value={unit}>{choices.find(item => item.id === unit)?.name ?? `Unit #${unit}`}</MenuItem>)}
+        </TextField>}
+      </>}
+      {kind === 'void' && afterVoid && afterVoidText(afterVoid, personLabel(row!)) &&
+        <Alert severity={afterVoid.nowhere ? 'warning' : 'info'}>{afterVoidText(afterVoid, personLabel(row!))}</Alert>}
+      {/* Voiding the last confirmed visit may also remove its training records. */}
+      {kind === 'void' && credit && <Alert severity="info">
+        {credit.count} {credit.count === 1 ? 'training record came' : 'training records came'} from this activity.
+        {credit.courses.map(course => <Typography key={course} variant="body2">{course}</Typography>)}
+        {credit.may_remove ? <RadioGroup aria-label="Training credit" value={creditChoice === undefined ? '' : String(creditChoice)}
+          onChange={(_, value) => setCreditChoice(value === 'true')}>
+          <FormControlLabel value="false" control={<Radio />} label="Keep training credit" />
+          <FormControlLabel value="true" control={<Radio />} label="Remove training credit" />
+        </RadioGroup> : <Typography variant="body2">Training credit stays. Team staff who manage this member’s training records can remove it.</Typography>}
+      </Alert>}
+      {/* ========== KEEPER AND ASSISTED PICKERS ========== */}
+      {picker && <Autocomplete options={options} value={member} onChange={(_, value) => setMember(value)}
+        getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
+        isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
+        renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'Who runs it next' : 'Person'} />} />}
+      {/* ========== MEETINGS ========== */}
+      {kind === 'attendee_out' && <Typography>This records that they left now, in person, entered by you.</Typography>}
+      {kind === 'everyone_out' && <Typography>
+        This tags out {inside === 1 ? 'the 1 person' : `the ${inside} people`} who {inside === 1 ? 'is' : 'are'} in. People en route stay listed.
+      </Typography>}
+      {kind === 'claim' && <Typography>{board?.keeper ? `${board.keeper} or a team lead` : 'A team lead'} confirms your entry before it counts.</Typography>}
+      {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard' || kind === 'everyone_out' || kind === 'claim') && <Typography variant="body2">
+        Times are in {zoneName(zone)}.{kind !== 'edit' && kind !== 'claim' && ' Leave the time blank to use the current time.'}
+      </Typography>}
+      {!self && (transition || kind === 'edit' || kind === 'void' || kind === 'heard') &&
+        <TextField select label="Channel" {...field('channel')}>
+          {Object.entries(channels).filter(([key]) => key !== 'self' && !(kind === 'heard' && key === 'paper')).map(([key, name]) => <MenuItem value={key} key={key}>{name}</MenuItem>)}
+        </TextField>}
+      {(transition || kind === 'handover' || kind === 'heard' || kind === 'everyone_out') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
+      {kind === 'claim' && <>
+        {time('in_at', 'Time in')}
+        {time('out_at', 'Time out')}
+      </>}
+      {kind === 'edit' && <>
+        {row?.en_route_at && time('en_route_at', 'En route')}
+        {row?.in_at && time('in_at', 'Tagged in')}
+        {row?.out_at && time('out_at', 'Tagged out')}
+      </>}
+      {/* ========== PLACE AND TRAVEL ========== */}
+      {(transition || kind === 'edit') && <>
+        {kind !== 'out' && <>
+          <TextField select label="Place" {...field('site')}>
+            {board?.is_meeting && !row && <MenuItem value="board">{board.place ? `Meeting place (${board.place})` : 'Meeting place'}</MenuItem>}
+            <MenuItem value="text">Enter a place</MenuItem>
+            <MenuItem value="mobile">Mobile</MenuItem>
+            {locations?.map(place => <MenuItem key={place.id} value={String(place.id)}>{place.name}</MenuItem>)}
+            {row?.location_id && !locations?.some(place => place.id === row.location_id) &&
+              <MenuItem disabled value={String(row.location_id)}>{row.place}</MenuItem>}
+          </TextField>
+          {values.site === 'text' && <TextField required label="Place name" {...field('place')} />}
+          <TextField label="Task" {...field('task')} />
+          {/* A new En route, or a correction for someone who is or was expected. */}
+          {(kind === 'en_route' || (kind === 'edit' && row?.en_route_at && (row.state === 'en_route' || row.expected_in_at))) &&
+            time('arrival', 'Expected arrival')}
+          {time('expected', 'Expected out')}
+        </>}
+      </>}
+      {(transition || kind === 'edit' || kind === 'claim') &&
+        <TextField
+          type="number"
+          label="Round trip travel (minutes)"
+          {...field('travel')}
+          slotProps={{
+            htmlInput: { min: 0, step: 1 }
+          }} />}
+      {(transition || kind === 'claim' || kind === 'void' || kind === 'handover' || kind === 'edit' || kind === 'heard') &&
+        <TextField multiline minRows={2} required={kind === 'void' || kind === 'handover'} {...field('note')}
+          label={kind === 'void' ? 'Reason' : kind === 'handover' ? 'Briefing' : 'Note'} />}
+      {/* Each open visit needs its own acknowledgment, including people en route. */}
+      {kind === 'close' && <>
+        <Alert severity="warning">Closing leaves open tags in place. Confirm each person still in or en route.</Alert>
+        {pending.map(person => <FormControlLabel key={person.id}
+          label={[personLabel(person), person.state === 'in' ? 'In' : 'En route', person.place].filter(Boolean).join(' · ')}
+          control={<Checkbox checked={checked.includes(person.id)} onChange={(_, on) =>
+            setChecked(on ? [...checked, person.id] : checked.filter(id => id !== person.id))} />} />)}
+      </>}
+    </MemberDialog>
+    {move.prompt}
+    {/* ========== IS THE GUEST A MEMBER? ========== */}
+    {/* Shows when a teammate this viewer can tag in has the name or callsign typed for a guest. */}
+    {known && <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : () => setKnown(undefined)} aria-labelledby="guest-known">
+      <DialogTitle id="guest-known">Already on the roster?</DialogTitle>
+      <DialogContent><Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
+        {error && <Alert severity="error">{error}</Alert>}
+        <Typography>{known.map(personLabel).join(', ')} {known.length === 1 ? 'is on the roster. Tag in the member instead?' : 'are on the roster. Tag in one of them instead?'}</Typography>
+      </Stack></DialogContent>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="outlined" color="inherit" busy={busy} onClick={() => void submit(true)}>Add as a guest</Button>
+        {known.map(person => <Button key={person.membership_id} variant="contained" disabled={busy} onClick={() => tagIn?.(person)}>
+          {known.length === 1 ? 'Tag in member' : `Tag in ${personLabel(person)}`}
+        </Button>)}
+      </DialogActions>
+    </Dialog>}
+    </>
+  );
 }

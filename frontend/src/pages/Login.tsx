@@ -213,10 +213,12 @@ const Login: React.FC = () => {
                   onChange={(e) => setTotpCode(e.target.value)}
                   required
                   autoFocus
-                  inputProps={{ inputMode: 'numeric', maxLength: 10 }}
                   disabled={passwordLoading}
                   sx={{ mb: 2 }}
                   helperText="A backup code also works if you don't have your authenticator handy."
+                  slotProps={{
+                    htmlInput: { inputMode: 'numeric', maxLength: 10 }
+                  }}
                 />
               )}
 

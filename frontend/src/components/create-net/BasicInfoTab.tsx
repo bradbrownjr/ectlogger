@@ -207,8 +207,10 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
         fullWidth label="Scheduled Start Time" type="datetime-local"
         value={scheduledStartTime}
         onChange={(e: any) => setScheduledStartTime(e.target.value)}
-        margin="normal" InputLabelProps={{ shrink: true }}
-        helperText="Optional. If set, a countdown timer will be displayed before the net starts."
+        margin="normal" helperText="Optional. If set, a countdown timer will be displayed before the net starts."
+        slotProps={{
+          inputLabel: { shrink: true }
+        }}
       />
 
       {/* Actual Start/End Time — correction, only once the net has actually
@@ -227,15 +229,19 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
               label="Actual Start Time" type="datetime-local"
               value={startedAt}
               onChange={(e: any) => setStartedAt(e.target.value)}
-              InputLabelProps={{ shrink: true }}
               sx={{ flex: '1 1 220px' }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <TextField
               label="Actual End Time" type="datetime-local"
               value={closedAt}
               onChange={(e: any) => setClosedAt(e.target.value)}
-              InputLabelProps={{ shrink: true }}
               sx={{ flex: '1 1 220px' }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <Button variant="outlined" onClick={onSaveTimes}>Save Times</Button>
           </Box>

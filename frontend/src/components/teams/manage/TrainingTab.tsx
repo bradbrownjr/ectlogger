@@ -86,30 +86,40 @@ function ownPayload(draft: OwnDraft) {
 
 function OwnItemFields({ draft, busy, onChange }: { draft: OwnDraft; busy: boolean; onChange: (draft: OwnDraft) => void }) {
   const { renewalBad, urlBad } = ownProblems(draft);
-  return <Stack spacing={2}>
-    <RadioGroup row value={draft.kind} aria-label="Course or task"
-      onChange={(event) => onChange({ ...draft, kind: event.target.value as TeamTrainingKind })}>
-      <FormControlLabel value="course" control={<Radio disabled={busy} />} label="Course" sx={{ minHeight: 44 }} />
-      <FormControlLabel value="task" control={<Radio disabled={busy} />} label="Task" sx={{ minHeight: 44 }} />
-    </RadioGroup>
-    <TextField label="Name" required value={draft.name} disabled={busy} inputProps={{ maxLength: 120 }}
-      helperText={draft.kind === 'task' ? 'Something a member does, such as "Run the Tuesday net".' : undefined}
-      onChange={(event) => onChange({ ...draft, name: event.target.value })} />
-    {draft.kind === 'task' && <TextField select label="Category" value={draft.category} disabled={busy}
-      onChange={(event) => onChange({ ...draft, category: event.target.value as TeamTrainingCategory | '' })}>
-      <MenuItem value="">None</MenuItem>
-      {(Object.keys(CATEGORY_LABELS) as TeamTrainingCategory[]).map((key) => <MenuItem key={key} value={key}>{CATEGORY_LABELS[key]}</MenuItem>)}
-    </TextField>}
-    <TextField label="Description" multiline minRows={2} value={draft.description} disabled={busy}
-      inputProps={{ maxLength: 300 }} onChange={(event) => onChange({ ...draft, description: event.target.value })} />
-    <TextField label="Link" value={draft.url} disabled={busy} inputProps={{ maxLength: 500 }} error={urlBad}
-      helperText={urlBad ? 'The link must start with http:// or https://' : 'A page about it, if it has one.'}
-      onChange={(event) => onChange({ ...draft, url: event.target.value })} />
-    {draft.kind === 'course' && <TextField label="Renews every (months)" value={draft.renewal} disabled={busy} error={renewalBad}
-      inputProps={{ inputMode: 'numeric', maxLength: 3 }}
-      helperText={renewalBad ? 'Enter a number of months from 1 to 120.' : 'Leave blank if it never expires.'}
-      onChange={(event) => onChange({ ...draft, renewal: event.target.value })} />}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      <RadioGroup row value={draft.kind} aria-label="Course or task"
+        onChange={(event) => onChange({ ...draft, kind: event.target.value as TeamTrainingKind })}>
+        <FormControlLabel value="course" control={<Radio disabled={busy} />} label="Course" sx={{ minHeight: 44 }} />
+        <FormControlLabel value="task" control={<Radio disabled={busy} />} label="Task" sx={{ minHeight: 44 }} />
+      </RadioGroup>
+      <TextField label="Name" required value={draft.name} disabled={busy} helperText={draft.kind === 'task' ? 'Something a member does, such as "Run the Tuesday net".' : undefined}
+        onChange={(event) => onChange({ ...draft, name: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 120 }
+        }} />
+      {draft.kind === 'task' && <TextField select label="Category" value={draft.category} disabled={busy}
+        onChange={(event) => onChange({ ...draft, category: event.target.value as TeamTrainingCategory | '' })}>
+        <MenuItem value="">None</MenuItem>
+        {(Object.keys(CATEGORY_LABELS) as TeamTrainingCategory[]).map((key) => <MenuItem key={key} value={key}>{CATEGORY_LABELS[key]}</MenuItem>)}
+      </TextField>}
+      <TextField label="Description" multiline minRows={2} value={draft.description} disabled={busy}
+        onChange={(event) => onChange({ ...draft, description: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 300 }
+      }} />
+      <TextField label="Link" value={draft.url} disabled={busy} error={urlBad} helperText={urlBad ? 'The link must start with http:// or https://' : 'A page about it, if it has one.'}
+        onChange={(event) => onChange({ ...draft, url: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} />
+      {draft.kind === 'course' && <TextField label="Renews every (months)" value={draft.renewal} disabled={busy} error={renewalBad}
+        helperText={renewalBad ? 'Enter a number of months from 1 to 120.' : 'Leave blank if it never expires.'}
+        onChange={(event) => onChange({ ...draft, renewal: event.target.value })}
+        slotProps={{
+          htmlInput: { inputMode: 'numeric', maxLength: 3 }
+        }} />}
+    </Stack>
+  );
 }
 
 // ========== COURSE LINK ==========
@@ -403,41 +413,45 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
         {rows.map((row, index) => {
           const name = courseName(row.course);
           const accepted = acceptedText(row.accepts);
-          return <Box component="li" key={row.id} sx={managementRow}>
-            <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
-              <Typography>
-                <TitleLink href={row.course?.url ?? undefined}>
-                  {row.course?.code ? <><strong>{row.course.code}</strong> {row.course.title}</> : <strong>{row.course?.title ?? name}</strong>}
-                </TitleLink>
-              </Typography>
-              {accepted && <Typography variant="body2" color="text.secondary">{accepted}</Typography>}
-              {/* One line of chips: Task, what the Task Book calls it, Retired, then a task's category. */}
-              <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 0.5 }}>
-                {isTask(row.course) && <Chip size="small" label="Task" />}
-                {sourceChipLabel(data.start, row.source_designation) && <Chip size="small" variant="outlined" label={sourceChipLabel(data.start, row.source_designation)} />}
-                {row.course?.retired && <Chip size="small" label="Retired" />}
-                {row.course?.category && <Typography variant="body2" color="text.secondary">{categoryLabel(row.course.category)}</Typography>}
+          return (
+            <Box component="li" key={row.id} sx={managementRow}>
+              <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
+                <Typography>
+                  <TitleLink href={row.course?.url ?? undefined}>
+                    {row.course?.code ? <><strong>{row.course.code}</strong> {row.course.title}</> : <strong>{row.course?.title ?? name}</strong>}
+                  </TitleLink>
+                </Typography>
+                {accepted && <Typography variant="body2" color="text.secondary">{accepted}</Typography>}
+                {/* One line of chips: Task, what the Task Book calls it, Retired, then a task's category. */}
+                <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 0.5 }}>
+                  {isTask(row.course) && <Chip size="small" label="Task" />}
+                  {sourceChipLabel(data.start, row.source_designation) && <Chip size="small" variant="outlined" label={sourceChipLabel(data.start, row.source_designation)} />}
+                  {row.course?.retired && <Chip size="small" label="Retired" />}
+                  {row.course?.category && <Typography variant="body2" color="text.secondary">{categoryLabel(row.course.category)}</Typography>}
+                </Stack>
+              </Box>
+              <Stack direction="row" alignItems="center" spacing={0.5} useFlexGap flexWrap="wrap">
+                <FormControlLabel label="Required" sx={{ mr: 0.5, minHeight: 44 }} control={<Checkbox checked={row.required}
+                  disabled={Boolean(busy)} onChange={(event) => setRequired(row, event.target.checked)}
+                  slotProps={{
+                    input: { 'aria-label': `Required: ${name}` }
+                  }} />} />
+                {/* ---------- Order within the level ---------- */}
+                <Tooltip title="Move up"><span><IconButton aria-label={`Move ${name} up`} disabled={Boolean(busy) || index === 0}
+                  sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(row, -1)}><ArrowUpwardIcon /></IconButton></span></Tooltip>
+                <Tooltip title="Move down"><span><IconButton aria-label={`Move ${name} down`}
+                  disabled={Boolean(busy) || index === rows.length - 1}
+                  sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(row, 1)}><ArrowDownwardIcon /></IconButton></span></Tooltip>
+                <Tooltip title="Also accepted"><span><IconButton aria-label={`Also accepted for ${name}`} disabled={Boolean(busy)}
+                  sx={{ minWidth: 44, minHeight: 44 }} onClick={() => { clearError(); setDialog({ kind: 'accepts', row }); }}>
+                  <SwapHorizIcon /></IconButton></span></Tooltip>
+                <CourseLink course={row.course} />
+                <Tooltip title="Remove from the list"><span><IconButton aria-label={`Remove ${name} from the list`} color="error"
+                  disabled={Boolean(busy)} sx={{ minWidth: 44, minHeight: 44 }}
+                  onClick={() => { clearError(); setDialog({ kind: 'remove', row }); }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
               </Stack>
             </Box>
-            <Stack direction="row" alignItems="center" spacing={0.5} useFlexGap flexWrap="wrap">
-              <FormControlLabel label="Required" sx={{ mr: 0.5, minHeight: 44 }} control={<Checkbox checked={row.required}
-                disabled={Boolean(busy)} inputProps={{ 'aria-label': `Required: ${name}` }}
-                onChange={(event) => setRequired(row, event.target.checked)} />} />
-              {/* ---------- Order within the level ---------- */}
-              <Tooltip title="Move up"><span><IconButton aria-label={`Move ${name} up`} disabled={Boolean(busy) || index === 0}
-                sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(row, -1)}><ArrowUpwardIcon /></IconButton></span></Tooltip>
-              <Tooltip title="Move down"><span><IconButton aria-label={`Move ${name} down`}
-                disabled={Boolean(busy) || index === rows.length - 1}
-                sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(row, 1)}><ArrowDownwardIcon /></IconButton></span></Tooltip>
-              <Tooltip title="Also accepted"><span><IconButton aria-label={`Also accepted for ${name}`} disabled={Boolean(busy)}
-                sx={{ minWidth: 44, minHeight: 44 }} onClick={() => { clearError(); setDialog({ kind: 'accepts', row }); }}>
-                <SwapHorizIcon /></IconButton></span></Tooltip>
-              <CourseLink course={row.course} />
-              <Tooltip title="Remove from the list"><span><IconButton aria-label={`Remove ${name} from the list`} color="error"
-                disabled={Boolean(busy)} sx={{ minWidth: 44, minHeight: 44 }}
-                onClick={() => { clearError(); setDialog({ kind: 'remove', row }); }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
-            </Stack>
-          </Box>;
+          );
         })}
       </Stack>
   </>;

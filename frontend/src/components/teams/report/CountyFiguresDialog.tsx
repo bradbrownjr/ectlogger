@@ -39,27 +39,37 @@ export default function CountyFiguresDialog({ sectionId, data, county, onClose, 
     onClose();
   });
   const figure = (key: ReportValueKey, label: string) => <TextField key={key} size="small" label={label} value={typed[key] ?? ''} fullWidth
-    inputProps={{ inputMode: isHours(key) ? 'decimal' : 'numeric' }} error={wrong.includes(key)}
-    helperText={wrong.includes(key) ? (isHours(key) ? 'A number of hours.' : 'A whole number.') : undefined}
-    onChange={(event) => setTyped({ ...typed, [key]: event.target.value })} />;
+    error={wrong.includes(key)} helperText={wrong.includes(key) ? (isHours(key) ? 'A number of hours.' : 'A whole number.') : undefined}
+    onChange={(event) => setTyped({ ...typed, [key]: event.target.value })}
+    slotProps={{
+      htmlInput: { inputMode: isHours(key) ? 'decimal' : 'numeric' }
+    }} />;
 
-  return <MemberDialog title={`${county.name}, ${monthLabel(data.month)}`} action="Save" maxWidth="sm" busy={Boolean(busy)} error={error}
-    disabled={wrong.length > 0 || Object.keys(values).length === 0} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
-    <Typography variant="body2" color="text.secondary">
-      Copy the county&apos;s Form 2. Leave a box empty when the county gave no figure, and type 0 only when it reported 0.
-      {county.team_id !== null && ' If its team submits this month here, that report is used instead.'}
-    </Typography>
-    <TextField size="small" label="Reported by" value={reporter} fullWidth inputProps={{ maxLength: 200 }}
-      helperText="Name and callsign. The callsign goes on Form 4." onChange={(event) => setReporter(event.target.value)} />
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-      {netLines.map(({ item, label, keys }) => figure(keys[0], `${item}. ${label}`))}
-    </Box>
-    {/* Items 8 to 15: the number of events beside their person-hours. */}
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 2 }}>
-      {eventLines(data.categories).flatMap(({ item, label, keys }) => [figure(keys[0], `${item}. ${label}`), figure(keys[1], `${item}. Hours`)])}
-    </Box>
-    <TextField label="Activity details" value={details} multiline minRows={2} maxRows={10} fullWidth inputProps={{ maxLength: 8000 }} onChange={(event) => setDetails(event.target.value)} />
-    <TextField label="Administrative and other comments" value={comments} multiline minRows={2} maxRows={10} fullWidth inputProps={{ maxLength: 8000 }} onChange={(event) => setComments(event.target.value)} />
-    {entered && <Button color="error" sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={Boolean(busy)} onClick={remove}>Remove these figures</Button>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={`${county.name}, ${monthLabel(data.month)}`} action="Save" maxWidth="sm" busy={Boolean(busy)} error={error}
+      disabled={wrong.length > 0 || Object.keys(values).length === 0} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
+      <Typography variant="body2" color="text.secondary">
+        Copy the county&apos;s Form 2. Leave a box empty when the county gave no figure, and type 0 only when it reported 0.
+        {county.team_id !== null && ' If its team submits this month here, that report is used instead.'}
+      </Typography>
+      <TextField size="small" label="Reported by" value={reporter} fullWidth helperText="Name and callsign. The callsign goes on Form 4."
+        onChange={(event) => setReporter(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+        {netLines.map(({ item, label, keys }) => figure(keys[0], `${item}. ${label}`))}
+      </Box>
+      {/* Items 8 to 15: the number of events beside their person-hours. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 2 }}>
+        {eventLines(data.categories).flatMap(({ item, label, keys }) => [figure(keys[0], `${item}. ${label}`), figure(keys[1], `${item}. Hours`)])}
+      </Box>
+      <TextField label="Activity details" value={details} multiline minRows={2} maxRows={10} fullWidth onChange={(event) => setDetails(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 8000 }
+      }} />
+      <TextField label="Administrative and other comments" value={comments} multiline minRows={2} maxRows={10} fullWidth onChange={(event) => setComments(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 8000 }
+      }} />
+      {entered && <Button color="error" sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={Boolean(busy)} onClick={remove}>Remove these figures</Button>}
+    </MemberDialog>
+  );
 }

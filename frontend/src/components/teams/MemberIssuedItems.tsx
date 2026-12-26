@@ -54,33 +54,44 @@ function ItemDialog({ item, busy, error, onSubmit, onClose, onReload }: {
   const problem = issuedItemProblem(draft);
   const sized = kind !== '' && SIZED_KINDS.includes(kind);
   const numbered = kind !== '' && NUMBERED_KINDS.includes(kind);
-  return <MemberDialog title={item ? `Edit ${ISSUED_KIND_LABELS[item.kind]}` : 'Add an issued item'} action={item ? 'Save' : 'Add item'}
-    busy={busy} error={error} onReload={onReload} disabled={problem != null} onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {!item && <TextField select required label="Item" fullWidth value={kind} disabled={busy}
-      onChange={(event) => set('kind', event.target.value)}>
-      {(Object.keys(ISSUED_KIND_LABELS) as TeamIssuedItemKind[]).map((value) => <MenuItem key={value} value={value}>{ISSUED_KIND_LABELS[value]}</MenuItem>)}
-    </TextField>}
-    {kind !== '' && <>
-      <TextField label={kind === 'other' ? 'What it is' : 'Label'} required={kind === 'other'} fullWidth value={draft.name} disabled={busy}
-        inputProps={{ maxLength: 60 }} helperText={kind === 'door_access' ? 'Such as EOC side door.' : undefined}
-        onChange={(event) => set('name', event.target.value)} />
-      {/* A size from the list, or any other short size the team uses. */}
-      {sized && <Autocomplete freeSolo options={SIZES} value={draft.size} disabled={busy}
-        onInputChange={(_event, value) => set('size', value)}
-        renderInput={(params) => <TextField {...params} label="Size" inputProps={{ ...params.inputProps, maxLength: 20 }} />} />}
-      {numbered && <TextField label={kind === 'id_badge' ? 'Badge number' : 'Card or key number'} fullWidth value={draft.number} disabled={busy}
-        inputProps={{ maxLength: 40 }} helperText="Never a door code." onChange={(event) => set('number', event.target.value)} />}
-      <MemberDateField label="Date issued" value={draft.issued_on} disabled={busy}
-        helperText="Leave blank if you don't know." onChange={(event) => set('issued_on', event.target.value)} />
-      {/* Only an item already on the record has a return date to change; a new one is marked returned later. */}
-      {item && <MemberDateField label="Date returned" value={draft.returned_on} disabled={busy}
-        error={problem === 'The return date is before the issue date.'}
-        helperText={problem === 'The return date is before the issue date.' ? problem : undefined}
-        onChange={(event) => set('returned_on', event.target.value)} />}
-      <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
-        helperText="Only team staff can read this." onChange={(event) => set('note', event.target.value)} />
-    </>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={item ? `Edit ${ISSUED_KIND_LABELS[item.kind]}` : 'Add an issued item'} action={item ? 'Save' : 'Add item'}
+      busy={busy} error={error} onReload={onReload} disabled={problem != null} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {!item && <TextField select required label="Item" fullWidth value={kind} disabled={busy}
+        onChange={(event) => set('kind', event.target.value)}>
+        {(Object.keys(ISSUED_KIND_LABELS) as TeamIssuedItemKind[]).map((value) => <MenuItem key={value} value={value}>{ISSUED_KIND_LABELS[value]}</MenuItem>)}
+      </TextField>}
+      {kind !== '' && <>
+        <TextField label={kind === 'other' ? 'What it is' : 'Label'} required={kind === 'other'} fullWidth value={draft.name} disabled={busy}
+          helperText={kind === 'door_access' ? 'Such as EOC side door.' : undefined} onChange={(event) => set('name', event.target.value)}
+          slotProps={{
+            htmlInput: { maxLength: 60 }
+          }} />
+        {/* A size from the list, or any other short size the team uses. */}
+        {sized && <Autocomplete freeSolo options={SIZES} value={draft.size} disabled={busy}
+          onInputChange={(_event, value) => set('size', value)}
+          renderInput={(params) => <TextField {...params} label="Size" slotProps={{
+            ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, maxLength: 20 }
+          }} />} />}
+        {numbered && <TextField label={kind === 'id_badge' ? 'Badge number' : 'Card or key number'} fullWidth value={draft.number} disabled={busy}
+          helperText="Never a door code." onChange={(event) => set('number', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 40 }
+        }} />}
+        <MemberDateField label="Date issued" value={draft.issued_on} disabled={busy}
+          helperText="Leave blank if you don't know." onChange={(event) => set('issued_on', event.target.value)} />
+        {/* Only an item already on the record has a return date to change; a new one is marked returned later. */}
+        {item && <MemberDateField label="Date returned" value={draft.returned_on} disabled={busy}
+          error={problem === 'The return date is before the issue date.'}
+          helperText={problem === 'The return date is before the issue date.' ? problem : undefined}
+          onChange={(event) => set('returned_on', event.target.value)} />}
+        <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} helperText="Only team staff can read this."
+          onChange={(event) => set('note', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} />
+      </>}
+    </MemberDialog>
+  );
 }
 
 function ReturnDialog({ item, busy, error, onSubmit, onClose, onReload }: {

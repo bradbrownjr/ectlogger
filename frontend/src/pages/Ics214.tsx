@@ -242,7 +242,9 @@ const Ics214Page: React.FC = () => {
                     md: 6
                   }}>
                   <TextField fullWidth size="small" label={label} value={header[key] ?? ''}
-                    onChange={(e) => setHeaderField(key, e.target.value)} inputProps={{ maxLength: 200 }} />
+                    onChange={(e) => setHeaderField(key, e.target.value)} slotProps={{
+                    htmlInput: { maxLength: 200 }
+                  }} />
                 </Grid>
               ))}
               <Grid
@@ -252,8 +254,10 @@ const Ics214Page: React.FC = () => {
                   md: 3
                 }}>
                 <TextField fullWidth size="small" type="datetime-local" label={`2. From${timeZoneNote}`}
-                  InputLabelProps={{ shrink: true }} value={isoToInput(header.period_from, preferUtc)}
-                  onChange={(e) => setHeaderField('period_from', inputToIso(e.target.value, preferUtc))} />
+                  value={isoToInput(header.period_from, preferUtc)} onChange={(e) => setHeaderField('period_from', inputToIso(e.target.value, preferUtc))}
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }} />
               </Grid>
               <Grid
                 size={{
@@ -262,8 +266,10 @@ const Ics214Page: React.FC = () => {
                   md: 3
                 }}>
                 <TextField fullWidth size="small" type="datetime-local" label={`2. To${timeZoneNote}`}
-                  InputLabelProps={{ shrink: true }} value={isoToInput(header.period_to, preferUtc)}
-                  onChange={(e) => setHeaderField('period_to', inputToIso(e.target.value, preferUtc))} />
+                  value={isoToInput(header.period_to, preferUtc)} onChange={(e) => setHeaderField('period_to', inputToIso(e.target.value, preferUtc))}
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }} />
               </Grid>
               {HEADER_FIELDS.slice(1).map(({ key, label, helper }) => (
                 <Grid
@@ -273,7 +279,9 @@ const Ics214Page: React.FC = () => {
                     md: key.startsWith('prepared') ? 6 : 4
                   }}>
                   <TextField fullWidth size="small" label={label} helperText={helper} value={header[key] ?? ''}
-                    onChange={(e) => setHeaderField(key, e.target.value)} inputProps={{ maxLength: 200 }} />
+                    onChange={(e) => setHeaderField(key, e.target.value)} slotProps={{
+                    htmlInput: { maxLength: 200 }
+                  }} />
                 </Grid>
               ))}
             </Grid>
@@ -299,12 +307,16 @@ const Ics214Page: React.FC = () => {
                   <TableRow key={r.key} sx={r.hidden ? { opacity: 0.5 } : undefined}>
                     <TableCell padding="checkbox">
                       <Checkbox checked={!r.hidden} onChange={(e) => setResource(r.key, { hidden: !e.target.checked })}
-                        inputProps={{ 'aria-label': `Put ${r.callsign} on the form` }} />
+                        slotProps={{
+                          input: { 'aria-label': `Put ${r.callsign} on the form` }
+                        }} />
                     </TableCell>
                     <TableCell sx={{ minWidth: 180 }}>
                       <TextField size="small" variant="standard" fullWidth value={r.name} placeholder={r.callsign}
                         onChange={(e) => setResource(r.key, { name: e.target.value })}
-                        InputProps={{ endAdornment: <Typography variant="caption" color="text.secondary">{r.callsign}</Typography> }} />
+                        slotProps={{
+                          input: { endAdornment: <Typography variant="caption" color="text.secondary">{r.callsign}</Typography> }
+                        }} />
                     </TableCell>
                     <TableCell sx={{ minWidth: 140 }}>
                       <TextField size="small" variant="standard" fullWidth value={r.position}
@@ -343,7 +355,9 @@ const Ics214Page: React.FC = () => {
                       <TableCell padding="checkbox">
                         {l.kind !== 'entry' && (
                           <Checkbox checked={!l.hidden} onChange={(e) => setLine(l.key, { hidden: !e.target.checked })}
-                            inputProps={{ 'aria-label': 'Put this line on the form' }} />
+                            slotProps={{
+                              input: { 'aria-label': 'Put this line on the form' }
+                            }} />
                         )}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap', verticalAlign: 'top', pt: 1.25 }}>
@@ -354,7 +368,9 @@ const Ics214Page: React.FC = () => {
                       <TableCell sx={{ width: '100%' }}>
                         {editing ? (
                           <TextField size="small" fullWidth multiline autoFocus value={draftText}
-                            onChange={(e) => setDraftText(e.target.value)} inputProps={{ maxLength: 2000 }} />
+                            onChange={(e) => setDraftText(e.target.value)} slotProps={{
+                            htmlInput: { maxLength: 2000 }
+                          }} />
                         ) : (
                           <>
                             {l.text}
@@ -417,11 +433,15 @@ const Ics214Page: React.FC = () => {
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Typography variant="subtitle1" fontWeight={600} gutterBottom>Add a line</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
-              <TextField size="small" type="datetime-local" label={`Date and time${timeZoneNote}`} InputLabelProps={{ shrink: true }}
-                value={newAt} onChange={(e) => setNewAt(e.target.value)} />
+              <TextField size="small" type="datetime-local" label={`Date and time${timeZoneNote}`} value={newAt}
+                onChange={(e) => setNewAt(e.target.value)} slotProps={{
+                inputLabel: { shrink: true }
+              }} />
               <TextField size="small" label="What happened" placeholder="Briefed shelter managers at the EOC"
                 value={newText} onChange={(e) => setNewText(e.target.value)} sx={{ flex: 1, minWidth: 240 }}
-                inputProps={{ maxLength: 2000 }} />
+                slotProps={{
+                  htmlInput: { maxLength: 2000 }
+                }} />
               <Button variant="contained" disabled={!newText.trim()} onClick={async () => {
                 if (await writeEntry(null, newAt, newText)) setNewText('');
               }}>Add</Button>

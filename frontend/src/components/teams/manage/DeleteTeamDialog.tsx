@@ -31,15 +31,19 @@ export default function DeleteTeamDialog({ team, busy, error, onReload, onClose,
   }, [team.id]);
   const day = formatReportShortDate(new Date(Date.now() + GRACE_DAYS * 86400000).toISOString());
 
-  return <MemberDialog title="Delete team" action="Delete" color="error" maxWidth="sm" busy={busy} error={error} onReload={onReload}
-    disabled={plain(typed) !== plain(team.name)} onClose={onClose} onSubmit={() => onDelete(typed)}>
-    <Typography>The team is archived today and deleted on {day}. Until then, an administrator can restore it.</Typography>
-    <Typography>The roster, hours, training, equipment, library and all the team's other records are deleted, with their files. Export what you want to keep first.</Typography>
-    <Typography>Its nets and schedules stay, without the team.</Typography>
-    {teamOnly && <Alert severity="info">Some of them are Team only. Once the team is deleted, only the people running them can check in, until their manager turns Team only off.</Alert>}
-    <Typography>Every administrator of this team gets an email about it.</Typography>
-    {children}
-    <TextField label="Team name" helperText={`Type ${team.name} to confirm.`} value={typed} autoComplete="off" autoFocus required
-      inputProps={{ maxLength: 200 }} disabled={busy} onChange={(event) => setTyped(event.target.value)} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title="Delete team" action="Delete" color="error" maxWidth="sm" busy={busy} error={error} onReload={onReload}
+      disabled={plain(typed) !== plain(team.name)} onClose={onClose} onSubmit={() => onDelete(typed)}>
+      <Typography>The team is archived today and deleted on {day}. Until then, an administrator can restore it.</Typography>
+      <Typography>The roster, hours, training, equipment, library and all the team's other records are deleted, with their files. Export what you want to keep first.</Typography>
+      <Typography>Its nets and schedules stay, without the team.</Typography>
+      {teamOnly && <Alert severity="info">Some of them are Team only. Once the team is deleted, only the people running them can check in, until their manager turns Team only off.</Alert>}
+      <Typography>Every administrator of this team gets an email about it.</Typography>
+      {children}
+      <TextField label="Team name" helperText={`Type ${team.name} to confirm.`} value={typed} autoComplete="off" autoFocus required
+        disabled={busy} onChange={(event) => setTyped(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+    </MemberDialog>
+  );
 }

@@ -155,16 +155,20 @@ const ChannelPlanEditor: React.FC<Props> = ({ plan, setPlan, frequencies }) => {
               placeholder="Net control"
               value={entry.assignment ?? ''}
               onChange={(e) => update(entry.frequency_id, { assignment: e.target.value })}
-              inputProps={{ maxLength: 100 }}
               sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}
+              slotProps={{
+                htmlInput: { maxLength: 100 }
+              }}
             />
             <TextField
               size="small"
               label="Remarks"
               value={entry.remarks ?? ''}
               onChange={(e) => update(entry.frequency_id, { remarks: e.target.value })}
-              inputProps={{ maxLength: 255 }}
               sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}
+              slotProps={{
+                htmlInput: { maxLength: 255 }
+              }}
             />
           </Paper>
         );

@@ -21,23 +21,33 @@ export default function NewFrequencyDialog({ onClose, onAdded }: { onClose: () =
     onAdded(data);
   });
 
-  return <MemberDialog title="New frequency" action="Add" maxWidth="sm" busy={Boolean(action.busy)} error={action.error}
-    disabled={!draft.frequency.trim() && !draft.network.trim()} onClose={onClose} onSubmit={add}>
-    <Typography variant="body2" color="text.secondary">It goes in the site's shared list, which every net can use.</Typography>
-    <TextField select label="Mode" value={draft.mode} fullWidth onChange={(e) => set({ mode: e.target.value })}>
-      {FREQUENCY_MODES.map((mode) => <MenuItem key={mode.value} value={mode.value}>{mode.label}</MenuItem>)}
-    </TextField>
-    {/* A dial frequency, or the network or room of a digital mode */}
-    {entry === 'frequency'
-      ? <TextField label="Frequency (MHz)" value={draft.frequency} fullWidth autoFocus inputProps={{ maxLength: 50, inputMode: 'decimal' }}
-        onChange={(e) => set({ frequency: e.target.value, network: '', talkgroup: '' })} />
-      : <TextField label={entry === 'room' ? 'Room' : 'Network'} value={draft.network} fullWidth autoFocus inputProps={{ maxLength: 100 }}
-        onChange={(e) => set({ network: e.target.value, frequency: '' })} />}
-    {/* Modes with talkgroups only */}
-    {entry === 'network' && <TextField label="Talkgroup" value={draft.talkgroup} fullWidth inputProps={{ maxLength: 50 }}
-      onChange={(e) => set({ talkgroup: e.target.value })} />}
-    <FrequencyRadioFieldsEditor mode={draft.mode} value={draft} onChange={(radio) => set(radio)} />
-    <TextField label="Description" value={draft.description} fullWidth placeholder="Callsign and town of the repeater" inputProps={{ maxLength: 500 }}
-      onChange={(e) => set({ description: e.target.value })} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title="New frequency" action="Add" maxWidth="sm" busy={Boolean(action.busy)} error={action.error}
+      disabled={!draft.frequency.trim() && !draft.network.trim()} onClose={onClose} onSubmit={add}>
+      <Typography variant="body2" color="text.secondary">It goes in the site's shared list, which every net can use.</Typography>
+      <TextField select label="Mode" value={draft.mode} fullWidth onChange={(e) => set({ mode: e.target.value })}>
+        {FREQUENCY_MODES.map((mode) => <MenuItem key={mode.value} value={mode.value}>{mode.label}</MenuItem>)}
+      </TextField>
+      {/* A dial frequency, or the network or room of a digital mode */}
+      {entry === 'frequency'
+        ? <TextField label="Frequency (MHz)" value={draft.frequency} fullWidth autoFocus onChange={(e) => set({ frequency: e.target.value, network: '', talkgroup: '' })}
+          slotProps={{
+            htmlInput: { maxLength: 50, inputMode: 'decimal' }
+          }} />
+        : <TextField label={entry === 'room' ? 'Room' : 'Network'} value={draft.network} fullWidth autoFocus onChange={(e) => set({ network: e.target.value, frequency: '' })}
+          slotProps={{
+            htmlInput: { maxLength: 100 }
+          }} />}
+      {/* Modes with talkgroups only */}
+      {entry === 'network' && <TextField label="Talkgroup" value={draft.talkgroup} fullWidth onChange={(e) => set({ talkgroup: e.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 50 }
+        }} />}
+      <FrequencyRadioFieldsEditor mode={draft.mode} value={draft} onChange={(radio) => set(radio)} />
+      <TextField label="Description" value={draft.description} fullWidth placeholder="Callsign and town of the repeater" onChange={(e) => set({ description: e.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} />
+    </MemberDialog>
+  );
 }

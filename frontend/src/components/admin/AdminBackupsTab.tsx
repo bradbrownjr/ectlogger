@@ -169,8 +169,10 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
       type="number"
       value={form?.[key] ?? 0}
       onChange={(e) => set({ [key]: Math.max(0, Math.min(max, Number(e.target.value) || 0)) } as Partial<ScheduleForm>)}
-      inputProps={{ min: 0, max }}
       sx={{ flex: '1 1 120px' }}
+      slotProps={{
+        htmlInput: { min: 0, max }
+      }}
     />
   );
 
@@ -300,7 +302,9 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
                   </Typography>
                 </Box>
                 <Switch checked={form.enabled} disabled={!hasKey} onChange={(e) => set({ enabled: e.target.checked })}
-                  inputProps={{ 'aria-label': 'Scheduled backups' }} />
+                  slotProps={{
+                    input: { 'aria-label': 'Scheduled backups' }
+                  }} />
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -317,7 +321,9 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
                   <>
                     <TextField label="At" type="time" value={form.daily_time}
                       onChange={(e) => set({ daily_time: e.target.value })}
-                      InputLabelProps={{ shrink: true }} sx={{ flex: '0 1 140px' }} />
+                      sx={{ flex: '0 1 140px' }} slotProps={{
+                      inputLabel: { shrink: true }
+                    }} />
                     <Autocomplete
                       options={timeZones}
                       value={form.schedule_timezone}
@@ -362,7 +368,9 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
                   </Typography>
                 </Box>
                 <Switch checked={form.notify_on_failure} onChange={(e) => set({ notify_on_failure: e.target.checked })}
-                  inputProps={{ 'aria-label': 'Email administrators when a backup fails' }} />
+                  slotProps={{
+                    input: { 'aria-label': 'Email administrators when a backup fails' }
+                  }} />
               </Box>
 
               <Box>

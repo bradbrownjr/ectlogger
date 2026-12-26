@@ -63,6 +63,10 @@ export default function HintNote({ hint, folded = false }: {
 export const REASON_MAX = 500;
 
 export function ReasonField({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange: (value: string) => void }) {
-  return <TextField label="Why (optional)" size="small" fullWidth multiline maxRows={4} value={value} disabled={disabled}
-    inputProps={{ maxLength: REASON_MAX }} onChange={(event) => onChange(event.target.value)} />;
+  return (
+    <TextField label="Why (optional)" size="small" fullWidth multiline maxRows={4} value={value} disabled={disabled}
+      onChange={(event) => onChange(event.target.value)} slotProps={{
+      htmlInput: { maxLength: REASON_MAX }
+    }} />
+  );
 }

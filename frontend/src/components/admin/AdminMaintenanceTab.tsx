@@ -112,7 +112,9 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
                 onChange={(e) => setMaintenanceBanner({ ...maintenanceBanner, message: e.target.value })}
                 helperText="Leave blank to show the default message."
                 fullWidth
-                inputProps={{ maxLength: 500 }}
+                slotProps={{
+                  htmlInput: { maxLength: 500 }
+                }}
               />
 
               {/* Dismissible toggle */}
@@ -137,8 +139,10 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
                   value={maintenanceBanner.scheduledStart}
                   onChange={(e) => setMaintenanceBanner({ ...maintenanceBanner, scheduledStart: e.target.value })}
                   helperText="Banner becomes active at this time (leave blank = immediately when enabled)."
-                  InputLabelProps={{ shrink: true }}
                   sx={{ flex: 1, minWidth: 220 }}
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }}
                 />
                 <TextField
                   label="Scheduled end (UTC)"
@@ -146,8 +150,10 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
                   value={maintenanceBanner.scheduledEnd}
                   onChange={(e) => setMaintenanceBanner({ ...maintenanceBanner, scheduledEnd: e.target.value })}
                   helperText="Banner automatically clears at this time (leave blank = stays until manually disabled)."
-                  InputLabelProps={{ shrink: true }}
                   sx={{ flex: 1, minWidth: 220 }}
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }}
                 />
               </Box>
 

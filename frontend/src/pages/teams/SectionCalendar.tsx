@@ -165,32 +165,36 @@ function FeedDialog({ section, feed, mayManage, changed, close }: {
       setError('Could not copy the link. You can select it and copy it yourself.');
     }
   };
-  return <Dialog open onClose={busy ? undefined : close} fullWidth maxWidth="sm" aria-labelledby="section-calendar-link">
-    <DialogTitle id="section-calendar-link">Calendar link</DialogTitle>
-    <DialogContent><Stack spacing={2}>
-      <Typography>Anyone with this link can subscribe to the section calendar.</Typography>
-      {feed.url && <TextField fullWidth label="Public calendar link" value={feed.url} InputProps={{ readOnly: true }}
-        onFocus={event => event.target.select()} />}
-      {!feed.enabled && <Typography>The link is off.</Typography>}
-      {feed.enabled && !feed.url && <Typography>The saved link could not be shown.</Typography>}
-      {pending && <Alert severity="warning">The current link will stop working for everyone who uses it.</Alert>}
-      {error && <Alert severity="error">{error}</Alert>}
-      {copied && <Typography role="status">Link copied.</Typography>}
-    </Stack></DialogContent>
-    <DialogActions sx={{ flexWrap: 'wrap', gap: 0.5, '& .MuiButton-root': { minHeight: 44 } }}>
-      {pending ? <>
-        <Button disabled={busy} onClick={() => setPending(undefined)}>Cancel</Button>
-        <Button disabled={busy} color={pending === 'off' ? 'error' : 'primary'} onClick={() => void save(pending === 'off')}>
-          {pending === 'off' ? 'Turn off link' : 'Replace link'}
-        </Button>
-      </> : <>
-        {feed.url && <Button onClick={() => void copy(feed.url!)}>Copy link</Button>}
-        {mayManage && (feed.enabled ? <>
-          <Button onClick={() => setPending('replace')}>Replace link</Button>
-          <Button color="error" onClick={() => setPending('off')}>Turn off link</Button>
-        </> : <Button disabled={busy} onClick={() => void save(false)}>Create link</Button>)}
-        <Button disabled={busy} onClick={close}>Done</Button>
-      </>}
-    </DialogActions>
-  </Dialog>;
+  return (
+    <Dialog open onClose={busy ? undefined : close} fullWidth maxWidth="sm" aria-labelledby="section-calendar-link">
+      <DialogTitle id="section-calendar-link">Calendar link</DialogTitle>
+      <DialogContent><Stack spacing={2}>
+        <Typography>Anyone with this link can subscribe to the section calendar.</Typography>
+        {feed.url && <TextField fullWidth label="Public calendar link" value={feed.url} onFocus={event => event.target.select()}
+          slotProps={{
+            input: { readOnly: true }
+          }} />}
+        {!feed.enabled && <Typography>The link is off.</Typography>}
+        {feed.enabled && !feed.url && <Typography>The saved link could not be shown.</Typography>}
+        {pending && <Alert severity="warning">The current link will stop working for everyone who uses it.</Alert>}
+        {error && <Alert severity="error">{error}</Alert>}
+        {copied && <Typography role="status">Link copied.</Typography>}
+      </Stack></DialogContent>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 0.5, '& .MuiButton-root': { minHeight: 44 } }}>
+        {pending ? <>
+          <Button disabled={busy} onClick={() => setPending(undefined)}>Cancel</Button>
+          <Button disabled={busy} color={pending === 'off' ? 'error' : 'primary'} onClick={() => void save(pending === 'off')}>
+            {pending === 'off' ? 'Turn off link' : 'Replace link'}
+          </Button>
+        </> : <>
+          {feed.url && <Button onClick={() => void copy(feed.url!)}>Copy link</Button>}
+          {mayManage && (feed.enabled ? <>
+            <Button onClick={() => setPending('replace')}>Replace link</Button>
+            <Button color="error" onClick={() => setPending('off')}>Turn off link</Button>
+          </> : <Button disabled={busy} onClick={() => void save(false)}>Create link</Button>)}
+          <Button disabled={busy} onClick={close}>Done</Button>
+        </>}
+      </DialogActions>
+    </Dialog>
+  );
 }

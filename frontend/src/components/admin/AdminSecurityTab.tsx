@@ -500,9 +500,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       ...scheduleSettings,
                       schedule_min_account_age_days: parseInt(e.target.value) || 0
                     })}
-                    inputProps={{ min: 0, max: 365 }}
                     helperText="New accounts must wait this many days before creating schedules or teams. Set to 0 to disable."
                     fullWidth
+                    slotProps={{
+                      htmlInput: { min: 0, max: 365 }
+                    }}
                   />
                   <TextField
                     label="Minimum Net Participations"
@@ -512,9 +514,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       ...scheduleSettings,
                       schedule_min_net_participations: parseInt(e.target.value) || 0
                     })}
-                    inputProps={{ min: 0, max: 100 }}
                     helperText="Users must have checked in to this many nets before creating schedules or teams. Set to 0 to disable."
                     fullWidth
+                    slotProps={{
+                      htmlInput: { min: 0, max: 100 }
+                    }}
                   />
                   <TextField
                     label="Maximum Schedules or Teams Per Day"
@@ -524,9 +528,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       ...scheduleSettings,
                       schedule_max_per_day: parseInt(e.target.value) || 0
                     })}
-                    inputProps={{ min: 0, max: 100 }}
                     helperText="Schedules and teams are counted separately: a user can create this many of each in one day. Set to 0 for unlimited."
                     fullWidth
+                    slotProps={{
+                      htmlInput: { min: 0, max: 100 }
+                    }}
                   />
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                     <Button
@@ -562,9 +568,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                     ...sessionSettings,
                     session_lifetime_days: Math.max(1, parseInt(e.target.value) || 1),
                   })}
-                  inputProps={{ min: 1, max: 365 }}
                   helperText="How long a login session lasts before the user must re-authenticate. Default: 90 days."
                   fullWidth
+                  slotProps={{
+                    htmlInput: { min: 1, max: 365 }
+                  }}
                 />
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
@@ -617,7 +625,9 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                   <Switch
                     checked={alertSettings.signin_alert_enabled}
                     onChange={(e) => setAlertSettings({ ...alertSettings, signin_alert_enabled: e.target.checked })}
-                    inputProps={{ 'aria-label': 'Failed sign-in alerts' }}
+                    slotProps={{
+                      input: { 'aria-label': 'Failed sign-in alerts' }
+                    }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -626,18 +636,22 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                     type="number"
                     value={alertSettings.signin_alert_threshold}
                     onChange={(e) => setAlertSettings({ ...alertSettings, signin_alert_threshold: bounded(e.target.value, 1, 50) })}
-                    inputProps={{ min: 1, max: 50 }}
                     disabled={!alertSettings.signin_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 50 }
+                    }}
                   />
                   <TextField
                     label="Within (minutes)"
                     type="number"
                     value={alertSettings.signin_alert_window_minutes}
                     onChange={(e) => setAlertSettings({ ...alertSettings, signin_alert_window_minutes: bounded(e.target.value, 1, 1440) })}
-                    inputProps={{ min: 1, max: 1440 }}
                     disabled={!alertSettings.signin_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 1440 }
+                    }}
                   />
                 </Box>
 
@@ -652,7 +666,9 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                   <Switch
                     checked={alertSettings.mute_alert_enabled}
                     onChange={(e) => setAlertSettings({ ...alertSettings, mute_alert_enabled: e.target.checked })}
-                    inputProps={{ 'aria-label': 'Muted-by-others alerts' }}
+                    slotProps={{
+                      input: { 'aria-label': 'Muted-by-others alerts' }
+                    }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -661,18 +677,22 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                     type="number"
                     value={alertSettings.mute_alert_threshold}
                     onChange={(e) => setAlertSettings({ ...alertSettings, mute_alert_threshold: bounded(e.target.value, 1, 100) })}
-                    inputProps={{ min: 1, max: 100 }}
                     disabled={!alertSettings.mute_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 100 }
+                    }}
                   />
                   <TextField
                     label="Within (days)"
                     type="number"
                     value={alertSettings.mute_alert_window_days}
                     onChange={(e) => setAlertSettings({ ...alertSettings, mute_alert_window_days: bounded(e.target.value, 1, 365) })}
-                    inputProps={{ min: 1, max: 365 }}
                     disabled={!alertSettings.mute_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 365 }
+                    }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>

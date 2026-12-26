@@ -47,27 +47,37 @@ export function ItemDialog({ teamId, memberId, item, onClose, onReload, onSaved 
     }
   };
 
-  return <MemberDialog title={item ? 'Edit item' : 'Add an item'} action={item ? 'Save' : 'Add'} busy={busy} error={error}
-    disabled={!itemIsValid(draft)} onClose={onClose} onSubmit={save} onReload={onReload}>
-    <TextField select label="Category" value={draft.category} required disabled={busy} fullWidth
-      onChange={(event) => set('category', event.target.value as ItemDraft['category'])}>
-      {EQUIPMENT_CATEGORIES.map((category) => <MenuItem key={category.id} value={category.id}>{category.label}</MenuItem>)}
-    </TextField>
-    <TextField label="Make and model" value={draft.make_model} required disabled={busy} fullWidth autoFocus
-      placeholder="Yaesu FT-991A" helperText="Or a short description, such as 30 ft mast." inputProps={{ maxLength: 100 }}
-      onChange={(event) => set('make_model', event.target.value)} />
-    {canSetSerial && <TextField label="Serial number" value={draft.serial} disabled={busy} fullWidth inputProps={{ maxLength: 60 }}
-      helperText="Only you and team staff can see this." onChange={(event) => set('serial', event.target.value)} />}
-    <TextField select label="Status" value={draft.status} disabled={busy} fullWidth
-      onChange={(event) => set('status', event.target.value as ItemDraft['status'])}>
-      {EQUIPMENT_STATUSES.map((status) => <MenuItem key={status.id} value={status.id}>{status.label}</MenuItem>)}
-    </TextField>
-    {/* Shows when the item is out of service. */}
-    {draft.status === 'out_of_service' && <TextField label="What is wrong" value={draft.out_of_service_reason} disabled={busy} fullWidth
-      inputProps={{ maxLength: 200 }} helperText="Optional." onChange={(event) => set('out_of_service_reason', event.target.value)} />}
-    <TextField label="Note" value={draft.note} disabled={busy} fullWidth multiline minRows={2} inputProps={{ maxLength: 1000 }}
-      onChange={(event) => set('note', event.target.value)} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={item ? 'Edit item' : 'Add an item'} action={item ? 'Save' : 'Add'} busy={busy} error={error}
+      disabled={!itemIsValid(draft)} onClose={onClose} onSubmit={save} onReload={onReload}>
+      <TextField select label="Category" value={draft.category} required disabled={busy} fullWidth
+        onChange={(event) => set('category', event.target.value as ItemDraft['category'])}>
+        {EQUIPMENT_CATEGORIES.map((category) => <MenuItem key={category.id} value={category.id}>{category.label}</MenuItem>)}
+      </TextField>
+      <TextField label="Make and model" value={draft.make_model} required disabled={busy} fullWidth autoFocus
+        placeholder="Yaesu FT-991A" helperText="Or a short description, such as 30 ft mast." onChange={(event) => set('make_model', event.target.value)}
+        slotProps={{
+          htmlInput: { maxLength: 100 }
+        }} />
+      {canSetSerial && <TextField label="Serial number" value={draft.serial} disabled={busy} fullWidth helperText="Only you and team staff can see this."
+        onChange={(event) => set('serial', event.target.value)} slotProps={{
+        htmlInput: { maxLength: 60 }
+      }} />}
+      <TextField select label="Status" value={draft.status} disabled={busy} fullWidth
+        onChange={(event) => set('status', event.target.value as ItemDraft['status'])}>
+        {EQUIPMENT_STATUSES.map((status) => <MenuItem key={status.id} value={status.id}>{status.label}</MenuItem>)}
+      </TextField>
+      {/* Shows when the item is out of service. */}
+      {draft.status === 'out_of_service' && <TextField label="What is wrong" value={draft.out_of_service_reason} disabled={busy} fullWidth
+        helperText="Optional." onChange={(event) => set('out_of_service_reason', event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />}
+      <TextField label="Note" value={draft.note} disabled={busy} fullWidth multiline minRows={2} onChange={(event) => set('note', event.target.value)}
+        slotProps={{
+          htmlInput: { maxLength: 1000 }
+        }} />
+    </MemberDialog>
+  );
 }
 
 // ========== EQUIPMENT SECTION (the Stations tab) ==========

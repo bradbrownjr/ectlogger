@@ -47,7 +47,9 @@ export default function AddMemberDialog({ teamId, units, requireUnit, unitError,
   const field = (key: 'first_name' | 'last_name' | 'callsign' | 'email' | 'phone_cell' | 'phone_home',
     label: string, maxLength: number, type = 'text') => (
     <TextField fullWidth label={label} type={type} value={draft[key] ?? ''} disabled={busy}
-      inputProps={{ maxLength }} onChange={(event) => setDraft({ ...draft, [key]: event.target.value || null })} />
+      onChange={(event) => setDraft({ ...draft, [key]: event.target.value || null })} slotProps={{
+      htmlInput: { maxLength }
+    }} />
   );
 
   return <MemberDialog title="Add member" action="Add member" onClose={onClose} onSubmit={save}

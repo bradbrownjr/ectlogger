@@ -145,22 +145,41 @@ function TeamFieldInput({ form, field }: { form: ProfileForm; field: TeamMemberC
         {help && <FormHelperText>{help}</FormHelperText>}
       </FormControl>;
     case 'choice':
-      return <TextField select fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
-        SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
-        onChange={(event) => set(event.target.value || null)}>
-        <MenuItem value="">Unknown</MenuItem>
-        {(field.choices ?? []).map((choice) => <MenuItem key={choice.code} value={choice.code}>{choice.label}</MenuItem>)}
-      </TextField>;
+      return (
+        <TextField
+          select
+          fullWidth
+          label={field.label}
+          helperText={help}
+          value={value ?? ''}
+          disabled={form.busy}
+          onChange={(event) => set(event.target.value || null)}
+          slotProps={{
+            select: { displayEmpty: true },
+            inputLabel: { shrink: true }
+          }}>
+          <MenuItem value="">Unknown</MenuItem>
+          {(field.choices ?? []).map((choice) => <MenuItem key={choice.code} value={choice.code}>{choice.label}</MenuItem>)}
+        </TextField>
+      );
     case 'date':
       return <MemberDateField label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
         onChange={(event) => set(event.target.value || null)} />;
     case 'number':
-      return <TextField fullWidth label={field.label} helperText={help ?? 'A number, like 12 or 3.5.'} value={value ?? ''} disabled={form.busy}
-        inputProps={{ inputMode: 'decimal', maxLength: 40 }} onChange={(event) => set(event.target.value)} />;
+      return (
+        <TextField fullWidth label={field.label} helperText={help ?? 'A number, like 12 or 3.5.'} value={value ?? ''} disabled={form.busy}
+          onChange={(event) => set(event.target.value)} slotProps={{
+          htmlInput: { inputMode: 'decimal', maxLength: 40 }
+        }} />
+      );
     default:
       // Free text may run to several lines, so it spans the row.
-      return <Full><TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
-        multiline inputProps={{ maxLength: 500 }} onChange={(event) => set(event.target.value)} /></Full>;
+      return (
+        <Full><TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
+          multiline onChange={(event) => set(event.target.value)} slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} /></Full>
+      );
   }
 }
 

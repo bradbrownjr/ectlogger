@@ -307,16 +307,18 @@ const CoveragePanel: React.FC<CoveragePanelProps> = ({
               placeholder="Filter by callsign..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              InputProps={{
-                endAdornment: searchText ? (
-                  <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => setSearchText('')} sx={{ p: 0.25 }} title="Clear filter">
-                      <ClearIcon sx={{ fontSize: 14 }} />
-                    </IconButton>
-                  </InputAdornment>
-                ) : undefined,
-              }}
               sx={{ flex: '1 1 160px', maxWidth: 280 }}
+              slotProps={{
+                input: {
+                  endAdornment: searchText ? (
+                    <InputAdornment position="end">
+                      <IconButton size="small" onClick={() => setSearchText('')} sx={{ p: 0.25 }} title="Clear filter">
+                        <ClearIcon sx={{ fontSize: 14 }} />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : undefined,
+                }
+              }}
             />
           )}
         </Box>

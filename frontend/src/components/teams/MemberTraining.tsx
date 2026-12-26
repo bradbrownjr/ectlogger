@@ -89,26 +89,32 @@ function RecordDialog({ record, courses, staff, busy, error, onSubmit, onClose, 
   });
   const future = draft.completed_on > localDate();
   const badFile = Boolean(certificateProblem(draft.file));
-  return <MemberDialog title={record ? `Edit ${current?.title && isTask(current) ? current.title : courseName(current)}` : 'Add training'} action={record ? 'Save' : 'Add'}
-    busy={busy} error={error} onReload={onReload} disabled={!draft.course || future || badFile} onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {!record && <Autocomplete options={courses} value={draft.course} disabled={busy}
-      getOptionLabel={(course) => (course.code ? `${course.code} ${course.title}` : course.title)}
-      isOptionEqualToValue={(a, b) => courseRef(a) === courseRef(b)}
-      onChange={(_event, course) => setDraft({ ...draft, course })}
-      renderInput={(params) => <TextField {...params} required label="Course" />} />}
-    <MemberDateField label={isTask(draft.course) ? 'Date done' : 'Date completed'} value={draft.completed_on} disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
-      onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
-    {/* A task has no certificate. */}
-    {!isTask(draft.course) && <TextField label="Certificate number" fullWidth value={draft.certificate_number} disabled={busy}
-      inputProps={{ maxLength: 60 }} onChange={(event) => setDraft({ ...draft, certificate_number: event.target.value })} />}
-    {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
-      helperText="Only team staff can read this." onChange={(event) => setDraft({ ...draft, note: event.target.value })} />}
-    <CertificateField current={record?.certificate} file={draft.file} remove={draft.removeCertificate} busy={busy}
-      onPick={(file) => setDraft({ ...draft, file, removeCertificate: false })}
-      onRemove={() => setDraft({ ...draft, file: null, removeCertificate: true })}
-      onKeep={() => setDraft({ ...draft, removeCertificate: false })} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={record ? `Edit ${current?.title && isTask(current) ? current.title : courseName(current)}` : 'Add training'} action={record ? 'Save' : 'Add'}
+      busy={busy} error={error} onReload={onReload} disabled={!draft.course || future || badFile} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {!record && <Autocomplete options={courses} value={draft.course} disabled={busy}
+        getOptionLabel={(course) => (course.code ? `${course.code} ${course.title}` : course.title)}
+        isOptionEqualToValue={(a, b) => courseRef(a) === courseRef(b)}
+        onChange={(_event, course) => setDraft({ ...draft, course })}
+        renderInput={(params) => <TextField {...params} required label="Course" />} />}
+      <MemberDateField label={isTask(draft.course) ? 'Date done' : 'Date completed'} value={draft.completed_on} disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
+        onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
+      {/* A task has no certificate. */}
+      {!isTask(draft.course) && <TextField label="Certificate number" fullWidth value={draft.certificate_number} disabled={busy}
+        onChange={(event) => setDraft({ ...draft, certificate_number: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 60 }
+      }} />}
+      {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} helperText="Only team staff can read this."
+        onChange={(event) => setDraft({ ...draft, note: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />}
+      <CertificateField current={record?.certificate} file={draft.file} remove={draft.removeCertificate} busy={busy}
+        onPick={(file) => setDraft({ ...draft, file, removeCertificate: false })}
+        onRemove={() => setDraft({ ...draft, file: null, removeCertificate: true })}
+        onKeep={() => setDraft({ ...draft, removeCertificate: false })} />
+    </MemberDialog>
+  );
 }
 
 // ========== TASK DIALOG ==========
@@ -120,15 +126,19 @@ function TaskDialog({ task, staff, busy, error, onSubmit, onClose, onReload }: {
 }) {
   const [draft, setDraft] = useState({ completed_on: localDate(), note: '' });
   const future = draft.completed_on > localDate();
-  return <MemberDialog title={staff ? `Sign off ${task}` : task} action={staff ? 'Sign off' : 'I’ve done this'} busy={busy}
-    error={error} onReload={onReload} disabled={future} onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {!staff && <Typography>Team staff sign it off once they have checked.</Typography>}
-    <MemberDateField label="Date done" value={draft.completed_on} disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
-      onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
-    {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
-      helperText="Only team staff can read this." onChange={(event) => setDraft({ ...draft, note: event.target.value })} />}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={staff ? `Sign off ${task}` : task} action={staff ? 'Sign off' : 'I’ve done this'} busy={busy}
+      error={error} onReload={onReload} disabled={future} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {!staff && <Typography>Team staff sign it off once they have checked.</Typography>}
+      <MemberDateField label="Date done" value={draft.completed_on} disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
+        onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
+      {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} helperText="Only team staff can read this."
+        onChange={(event) => setDraft({ ...draft, note: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />}
+    </MemberDialog>
+  );
 }
 
 // ========== LEVEL SIGN-OFF DIALOG ==========
@@ -144,28 +154,32 @@ function LevelDialog({ level, record, progress, own, busy, error, onSubmit, onCl
     signed_on: record?.signed_on ?? localDate(), outcome: record?.outcome ?? 'recommended', comments: record?.comments ?? '',
   });
   const future = draft.signed_on > localDate();
-  return <MemberDialog title={record ? `Edit the ${level} sign-off` : `Sign off ${level}`} action={record ? 'Save' : 'Sign off'}
-    busy={busy} error={error} onReload={onReload} disabled={!draft.signed_on || future} maxWidth="sm"
-    onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {progress && <Typography>{level}: {progress}.</Typography>}
-    <Typography variant="body2" color="text.secondary">
-      The Task Book: &ldquo;the approving EC should meet/exceed the qualifications for each level they are signing off on.&rdquo;
-    </Typography>
-    {/* A hint only, on the signer's own record: it never blocks the sign-off (5.20). */}
-    {own && <Typography variant="body2" color="text.secondary">
-      The ARES Plan (p. 7) says an EC&rsquo;s own training is verified by the SEC or the SEC&rsquo;s designee.
-    </Typography>}
-    <MemberDateField label="Date" required value={draft.signed_on} disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : undefined}
-      onChange={(event) => setDraft({ ...draft, signed_on: event.target.value })} />
-    <RadioGroup value={draft.outcome} aria-label="Outcome"
-      onChange={(event) => setDraft({ ...draft, outcome: event.target.value as TeamTrainingLevelOutcome })}>
-      {(Object.keys(LEVEL_OUTCOME_LABELS) as TeamTrainingLevelOutcome[]).map((key) => <FormControlLabel key={key} value={key}
-        control={<Radio disabled={busy} />} label={LEVEL_OUTCOME_LABELS[key]} sx={{ minHeight: 44 }} />)}
-    </RadioGroup>
-    <TextField label="Comments" fullWidth multiline minRows={2} value={draft.comments} disabled={busy} inputProps={{ maxLength: 500 }}
-      helperText="The member can read these." onChange={(event) => setDraft({ ...draft, comments: event.target.value })} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={record ? `Edit the ${level} sign-off` : `Sign off ${level}`} action={record ? 'Save' : 'Sign off'}
+      busy={busy} error={error} onReload={onReload} disabled={!draft.signed_on || future} maxWidth="sm"
+      onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {progress && <Typography>{level}: {progress}.</Typography>}
+      <Typography variant="body2" color="text.secondary">
+        The Task Book: &ldquo;the approving EC should meet/exceed the qualifications for each level they are signing off on.&rdquo;
+      </Typography>
+      {/* A hint only, on the signer's own record: it never blocks the sign-off (5.20). */}
+      {own && <Typography variant="body2" color="text.secondary">
+        The ARES Plan (p. 7) says an EC&rsquo;s own training is verified by the SEC or the SEC&rsquo;s designee.
+      </Typography>}
+      <MemberDateField label="Date" required value={draft.signed_on} disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : undefined}
+        onChange={(event) => setDraft({ ...draft, signed_on: event.target.value })} />
+      <RadioGroup value={draft.outcome} aria-label="Outcome"
+        onChange={(event) => setDraft({ ...draft, outcome: event.target.value as TeamTrainingLevelOutcome })}>
+        {(Object.keys(LEVEL_OUTCOME_LABELS) as TeamTrainingLevelOutcome[]).map((key) => <FormControlLabel key={key} value={key}
+          control={<Radio disabled={busy} />} label={LEVEL_OUTCOME_LABELS[key]} sx={{ minHeight: 44 }} />)}
+      </RadioGroup>
+      <TextField label="Comments" fullWidth multiline minRows={2} value={draft.comments} disabled={busy} helperText="The member can read these."
+        onChange={(event) => setDraft({ ...draft, comments: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />
+    </MemberDialog>
+  );
 }
 
 // ========== TRAINING SECTION ==========

@@ -293,7 +293,9 @@ export default function NetToolbarBar({
       </Box>
 
       {/* Extra groups open from More using the same menus as their bar buttons. */}
-      <Menu {...menuProps} open={moreOpen} MenuListProps={{ id: `${id}-more`, 'aria-label': 'More' }}>
+      <Menu {...menuProps} open={moreOpen} slotProps={{
+        list: { id: `${id}-more`, 'aria-label': 'More' }
+      }}>
         {overflow.map(renderEntry)}
         {more && overflow.length > 0 && <Divider />}
         {more && renderEntry(more)}
@@ -304,7 +306,9 @@ export default function NetToolbarBar({
           open={!!popup}
           transformOrigin={{ vertical: 'top', horizontal: currentMenu.key === 'you' && modes.get('you') !== 'overflow' ? 'right' : 'left' }}
           anchorOrigin={{ vertical: 'bottom', horizontal: currentMenu.key === 'you' && modes.get('you') !== 'overflow' ? 'right' : 'left' }}
-          MenuListProps={{ id: `${id}-${currentMenu.key}`, 'aria-label': currentMenu.label }}
+          slotProps={{
+            list: { id: `${id}-${currentMenu.key}`, 'aria-label': currentMenu.label }
+          }}
         >
           {currentMenu.menuHeading && <ListSubheader component="li" disableSticky>{currentMenu.menuHeading}</ListSubheader>}
           {currentMenu.menu.flatMap((group, i) => [

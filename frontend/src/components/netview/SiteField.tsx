@@ -78,14 +78,19 @@ function SiteField<T extends { coverage_site_id?: number | null; operating_posit
       size={textFieldProps?.size === 'small' ? 'small' : 'medium'}
       forcePopupIcon={!compact}
       fullWidth={textFieldProps?.fullWidth}
-      PopperComponent={SiteListPopper}
       renderInput={(params) => (
         <TextField
           {...textFieldProps}
           {...params}
-          inputProps={{ ...params.inputProps, ...(textFieldProps?.inputProps || {}) }}
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, ...(textFieldProps?.inputProps || {}) }
+          }}
         />
       )}
+      slots={{
+        popper: SiteListPopper
+      }}
     />
   );
 }

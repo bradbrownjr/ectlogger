@@ -321,8 +321,10 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
               label="Date Used"
               value={newTopicDate}
               onChange={(e) => setNewTopicDate(e.target.value)}
-              InputLabelProps={{ shrink: true }}
               sx={{ mb: 2 }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
@@ -352,12 +354,14 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ mb: 2 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              }
             }}
           />
         )}
@@ -399,8 +403,10 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
                       size="small"
                       value={editDate}
                       onChange={(e) => setEditDate(e.target.value)}
-                      InputLabelProps={{ shrink: true }}
                       sx={{ flexShrink: 0, width: 160 }}
+                      slotProps={{
+                        inputLabel: { shrink: true }
+                      }}
                     />
                     <TextField
                       fullWidth

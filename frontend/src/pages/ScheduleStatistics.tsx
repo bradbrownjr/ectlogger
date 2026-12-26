@@ -738,7 +738,9 @@ const ScheduleStatistics: React.FC = () => {
         onClose={() => !linkSubmitting && setLinkDialogOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Link Existing Net to {stats.template_name}</DialogTitle>
         <DialogContent>
@@ -763,7 +765,9 @@ const ScheduleStatistics: React.FC = () => {
               label="Net to link"
               value={selectedNetId}
               onChange={(e) => setSelectedNetId(Number(e.target.value))}
-              SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 400 } } } }}
+              slotProps={{
+                select: { MenuProps: { PaperProps: { sx: { maxHeight: 400 } } } }
+              }}
             >
               {linkableNets.map((n) => {
                 const dateLabel = n.started_at

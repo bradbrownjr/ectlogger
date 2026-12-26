@@ -45,10 +45,11 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
-      InputLabelProps={{ shrink: true }}
       {...extra}
       sx={{ width: { xs: '100%', sm: width } }}
-    />
+      slotProps={{
+        inputLabel: { shrink: true }
+      }} />
   );
 
   return (

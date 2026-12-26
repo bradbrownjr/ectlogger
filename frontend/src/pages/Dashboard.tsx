@@ -813,19 +813,21 @@ const Dashboard: React.FC = () => {
             value={netFilter}
             onChange={(e) => setNetFilter(e.target.value)}
             sx={{ flexGrow: 1, maxWidth: 500 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: netFilter && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setNetFilter('')}>
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: netFilter && (
+                  <InputAdornment position="end">
+                    <IconButton size="small" onClick={() => setNetFilter('')}>
+                      <ClearIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }
             }}
           />
           <Typography variant="body2" color="text.secondary">
@@ -924,7 +926,9 @@ const Dashboard: React.FC = () => {
         }}
         maxWidth="md"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           📦 Archived &amp; Cancelled Nets ({filteredArchivedNets.length}{(archiveFilter || archiveDateFrom || archiveDateTo || archiveShowAttended || archiveShowRan) ? ` of ${archivedNets.length}` : ''})
@@ -947,12 +951,14 @@ const Dashboard: React.FC = () => {
               value={archiveFilter}
               onChange={(e) => { setArchiveFilter(e.target.value); setArchivedPage(0); }}
               sx={{ flexGrow: 1, minWidth: 200 }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon color="action" />
-                  </InputAdornment>
-                ),
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon color="action" />
+                    </InputAdornment>
+                  ),
+                }
               }}
             />
             <TextField
@@ -961,8 +967,10 @@ const Dashboard: React.FC = () => {
               label="From"
               value={archiveDateFrom}
               onChange={(e) => { setArchiveDateFrom(e.target.value); setArchivedPage(0); }}
-              InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 200, '& .MuiInputBase-input': { pl: 1.5 } }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <TextField
               size="small"
@@ -970,8 +978,10 @@ const Dashboard: React.FC = () => {
               label="To"
               value={archiveDateTo}
               onChange={(e) => { setArchiveDateTo(e.target.value); setArchivedPage(0); }}
-              InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 200, '& .MuiInputBase-input': { pl: 1.5 } }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             {isAuthenticated && (
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -1193,7 +1203,9 @@ const Dashboard: React.FC = () => {
         onClose={() => setDeleteConfirmOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         {isCancelFlow ? (
           <>
@@ -1338,7 +1350,9 @@ const Dashboard: React.FC = () => {
       </Dialog>
 
       {/* ========== EMAIL SUBSCRIBERS DIALOG ========== */}
-      <Dialog open={emailDialogOpen} onClose={() => setEmailDialogOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+      <Dialog open={emailDialogOpen} onClose={() => setEmailDialogOpen(false)} maxWidth="sm" fullWidth slotProps={{
+        paper: { sx: { m: { xs: 1, sm: 4 } } }
+      }}>
         <DialogTitle>Email Subscribers - {emailNet?.name}</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>

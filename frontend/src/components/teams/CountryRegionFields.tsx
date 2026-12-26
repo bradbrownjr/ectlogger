@@ -14,25 +14,29 @@ export default function CountryRegionFields({ country, region, onChange, disable
 }) {
   const choices = regionChoices(country);
   const selected: CountryOption | null = country ? { code: country, name: countryName(country) } : null;
-  return <>
-    <Autocomplete<CountryOption> options={OPTIONS} value={selected} disabled={disabled} fullWidth
-      getOptionLabel={(option) => option.name} isOptionEqualToValue={(a, b) => a.code === b.code}
-      onChange={(_, option) => {
-        const next = option?.code ?? '';
-        onChange({ country: next, region: regionAfterCountryChange(next, region) });
-      }}
-      renderInput={(params) => <TextField {...params} label="Country" />} />
-    {choices ? (
-      // A region saved before this list (free text) stays selectable, so opening and saving does not erase it.
-      <TextField select label="Region" value={region} fullWidth disabled={disabled}
-        onChange={(event) => onChange({ country, region: event.target.value })}>
-        <MenuItem value="">None</MenuItem>
-        {region && !choices.includes(region) && <MenuItem value={region}>{region}</MenuItem>}
-        {choices.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
-      </TextField>
-    ) : (
-      <TextField label="Region" value={region} fullWidth disabled={disabled} inputProps={{ maxLength: 100 }}
-        onChange={(event) => onChange({ country, region: event.target.value })} />
-    )}
-  </>;
+  return (
+    <>
+      <Autocomplete<CountryOption> options={OPTIONS} value={selected} disabled={disabled} fullWidth
+        getOptionLabel={(option) => option.name} isOptionEqualToValue={(a, b) => a.code === b.code}
+        onChange={(_, option) => {
+          const next = option?.code ?? '';
+          onChange({ country: next, region: regionAfterCountryChange(next, region) });
+        }}
+        renderInput={(params) => <TextField {...params} label="Country" />} />
+      {choices ? (
+        // A region saved before this list (free text) stays selectable, so opening and saving does not erase it.
+        <TextField select label="Region" value={region} fullWidth disabled={disabled}
+          onChange={(event) => onChange({ country, region: event.target.value })}>
+          <MenuItem value="">None</MenuItem>
+          {region && !choices.includes(region) && <MenuItem value={region}>{region}</MenuItem>}
+          {choices.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+        </TextField>
+      ) : (
+        <TextField label="Region" value={region} fullWidth disabled={disabled} onChange={(event) => onChange({ country, region: event.target.value })}
+          slotProps={{
+            htmlInput: { maxLength: 100 }
+          }} />
+      )}
+    </>
+  );
 }

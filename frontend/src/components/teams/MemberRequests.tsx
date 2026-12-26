@@ -43,15 +43,23 @@ function RequestDialog({ field, teamId, memberId, onClose, onDone }: {
     }
   };
 
-  return <MemberDialog title={BUTTON_LABELS[field]} action="Send request" busy={busy} error={error} disabled={!valid} onClose={onClose} onSubmit={send}>
-    <Typography variant="body2" color="text.secondary">Team staff review this before it changes.</Typography>
-    {field === 'stage' && <MemberSelect label="New status" choices={REQUESTABLE_STAGES} value={value} required disabled={busy}
-      onChange={(event) => setValue(event.target.value as TeamStage)} />}
-    {field === 'title' && <TextField label="Title" required fullWidth value={value} disabled={busy} inputProps={{ maxLength: 60 }} onChange={(event) => setValue(event.target.value)} />}
-    {field === 'unit_number' && <TextField label="Unit number" type="number" fullWidth value={value} disabled={busy} inputProps={{ min: 1, max: MAX_UNIT_NUMBER, step: 1 }}
-      helperText="Leave blank to ask for the next number." onChange={(event) => setValue(event.target.value)} />}
-    <TextField label="Note for staff" fullWidth multiline minRows={2} inputProps={{ maxLength: 4000 }} value={note} disabled={busy} onChange={(event) => setNote(event.target.value)} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={BUTTON_LABELS[field]} action="Send request" busy={busy} error={error} disabled={!valid} onClose={onClose} onSubmit={send}>
+      <Typography variant="body2" color="text.secondary">Team staff review this before it changes.</Typography>
+      {field === 'stage' && <MemberSelect label="New status" choices={REQUESTABLE_STAGES} value={value} required disabled={busy}
+        onChange={(event) => setValue(event.target.value as TeamStage)} />}
+      {field === 'title' && <TextField label="Title" required fullWidth value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 60 }
+      }} />}
+      {field === 'unit_number' && <TextField label="Unit number" type="number" fullWidth value={value} disabled={busy} helperText="Leave blank to ask for the next number."
+        onChange={(event) => setValue(event.target.value)} slotProps={{
+        htmlInput: { min: 1, max: MAX_UNIT_NUMBER, step: 1 }
+      }} />}
+      <TextField label="Note for staff" fullWidth multiline minRows={2} value={note} disabled={busy} onChange={(event) => setNote(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 4000 }
+      }} />
+    </MemberDialog>
+  );
 }
 
 // ========== CHANGE REQUESTS ON A MEMBER'S OWN RECORD ==========

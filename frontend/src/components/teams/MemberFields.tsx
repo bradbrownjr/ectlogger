@@ -27,7 +27,11 @@ export function MemberSelect({ choices, ...props }: TextFieldProps & { choices: 
 }
 
 export function MemberDateField(props: TextFieldProps) {
-  return <TextField {...props} type="date" InputLabelProps={{ shrink: true }} fullWidth />;
+  return (
+    <TextField {...props} type="date" fullWidth slotProps={{
+      inputLabel: { shrink: true }
+    }} />
+  );
 }
 
 export { recordDate };

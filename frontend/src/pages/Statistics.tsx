@@ -586,8 +586,10 @@ const Statistics: React.FC = () => {
                       <ListItemText
                         primary={`${i + 1}. ${entry.template_name}`}
                         title={entry.template_name}
-                        primaryTypographyProps={{ noWrap: true }}
                         sx={{ minWidth: 0 }}
+                        slotProps={{
+                          primary: { noWrap: true }
+                        }}
                       />
                       <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
                         {`${entry.occurrence_count} net${entry.occurrence_count === 1 ? '' : 's'}`}

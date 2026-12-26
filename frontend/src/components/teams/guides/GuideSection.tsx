@@ -280,12 +280,14 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
           open
           fullWidth
           onClose={busy ? undefined : close}
-          PaperProps={{
-            component: 'form',
-            onSubmit: (e: React.FormEvent<HTMLFormElement>) => {
-              e.preventDefault();
-              void submit(new FormData(e.currentTarget));
-            },
+          slotProps={{
+            paper: {
+              component: 'form',
+              onSubmit: (e: React.FormEvent<HTMLFormElement>) => {
+                e.preventDefault();
+                void submit(new FormData(e.currentTarget));
+              },
+            }
           }}
         >
           <DialogTitle>{dialog.kind}</DialogTitle>
@@ -324,15 +326,19 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
                     type="number"
                     name="hours"
                     label="Measured runtime (hours)"
-                    inputProps={{ min: 0, step: 'any' }}
                     defaultValue={dialog.guide.runtime.hours}
+                    slotProps={{
+                      htmlInput: { min: 0, step: 'any' }
+                    }}
                   />
                   <TextField
                     type="date"
                     name="date"
                     label="Date measured"
-                    InputLabelProps={{ shrink: true }}
                     defaultValue={dialog.guide.runtime.measured_on ?? localDate()}
+                    slotProps={{
+                      inputLabel: { shrink: true }
+                    }}
                   />
                   {(Object.keys(conditions) as (keyof typeof conditions)[]).map((k) => (
                     <TextField key={k} label={conditions[k]} name={k} defaultValue={dialog.guide.runtime[k]} />

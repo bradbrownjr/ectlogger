@@ -146,61 +146,67 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
   };
   const goBack = () => { setDecision(undefined); setError(''); };
 
-  return <Dialog open fullWidth maxWidth="sm" aria-labelledby={titleId} onClose={busy ? undefined : onClose}>
-    <DialogTitle id={titleId} sx={{ overflowWrap: 'anywhere' }}>
-      {decision === 'approve' ? 'Approve application' : decision === 'decline' ? 'Decline application' : item.name || 'Application'}
-    </DialogTitle>
-    <DialogContent dividers>
-      <Stack spacing={2}>
-        {error && <TeamError message={error} onReload={reloadApplication}><SensitiveText text={error} /></TeamError>}
-        {!application && !error && <CircularProgress size={24} aria-label="Loading answers" />}
-        {/* ========== APPLICANT ANSWERS ========== */}
-        {application && !decision && APPLICATION_SECTIONS.map(({ id, label }) => <Box key={id}>
-          <Typography variant="subtitle2" component="h3">{label}</Typography>
-          <ApplicationAnswer id={id} section={application.answers[id]} />
-          {id === 'contact' && application.data_use_accepted_at && <Typography variant="body2">Data use statement accepted.</Typography>}
-        </Box>)}
-        {/* Another reviewer may have acted since this application was listed. */}
-        {application && application.status !== 'pending' && <Alert severity="info">This application has already been decided.</Alert>}
-        {/* ========== APPROVAL DETAILS ========== */}
-        {decision === 'approve' && <>
-          <TextField select label="Member status" value={stage} onChange={(e) => setStage(e.target.value as TeamApplicationApprove['stage'])} disabled={busy}>
-            {approvalStages.map((value) => <MenuItem key={value} value={value}>{STAGE_LABELS[value]}</MenuItem>)}
-          </TextField>
-          <TextField select required label="Next step" value={nextStep} onChange={(e) => setNextStep(e.target.value as TeamApplicationApprove['next_step'])} disabled={busy}>
-            {Object.entries(NEXT_STEPS).map(([value, label]) => <MenuItem key={value} value={value} sx={{ whiteSpace: 'normal' }}>
-              {label[0].toUpperCase() + label.slice(1)}
-            </MenuItem>)}
-          </TextField>
-          {/* Shows when the reviewer picks "Something else". */}
-          {nextStep === 'other' && <TextField required label="Describe the next step" value={nextStepNote} disabled={busy}
-            inputProps={{ maxLength: 200 }} onChange={(e) => setNextStepNote(e.target.value)}
-            helperText="Sent to the applicant in the approval email." />}
-          <Autocomplete options={unlinked} value={record} onChange={(_, value) => setRecord(value)} disabled={busy}
-            noOptionsText="No unlinked records"
-            getOptionKey={(member) => member.id}
-            getOptionLabel={(member) => [member.name, member.callsign].filter(Boolean).join(' · ') || `Record ${member.id}`}
-            renderInput={(params) => <TextField {...params} label="Link to an existing record" />} />
+  return (
+    <Dialog open fullWidth maxWidth="sm" aria-labelledby={titleId} onClose={busy ? undefined : onClose}>
+      <DialogTitle id={titleId} sx={{ overflowWrap: 'anywhere' }}>
+        {decision === 'approve' ? 'Approve application' : decision === 'decline' ? 'Decline application' : item.name || 'Application'}
+      </DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2}>
+          {error && <TeamError message={error} onReload={reloadApplication}><SensitiveText text={error} /></TeamError>}
+          {!application && !error && <CircularProgress size={24} aria-label="Loading answers" />}
+          {/* ========== APPLICANT ANSWERS ========== */}
+          {application && !decision && APPLICATION_SECTIONS.map(({ id, label }) => <Box key={id}>
+            <Typography variant="subtitle2" component="h3">{label}</Typography>
+            <ApplicationAnswer id={id} section={application.answers[id]} />
+            {id === 'contact' && application.data_use_accepted_at && <Typography variant="body2">Data use statement accepted.</Typography>}
+          </Box>)}
+          {/* Another reviewer may have acted since this application was listed. */}
+          {application && application.status !== 'pending' && <Alert severity="info">This application has already been decided.</Alert>}
+          {/* ========== APPROVAL DETAILS ========== */}
+          {decision === 'approve' && <>
+            <TextField select label="Member status" value={stage} onChange={(e) => setStage(e.target.value as TeamApplicationApprove['stage'])} disabled={busy}>
+              {approvalStages.map((value) => <MenuItem key={value} value={value}>{STAGE_LABELS[value]}</MenuItem>)}
+            </TextField>
+            <TextField select required label="Next step" value={nextStep} onChange={(e) => setNextStep(e.target.value as TeamApplicationApprove['next_step'])} disabled={busy}>
+              {Object.entries(NEXT_STEPS).map(([value, label]) => <MenuItem key={value} value={value} sx={{ whiteSpace: 'normal' }}>
+                {label[0].toUpperCase() + label.slice(1)}
+              </MenuItem>)}
+            </TextField>
+            {/* Shows when the reviewer picks "Something else". */}
+            {nextStep === 'other' && <TextField required label="Describe the next step" value={nextStepNote} disabled={busy}
+              onChange={(e) => setNextStepNote(e.target.value)} helperText="Sent to the applicant in the approval email."
+              slotProps={{
+                htmlInput: { maxLength: 200 }
+              }} />}
+            <Autocomplete options={unlinked} value={record} onChange={(_, value) => setRecord(value)} disabled={busy}
+              noOptionsText="No unlinked records"
+              getOptionKey={(member) => member.id}
+              getOptionLabel={(member) => [member.name, member.callsign].filter(Boolean).join(' · ') || `Record ${member.id}`}
+              renderInput={(params) => <TextField {...params} label="Link to an existing record" />} />
+          </>}
+          {/* ========== DECLINE NOTE ========== */}
+          {decision === 'decline' && <TextField label="Staff note (optional)" multiline minRows={2} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)}
+            helperText="The note stays with staff. The applicant is told their application was declined." slotProps={{
+            htmlInput: { maxLength: 4000 }
+          }} />}
+        </Stack>
+      </DialogContent>
+      <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="outlined" color="inherit" sx={touchTarget} disabled={busy} onClick={decision ? goBack : onClose}>
+          {decision ? 'Back' : 'Close'}
+        </Button>
+        {/* Decisions start from the answers and are sent only after confirmation. */}
+        {!decision && application?.status === 'pending' && <>
+          <Button color="error" variant="contained" sx={touchTarget} onClick={() => setDecision('decline')}>Decline</Button>
+          <Button variant="contained" sx={touchTarget} onClick={() => setDecision('approve')}>Approve</Button>
         </>}
-        {/* ========== DECLINE NOTE ========== */}
-        {decision === 'decline' && <TextField label="Staff note (optional)" multiline minRows={2} inputProps={{ maxLength: 4000 }} value={note} disabled={busy}
-          onChange={(e) => setNote(e.target.value)} helperText="The note stays with staff. The applicant is told their application was declined." />}
-      </Stack>
-    </DialogContent>
-    <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1 }}>
-      <Button variant="outlined" color="inherit" sx={touchTarget} disabled={busy} onClick={decision ? goBack : onClose}>
-        {decision ? 'Back' : 'Close'}
-      </Button>
-      {/* Decisions start from the answers and are sent only after confirmation. */}
-      {!decision && application?.status === 'pending' && <>
-        <Button color="error" variant="contained" sx={touchTarget} onClick={() => setDecision('decline')}>Decline</Button>
-        <Button variant="contained" sx={touchTarget} onClick={() => setDecision('approve')}>Approve</Button>
-      </>}
-      {decision && <Button color={decision === 'approve' ? 'success' : 'error'} variant="contained" sx={touchTarget}
-        disabled={busy || (decision === 'approve' && !stepReady)} onClick={() => void decide()}
-        startIcon={busy ? <CircularProgress size={20} /> : undefined}>
-        {decision === 'approve' ? 'Approve and notify' : 'Decline and notify'}
-      </Button>}
-    </DialogActions>
-  </Dialog>;
+        {decision && <Button color={decision === 'approve' ? 'success' : 'error'} variant="contained" sx={touchTarget}
+          disabled={busy || (decision === 'approve' && !stepReady)} onClick={() => void decide()}
+          startIcon={busy ? <CircularProgress size={20} /> : undefined}>
+          {decision === 'approve' ? 'Approve and notify' : 'Decline and notify'}
+        </Button>}
+      </DialogActions>
+    </Dialog>
+  );
 }

@@ -700,19 +700,21 @@ const Scheduler: React.FC = () => {
             value={scheduleFilter}
             onChange={(e) => { setScheduleFilter(e.target.value); setSchedulePage(1); }}
             sx={{ flexGrow: 1, maxWidth: 500 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: scheduleFilter && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setScheduleFilter('')}>
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: scheduleFilter && (
+                  <InputAdornment position="end">
+                    <IconButton size="small" onClick={() => setScheduleFilter('')}>
+                      <ClearIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }
             }}
           />
           <Typography variant="body2" color="text.secondary">
@@ -869,7 +871,9 @@ const Scheduler: React.FC = () => {
         onClose={() => !mergeLoading && setMergeDialogOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <CallMergeIcon color="warning" /> Merge Schedules
@@ -1040,7 +1044,9 @@ const Scheduler: React.FC = () => {
         onClose={() => setDeleteConfirmOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Delete "{scheduleToDelete?.name}"?</DialogTitle>
         <DialogContent>

@@ -358,7 +358,9 @@ const DrillPlanPage: React.FC = () => {
             Files "{sendRow?.message?.subject}" as drill traffic on this net. Log it received and delivered from the Traffic panel.
           </Typography>
           <TextField label="Sent by" value={sentBy} onChange={(e) => setSentBy(e.target.value)} fullWidth margin="dense"
-            helperText="The site or station that sent it" inputProps={{ maxLength: 200 }} />
+            helperText="The site or station that sent it" slotProps={{
+            htmlInput: { maxLength: 200 }
+          }} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setSendRow(null)}>Cancel</Button>
@@ -383,7 +385,9 @@ const DrillPlanPage: React.FC = () => {
             </Select>
           </FormControl>
           <TextField label="Blank ICS-213s" type="number" value={printBlanks} onChange={(e) => setPrintBlanks(e.target.value)}
-            margin="dense" inputProps={{ min: 0, max: 50 }} helperText="Added at the end, with the incident name filled in" />
+            margin="dense" helperText="Added at the end, with the incident name filled in" slotProps={{
+            htmlInput: { min: 0, max: 50 }
+          }} />
           <FormControlLabel sx={{ display: 'flex' }}
             control={<Checkbox checked={printRatings} onChange={(e) => setPrintRatings(e.target.checked)} />}
             label="Include objective results" />

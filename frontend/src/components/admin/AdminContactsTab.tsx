@@ -445,8 +445,10 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             onKeyDown={handleContactInlineKeyDown}
                             onBlur={handleContactInlineBlur}
                             autoFocus={inlineEditContactFocusField === 'name'}
-                            inputProps={{ style: { padding: '4px 8px' } }}
                             sx={{ width: '100%' }}
+                            slotProps={{
+                              htmlInput: { style: { padding: '4px 8px' } }
+                            }}
                           />
                         ) : (
                           contact.name || <Typography variant="body2" color="text.disabled">—</Typography>
@@ -462,8 +464,10 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             onKeyDown={handleContactInlineKeyDown}
                             onBlur={handleContactInlineBlur}
                             autoFocus={inlineEditContactFocusField === 'location'}
-                            inputProps={{ style: { padding: '4px 8px' } }}
                             sx={{ width: '100%' }}
+                            slotProps={{
+                              htmlInput: { style: { padding: '4px 8px' } }
+                            }}
                           />
                         ) : (
                           contact.location || <Typography variant="body2" color="text.disabled">—</Typography>
@@ -566,8 +570,10 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
               onChange={(e) => setAddContactForm({ ...addContactForm, callsign: e.target.value.toUpperCase() })}
               required
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase', fontFamily: 'monospace' } }}
               helperText="Amateur or GMRS callsign"
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase', fontFamily: 'monospace' } }
+              }}
             />
             <TextField
               label="Name"

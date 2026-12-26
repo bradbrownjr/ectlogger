@@ -121,7 +121,9 @@ const ArlMessagePicker: React.FC<ArlMessagePickerProps> = ({ open, onClose, onIn
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>Insert ARL Numbered Message</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -160,7 +162,9 @@ const ArlMessagePicker: React.FC<ArlMessagePickerProps> = ({ open, onClose, onIn
                       <ListItemText
                         primary={`ARL ${m.num} — ${m.word}`}
                         secondary={m.text}
-                        secondaryTypographyProps={{ noWrap: true }}
+                        slotProps={{
+                          secondary: { noWrap: true }
+                        }}
                       />
                     </ListItemButton>
                   ))}

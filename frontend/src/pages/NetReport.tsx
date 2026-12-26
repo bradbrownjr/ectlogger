@@ -950,7 +950,13 @@ const NetReport: React.FC = () => {
             ICS-309 log gets its own section below plus a download button for
             net managers. Start/close times are in the masthead. */}
         {net.description && (
-          <Typography variant="body1" color="text.secondary" paragraph sx={{ whiteSpace: 'pre-line' }}>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{
+              whiteSpace: 'pre-line',
+              marginBottom: "16px"
+            }}>
             {net.description}
           </Typography>
         )}

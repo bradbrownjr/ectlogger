@@ -74,13 +74,17 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
               {error && <Alert severity="error">{error}</Alert>}
-              <TextField label="Team name" required value={name} onChange={(event) => setName(event.target.value)} inputProps={{ maxLength: 200 }} autoFocus />
+              <TextField label="Team name" required value={name} onChange={(event) => setName(event.target.value)} autoFocus slotProps={{
+                htmlInput: { maxLength: 200 }
+              }} />
               <TextField select label="Type" value={kind} onChange={(event) => setKind(event.target.value as 'team' | 'section')} helperText="A section team is a team that county or district teams report to.">
                 <MenuItem value="team">Team</MenuItem><MenuItem value="section">Section team</MenuItem>
               </TextField>
               <CountryRegionFields country={country} region={region} disabled={saving} onChange={(next) => { setCountry(next.country); setRegion(next.region); }} />
               <TeamProgramsField programs={programs} onChange={setPrograms} />
-              <TextField label="Description" multiline minRows={3} inputProps={{ maxLength: 4000 }} value={description} onChange={(event) => setDescription(event.target.value)} />
+              <TextField label="Description" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} slotProps={{
+                htmlInput: { maxLength: 4000 }
+              }} />
               <Typography variant="body2" color="text.secondary">A new team is not listed until its team administrator chooses to list it.</Typography>
             </Stack>
           </DialogContent>

@@ -188,7 +188,9 @@ export default function SweepForm({ team, system, register, original, close, sav
     );
   const tasks = system.tasks ?? [];
   return (
-    <Dialog open fullWidth onClose={busy ? undefined : close} PaperProps={{ component: 'form', onSubmit: submit }}>
+    <Dialog open fullWidth onClose={busy ? undefined : close} slotProps={{
+      paper: { component: 'form', onSubmit: submit }
+    }}>
       <DialogTitle>{original ? 'Correct sweep' : 'Record sweep'}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2} mt={1}>
@@ -201,8 +203,10 @@ export default function SweepForm({ team, system, register, original, close, sav
             name="tested_on"
             type="date"
             label="Date tested"
-            InputLabelProps={{ shrink: true }}
             defaultValue={original?.tested_on ?? localDate()}
+            slotProps={{
+              inputLabel: { shrink: true }
+            }}
           />
           <TextField select label="Operator" value={operator} onChange={(e) => setOperator(Number(e.target.value))}>
             <MenuItem value={0}>Enter a name</MenuItem>
@@ -241,18 +245,22 @@ export default function SweepForm({ team, system, register, original, close, sav
                 required
                 name={k}
                 type="number"
-                inputProps={{ step: 'any', min: 0 }}
                 label={k === 'start_mhz' ? 'Start (MHz)' : 'End (MHz)'}
                 defaultValue={original?.[k]}
+                slotProps={{
+                  htmlInput: { step: 'any', min: 0 }
+                }}
               />
             ))}
           </Stack>
           <TextField
             name="spacing"
             type="number"
-            inputProps={{ step: 'any', min: 0 }}
             label="Sample spacing (kHz)"
             defaultValue={original?.sample_spacing_khz}
+            slotProps={{
+              htmlInput: { step: 'any', min: 0 }
+            }}
           />
           {/* ---------- Readings have stable keys so deleting a row keeps its neighbors intact. ---------- */}
           <Typography variant="h6">Readings</Typography>
@@ -274,12 +282,14 @@ export default function SweepForm({ team, system, register, original, close, sav
                     size="small"
                     type="number"
                     name={name + k}
-                    inputProps={{
-                      step: 'any',
-                      min: j ? 1 : 0,
-                      'aria-label': ['Frequency (MHz)', 'SWR', 'Upper limit'][j] + ' ' + (i + 1),
-                    }}
                     defaultValue={row && [row.frequency_mhz, row.swr, row.upper_limit][j]}
+                    slotProps={{
+                      htmlInput: {
+                        step: 'any',
+                        min: j ? 1 : 0,
+                        'aria-label': ['Frequency (MHz)', 'SWR', 'Upper limit'][j] + ' ' + (i + 1),
+                      }
+                    }}
                   />
                 );
               })}

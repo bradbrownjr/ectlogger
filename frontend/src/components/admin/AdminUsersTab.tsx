@@ -1022,16 +1022,19 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               value={editUserForm.name}
               onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
               fullWidth
-              InputProps={{ endAdornment: <LockToggle field="name" label="name" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
+              slotProps={{
+                input: { endAdornment: <LockToggle field="name" label="name" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }
+              }}
             />
             <TextField
               label="Callsign"
               value={editUserForm.callsign}
               onChange={(e) => setEditUserForm({ ...editUserForm, callsign: e.target.value.toUpperCase() })}
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="callsign" label="callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="callsign" label="callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <SensitiveTextField kind="email"
               label="Email"
               type="email"
@@ -1049,24 +1052,28 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               value={editUserForm.gmrs_callsign}
               onChange={(e) => setEditUserForm({ ...editUserForm, gmrs_callsign: e.target.value.toUpperCase() })}
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="gmrs_callsign" label="GMRS callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="gmrs_callsign" label="GMRS callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <TextField
               label="Additional Callsigns"
               value={editUserForm.callsigns}
               onChange={(e) => setEditUserForm({ ...editUserForm, callsigns: e.target.value.toUpperCase() })}
               fullWidth
               helperText="Separate with commas"
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="callsigns" label="additional callsigns" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="callsigns" label="additional callsigns" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <TextField
               label="Default Location"
               value={editUserForm.location}
               onChange={(e) => setEditUserForm({ ...editUserForm, location: e.target.value })}
               fullWidth
-              InputProps={{ endAdornment: <LockToggle field="location" label="default location" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
+              slotProps={{
+                input: { endAdornment: <LockToggle field="location" label="default location" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }
+              }}
             />
             <TextField
               label="SKYWARN Spotter Number"
@@ -1075,15 +1082,18 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               fullWidth
               error={!isValidSpotterNumber(editUserForm.skywarn_number)}
               helperText={!isValidSpotterNumber(editUserForm.skywarn_number) ? SPOTTER_NUMBER_RULE : undefined}
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="skywarn_number" label="spotter number" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="skywarn_number" label="spotter number" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <TextField
               label="Website / YouTube Channel"
               value={editUserForm.website_url}
               onChange={(e) => setEditUserForm({ ...editUserForm, website_url: e.target.value })}
               fullWidth
-              InputProps={{ endAdornment: <LockToggle field="website_url" label="website" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
+              slotProps={{
+                input: { endAdornment: <LockToggle field="website_url" label="website" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }
+              }}
             />
             <FormControl fullWidth>
               <InputLabel>Role</InputLabel>
@@ -1140,8 +1150,10 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               value={addUserForm.callsign}
               onChange={(e) => setAddUserForm({ ...addUserForm, callsign: e.target.value.toUpperCase() })}
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase' } }}
               helperText="Optional - user can set this in their profile"
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }}
             />
             <FormControl fullWidth>
               <InputLabel>Role</InputLabel>

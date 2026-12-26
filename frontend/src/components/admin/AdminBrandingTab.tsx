@@ -44,7 +44,9 @@ const ColorField: React.FC<{ label: string; value: string; onChange: (hex: strin
       onChange={(e) => onChange(e.target.value)}
       size="small"
       sx={{ width: 130 }}
-      inputProps={{ maxLength: 7, style: { fontFamily: 'monospace' } }}
+      slotProps={{
+        htmlInput: { maxLength: 7, style: { fontFamily: 'monospace' } }
+      }}
     />
   </Box>
 );

@@ -89,7 +89,9 @@ export function SetupDialog({
     }
   };
   return (
-    <Dialog open fullWidth PaperProps={{ component: 'form', onSubmit: submit }} onClose={busy ? undefined : close}>
+    <Dialog open fullWidth onClose={busy ? undefined : close} slotProps={{
+      paper: { component: 'form', onSubmit: submit }
+    }}>
       <DialogTitle>{system ? 'Edit antenna system' : 'Add antenna system'}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} mt={1}>
@@ -117,14 +119,16 @@ export function SetupDialog({
             required
             label="Components"
             value={components}
-            SelectProps={{
-              multiple: true,
-              renderValue: () =>
-                items
-                  .filter((a) => components.includes(a.id))
-                  .map((a) => a.name)
-                  .join(', '),
-              onChange: (e) => setComponents(e.target.value as number[]),
+            slotProps={{
+              select: {
+                multiple: true,
+                renderValue: () =>
+                  items
+                    .filter((a) => components.includes(a.id))
+                    .map((a) => a.name)
+                    .join(', '),
+                onChange: (e) => setComponents(e.target.value as number[]),
+              }
             }}
           >
             {items.map((a) => (

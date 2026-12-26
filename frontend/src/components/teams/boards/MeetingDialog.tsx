@@ -104,13 +104,36 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
   const returning = choices.filter(person => last?.ids.includes(person.membership_id)
     && !people.some(item => item.membership_id === person.membership_id));
   const timeFields = (label: string, value: Times, change: (next: Times) => void) => <>
-    <TextField size="small" type="time" label="In" value={value.in} onChange={event => change({ ...value, in: event.target.value })}
-      InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `Time in, ${label}` }} />
-    <TextField size="small" type="time" label="Out" value={value.out} onChange={event => change({ ...value, out: event.target.value })}
-      InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `Time out, ${label}` }} />
-    <TextField size="small" type="number" label="Travel (min)" value={value.travel}
+    <TextField
+      size="small"
+      type="time"
+      label="In"
+      value={value.in}
+      onChange={event => change({ ...value, in: event.target.value })}
+      slotProps={{
+        htmlInput: { 'aria-label': `Time in, ${label}` },
+        inputLabel: { shrink: true }
+      }} />
+    <TextField
+      size="small"
+      type="time"
+      label="Out"
+      value={value.out}
+      onChange={event => change({ ...value, out: event.target.value })}
+      slotProps={{
+        htmlInput: { 'aria-label': `Time out, ${label}` },
+        inputLabel: { shrink: true }
+      }} />
+    <TextField
+      size="small"
+      type="number"
+      label="Travel (min)"
+      value={value.travel}
       onChange={event => change({ ...value, travel: event.target.value })}
-      InputLabelProps={{ shrink: true }} inputProps={{ min: 0, step: 1, 'aria-label': `Round trip travel in minutes, ${label}` }} />
+      slotProps={{
+        htmlInput: { min: 0, step: 1, 'aria-label': `Round trip travel in minutes, ${label}` },
+        inputLabel: { shrink: true }
+      }} />
   </>;
   const rowGrid = { display: 'grid', gap: 1, alignItems: 'center', py: 1,
     gridTemplateColumns: { xs: 'minmax(0, 1fr) minmax(0, 1fr)', sm: 'minmax(0, 1fr) 130px 130px 110px 44px' } };
@@ -152,102 +175,112 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
     }
   };
 
-  return <MemberDialog title={titles[mode]} action={actionLabels[mode]} maxWidth={mode === 'live' ? 'sm' : 'md'} busy={busy} error={error}
-    disabled={!options || (mode === 'add' && !people.length && !guests.length)} onClose={dismiss} onSubmit={submit}>
-    {children}
-    {/* ========== THE MEETING ========== */}
-    {mode === 'log' && <>
-      <Typography>For an activity that's already over, from last week's paper sign-in sheet to a drill years ago. Leave out who was there if you don't have it.</Typography>
-      <RadioGroup aria-label="Kind" value={kind} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }} onChange={(_, value) => setPastKind(value as ActivityKind)}>
-        {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]} />)}
-      </RadioGroup>
-    </>}
-    {mode !== 'add' && <>
-      <Autocomplete freeSolo options={names} inputValue={name}
-        onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
-        onChange={(_, value) => { touched.current.name = true; findLast(value ?? ''); }}
-        renderInput={params => <TextField {...params} required label="Name" onBlur={() => findLast(name)} />} />
+  return (
+    <MemberDialog title={titles[mode]} action={actionLabels[mode]} maxWidth={mode === 'live' ? 'sm' : 'md'} busy={busy} error={error}
+      disabled={!options || (mode === 'add' && !people.length && !guests.length)} onClose={dismiss} onSubmit={submit}>
+      {children}
+      {/* ========== THE MEETING ========== */}
       {mode === 'log' && <>
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' } }}>
-          {(['date', 'start', 'end'] as const).map(key => <TextField key={key} required type={key === 'date' ? 'date' : 'time'}
-            label={{ date: 'Date', start: 'Start', end: 'End' }[key]} value={when[key]} InputLabelProps={{ shrink: true }}
-            sx={key === 'date' ? { gridColumn: { xs: '1 / -1', sm: 'auto' } } : undefined}
-            onChange={event => setWhen({ ...when, [key]: event.target.value })} />)}
-        </Box>
-        <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>
-        {/* Shows as soon as the end typed is later than now, before anyone fills in the rest. */}
-        {notOver(window, zone) && <Alert severity="warning" action={startInstead && <Button color="inherit"
-          onClick={() => startInstead({ kind, name, place, purposes: chosen, training_session: session })}>Start it now</Button>}>
-          This isn't over yet. To take attendance while it's going on, start it instead.
-        </Alert>}
+        <Typography>For an activity that's already over, from last week's paper sign-in sheet to a drill years ago. Leave out who was there if you don't have it.</Typography>
+        <RadioGroup aria-label="Kind" value={kind} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }} onChange={(_, value) => setPastKind(value as ActivityKind)}>
+          {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]} />)}
+        </RadioGroup>
       </>}
-      <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
-      <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
-    <SessionFields team={team} purposes={chosen} initial={planned?.training_session ?? draft?.training_session} value={session} onChange={setSession} />
-    </>}
-    {/* ========== A MEETING RUN LIVE ========== */}
-    {mode === 'live' && <>
-      <TextField select label="Linked net" value={net} onChange={event => setNet(event.target.value)}>
-        <MenuItem value="">None</MenuItem>
-        {nets.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name} (#{item.id})</MenuItem>)}
-      </TextField>
-      <TextField type="number" label="Check interval (minutes)" value={check} onChange={event => setCheck(event.target.value)}
-        inputProps={{ min: 0, max: 1440, step: 1 }} helperText="0 is off. Otherwise someone not heard from for this long is overdue." />
-    </>}
-    {/* ========== WHO CAME ========== */}
-    {mode !== 'live' && options && <>
-      <Typography component="h3" variant="h6">Who was there{!!(people.length + guests.length) && ` (${people.length + guests.length})`}</Typography>
-      {last && !!returning.length && <Box>
-        <Button variant="outlined" onClick={() => setPeople(current => [...current, ...returning])}>
-          Everyone who came last time ({returning.length})
-        </Button>
-        <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} activity of this name.</Typography>
-      </Box>}
-      <Autocomplete multiple disableCloseOnSelect options={choices} value={people} onChange={(_, value) => setPeople(value)}
-        getOptionLabel={personLabel} getOptionKey={person => person.membership_id} renderTags={() => null}
-        isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
-        renderOption={({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key?: React.Key }, person, { selected }) =>
-          <li key={key} {...props}><Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}</li>}
-        renderInput={params => <TextField {...params} label="Add people by name or callsign" />} />
-      {!!(people.length + guests.length) && <Typography variant="body2" color="text.secondary">
-        Leave a time blank to use the activity's. Travel is round trip, in minutes.
-      </Typography>}
-      <Stack component="ul" sx={stripedRows}>
-        {people.map(person => <Box component="li" key={person.membership_id} sx={rowGrid}>
-          <Typography>{personLabel(person)}</Typography>
-          <Remove label={personLabel(person)} remove={() => setPeople(people.filter(item => item !== person))} />
-          {timeFields(personLabel(person), times[person.membership_id] ?? noTimes,
-            next => setTimes(current => ({ ...current, [person.membership_id]: next })))}
-        </Box>)}
-        {guests.map(guest => <Box component="li" key={guest.key} sx={rowGrid}>
-          <Stack spacing={1} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, order: { xs: -1, sm: 0 } }}>
-            <TextField size="small" required label="Guest name" inputProps={{ maxLength: 100 }} value={guest.name}
-              onChange={event => changeGuest(guest.key, { name: event.target.value })} />
-            <TextField size="small" label="Agency" value={guest.agency} onChange={event => changeGuest(guest.key, { agency: event.target.value })} />
-            <Box component="details">
-              <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary' }}>Title, phone and email</Typography>
-              <Stack spacing={1} sx={{ mt: 1.5 }}>
-                <TextField size="small" label="Title" value={guest.title} onChange={event => changeGuest(guest.key, { title: event.target.value })} />
-                <TextField size="small" label="Phone" type="tel" value={guest.phone} onChange={event => changeGuest(guest.key, { phone: event.target.value })} />
-                <TextField size="small" label="Email" type="email" value={guest.email} onChange={event => changeGuest(guest.key, { email: event.target.value })} />
-              </Stack>
-            </Box>
-          </Stack>
-          <Remove last label={guest.name || 'guest'} remove={() => setGuests(guests.filter(item => item !== guest))} />
-          {timeFields(guest.name || 'guest', guest, next => changeGuest(guest.key, next))}
-        </Box>)}
-      </Stack>
-      <Box><Button onClick={() => setGuests([...guests, { ...noTimes, key: nextGuest.current++, name: '', agency: '', title: '', phone: '', email: '' }])}>
-        Add guest
-      </Button></Box>
-      <TextField select label="Recorded from" value={channel} onChange={event => setChannel(event.target.value as typeof channel)}>
-        <MenuItem value="paper">Paper sheet</MenuItem>
-        <MenuItem value="in_person">In person</MenuItem>
-      </TextField>
-      {mode === 'log' && <TextField multiline minRows={3} label="Notes" inputProps={{ maxLength: 10000 }} value={notes}
-        onChange={event => setNotes(event.target.value)} />}
-    </>}
-  </MemberDialog>;
+      {mode !== 'add' && <>
+        <Autocomplete freeSolo options={names} inputValue={name}
+          onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
+          onChange={(_, value) => { touched.current.name = true; findLast(value ?? ''); }}
+          renderInput={params => <TextField {...params} required label="Name" onBlur={() => findLast(name)} />} />
+        {mode === 'log' && <>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' } }}>
+            {(['date', 'start', 'end'] as const).map(key => <TextField key={key} required type={key === 'date' ? 'date' : 'time'}
+              label={{ date: 'Date', start: 'Start', end: 'End' }[key]} value={when[key]} sx={key === 'date' ? { gridColumn: { xs: '1 / -1', sm: 'auto' } } : undefined}
+              onChange={event => setWhen({ ...when, [key]: event.target.value })}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }} />)}
+          </Box>
+          <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>
+          {/* Shows as soon as the end typed is later than now, before anyone fills in the rest. */}
+          {notOver(window, zone) && <Alert severity="warning" action={startInstead && <Button color="inherit"
+            onClick={() => startInstead({ kind, name, place, purposes: chosen, training_session: session })}>Start it now</Button>}>
+            This isn't over yet. To take attendance while it's going on, start it instead.
+          </Alert>}
+        </>}
+        <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
+        <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
+      <SessionFields team={team} purposes={chosen} initial={planned?.training_session ?? draft?.training_session} value={session} onChange={setSession} />
+      </>}
+      {/* ========== A MEETING RUN LIVE ========== */}
+      {mode === 'live' && <>
+        <TextField select label="Linked net" value={net} onChange={event => setNet(event.target.value)}>
+          <MenuItem value="">None</MenuItem>
+          {nets.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name} (#{item.id})</MenuItem>)}
+        </TextField>
+        <TextField type="number" label="Check interval (minutes)" value={check} onChange={event => setCheck(event.target.value)}
+          helperText="0 is off. Otherwise someone not heard from for this long is overdue." slotProps={{
+          htmlInput: { min: 0, max: 1440, step: 1 }
+        }} />
+      </>}
+      {/* ========== WHO CAME ========== */}
+      {mode !== 'live' && options && <>
+        <Typography component="h3" variant="h6">Who was there{!!(people.length + guests.length) && ` (${people.length + guests.length})`}</Typography>
+        {last && !!returning.length && <Box>
+          <Button variant="outlined" onClick={() => setPeople(current => [...current, ...returning])}>
+            Everyone who came last time ({returning.length})
+          </Button>
+          <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} activity of this name.</Typography>
+        </Box>}
+        <Autocomplete multiple disableCloseOnSelect options={choices} value={people} onChange={(_, value) => setPeople(value)}
+          getOptionLabel={personLabel} getOptionKey={person => person.membership_id} renderValue={() => null}
+          isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
+          renderOption={({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key?: React.Key }, person, { selected }) =>
+            <li key={key} {...props}><Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}</li>}
+          renderInput={params => <TextField {...params} label="Add people by name or callsign" />} />
+        {!!(people.length + guests.length) && <Typography variant="body2" color="text.secondary">
+          Leave a time blank to use the activity's. Travel is round trip, in minutes.
+        </Typography>}
+        <Stack component="ul" sx={stripedRows}>
+          {people.map(person => <Box component="li" key={person.membership_id} sx={rowGrid}>
+            <Typography>{personLabel(person)}</Typography>
+            <Remove label={personLabel(person)} remove={() => setPeople(people.filter(item => item !== person))} />
+            {timeFields(personLabel(person), times[person.membership_id] ?? noTimes,
+              next => setTimes(current => ({ ...current, [person.membership_id]: next })))}
+          </Box>)}
+          {guests.map(guest => <Box component="li" key={guest.key} sx={rowGrid}>
+            <Stack spacing={1} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, order: { xs: -1, sm: 0 } }}>
+              <TextField size="small" required label="Guest name" value={guest.name} onChange={event => changeGuest(guest.key, { name: event.target.value })}
+                slotProps={{
+                  htmlInput: { maxLength: 100 }
+                }} />
+              <TextField size="small" label="Agency" value={guest.agency} onChange={event => changeGuest(guest.key, { agency: event.target.value })} />
+              <Box component="details">
+                <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary' }}>Title, phone and email</Typography>
+                <Stack spacing={1} sx={{ mt: 1.5 }}>
+                  <TextField size="small" label="Title" value={guest.title} onChange={event => changeGuest(guest.key, { title: event.target.value })} />
+                  <TextField size="small" label="Phone" type="tel" value={guest.phone} onChange={event => changeGuest(guest.key, { phone: event.target.value })} />
+                  <TextField size="small" label="Email" type="email" value={guest.email} onChange={event => changeGuest(guest.key, { email: event.target.value })} />
+                </Stack>
+              </Box>
+            </Stack>
+            <Remove last label={guest.name || 'guest'} remove={() => setGuests(guests.filter(item => item !== guest))} />
+            {timeFields(guest.name || 'guest', guest, next => changeGuest(guest.key, next))}
+          </Box>)}
+        </Stack>
+        <Box><Button onClick={() => setGuests([...guests, { ...noTimes, key: nextGuest.current++, name: '', agency: '', title: '', phone: '', email: '' }])}>
+          Add guest
+        </Button></Box>
+        <TextField select label="Recorded from" value={channel} onChange={event => setChannel(event.target.value as typeof channel)}>
+          <MenuItem value="paper">Paper sheet</MenuItem>
+          <MenuItem value="in_person">In person</MenuItem>
+        </TextField>
+        {mode === 'log' && <TextField multiline minRows={3} label="Notes" value={notes} onChange={event => setNotes(event.target.value)}
+          slotProps={{
+            htmlInput: { maxLength: 10000 }
+          }} />}
+      </>}
+    </MemberDialog>
+  );
 }
 
 /** On a phone it sits beside a person's name; last puts it after a guest's fields. */

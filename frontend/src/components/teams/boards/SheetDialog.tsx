@@ -79,47 +79,57 @@ export default function SheetDialog({ team, board, names = [], dismiss }: Props)
     }
   };
 
-  return <>
-    <MemberDialog title="Sign-in sheet" action="Download PDF" busy={busy} error={error}
-      disabled={!options || (!board && !name.trim())} onClose={dismiss} onSubmit={submit}>
-      {board ? <RadioGroup aria-label="Sheet contents" value={blank ? 'blank' : 'filled'}
-        onChange={(_, value) => setBlank(value === 'blank')}>
-        <FormControlLabel value="filled" control={<Radio />} label="Filled in from this activity" />
-        <FormControlLabel value="blank" control={<Radio />} label="Blank, with expected people" />
-      </RadioGroup> : <>
-        <Autocomplete freeSolo options={names} inputValue={name} onInputChange={(_, value) => setName(value)}
-          onChange={(_, value) => setLookup(value ?? '')}
-          renderInput={params => <TextField {...params} required label="Meeting or event name"
-            onBlur={() => setLookup(name.trim())} />} />
-        <TextField type="date" label="Date" value={date} onChange={event => setDate(event.target.value)}
-          InputLabelProps={{ shrink: true }} />
-      </>}
-      {/* A blank sheet lists who is expected; travel and times are written in by hand. */}
-      {blank && options && <>
-        <Autocomplete multiple disableCloseOnSelect options={options.people} value={people}
-          onChange={(_, value) => setPeople(value)} getOptionLabel={personLabel}
-          isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
-          renderOption={({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key?: React.Key }, person, { selected }) => <li key={key} {...props}>
-            <Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}
-          </li>}
-          renderInput={params => <TextField {...params} label="Expected people" />} />
-        {options.last_date && <Typography variant="body2" color="text.secondary">
-          Starts with everyone on the {sheetDate(options.last_date)} activity of the same name.
-        </Typography>}
-      </>}
-      <TextField select label="Layout" value={layout ?? ''} InputLabelProps={{ shrink: true }}
-        SelectProps={{ displayEmpty: true }}
-        onChange={event => setLayout(event.target.value === '' ? '' : Number(event.target.value))}>
-        <MenuItem value="">Plain headings</MenuItem>
-        {options?.templates.map(item => <MenuItem key={item.id} value={item.id}>
-          {[item.title, item.agency].filter(Boolean).join(' · ')}
-        </MenuItem>)}
-      </TextField>
-    </MemberDialog>
-    {printing && <Portal>
-      <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0 }}>
-        <SignInSheetPrint id={PRINT_ID} sheet={printing.sheet} printedAt={printing.at} onReady={() => void download()} />
-      </div>
-    </Portal>}
-  </>;
+  return (
+    <>
+      <MemberDialog title="Sign-in sheet" action="Download PDF" busy={busy} error={error}
+        disabled={!options || (!board && !name.trim())} onClose={dismiss} onSubmit={submit}>
+        {board ? <RadioGroup aria-label="Sheet contents" value={blank ? 'blank' : 'filled'}
+          onChange={(_, value) => setBlank(value === 'blank')}>
+          <FormControlLabel value="filled" control={<Radio />} label="Filled in from this activity" />
+          <FormControlLabel value="blank" control={<Radio />} label="Blank, with expected people" />
+        </RadioGroup> : <>
+          <Autocomplete freeSolo options={names} inputValue={name} onInputChange={(_, value) => setName(value)}
+            onChange={(_, value) => setLookup(value ?? '')}
+            renderInput={params => <TextField {...params} required label="Meeting or event name"
+              onBlur={() => setLookup(name.trim())} />} />
+          <TextField type="date" label="Date" value={date} onChange={event => setDate(event.target.value)}
+            slotProps={{
+              inputLabel: { shrink: true }
+            }} />
+        </>}
+        {/* A blank sheet lists who is expected; travel and times are written in by hand. */}
+        {blank && options && <>
+          <Autocomplete multiple disableCloseOnSelect options={options.people} value={people}
+            onChange={(_, value) => setPeople(value)} getOptionLabel={personLabel}
+            isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
+            renderOption={({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key?: React.Key }, person, { selected }) => <li key={key} {...props}>
+              <Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}
+            </li>}
+            renderInput={params => <TextField {...params} label="Expected people" />} />
+          {options.last_date && <Typography variant="body2" color="text.secondary">
+            Starts with everyone on the {sheetDate(options.last_date)} activity of the same name.
+          </Typography>}
+        </>}
+        <TextField
+          select
+          label="Layout"
+          value={layout ?? ''}
+          onChange={event => setLayout(event.target.value === '' ? '' : Number(event.target.value))}
+          slotProps={{
+            select: { displayEmpty: true },
+            inputLabel: { shrink: true }
+          }}>
+          <MenuItem value="">Plain headings</MenuItem>
+          {options?.templates.map(item => <MenuItem key={item.id} value={item.id}>
+            {[item.title, item.agency].filter(Boolean).join(' · ')}
+          </MenuItem>)}
+        </TextField>
+      </MemberDialog>
+      {printing && <Portal>
+        <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0 }}>
+          <SignInSheetPrint id={PRINT_ID} sheet={printing.sheet} printedAt={printing.at} onReady={() => void download()} />
+        </div>
+      </Portal>}
+    </>
+  );
 }

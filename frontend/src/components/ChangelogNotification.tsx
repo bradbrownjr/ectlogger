@@ -665,12 +665,14 @@ const ChangelogNotification: React.FC = () => {
         maxWidth="sm"
         fullWidth
         disableRestoreFocus
-        PaperProps={{
-          // Default Dialog margin (32px/side) leaves too little width for the
-          // footer's icon + Subscribe + OK row to fit without horizontal
-          // scroll on a narrow phone -- match the tighter margin already used
-          // by other net-control dialogs on mobile.
-          sx: { maxHeight: '80vh', m: { xs: 1, sm: 4 } },
+        slotProps={{
+          paper: {
+            // Default Dialog margin (32px/side) leaves too little width for the
+            // footer's icon + Subscribe + OK row to fit without horizontal
+            // scroll on a narrow phone -- match the tighter margin already used
+            // by other net-control dialogs on mobile.
+            sx: { maxHeight: '80vh', m: { xs: 1, sm: 4 } },
+          }
         }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

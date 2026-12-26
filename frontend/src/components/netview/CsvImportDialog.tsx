@@ -355,7 +355,9 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>Import Check-ins from CSV</DialogTitle>
       <DialogContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
@@ -438,17 +440,18 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
                 type="datetime-local"
                 value={netStartedAtInput}
                 onChange={(event) => { setTimesDirty(true); setNetStartedAtInput(event.target.value); }}
-                InputLabelProps={{ shrink: true }}
                 required={isBackfill}
                 error={isBackfill && !netStartedAtInput}
                 sx={{ flex: '1 1 220px' }}
+                slotProps={{
+                  inputLabel: { shrink: true }
+                }}
               />
               <TextField
                 label="Actual End Time"
                 type="datetime-local"
                 value={netClosedAtInput}
                 onChange={(event) => { setTimesDirty(true); setNetClosedAtInput(event.target.value); }}
-                InputLabelProps={{ shrink: true }}
                 required={isBackfill}
                 error={
                   (isBackfill && !netClosedAtInput) ||
@@ -460,6 +463,9 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
                     : undefined
                 }
                 sx={{ flex: '1 1 220px' }}
+                slotProps={{
+                  inputLabel: { shrink: true }
+                }}
               />
             </Box>
 

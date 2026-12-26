@@ -164,68 +164,78 @@ function StationDialog({ teamId, memberId, station, items, onClose, onSaved }: {
     }
   };
 
-  return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="md">
-    <DialogTitle>{station ? 'Edit station' : 'Add station'}</DialogTitle>
-    <DialogContent>
-      <Stack spacing={2} sx={{ pt: 1 }}>
-        {error && <TeamError message={error} onReload={onSaved} />}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField select label="Type" value={draft.kind} disabled={busy} sx={{ minWidth: 160 }}
-            onChange={(event) => set('kind', event.target.value as Draft['kind'])}>
-            {STATION_KINDS.map((kind) => <MenuItem key={kind.id} value={kind.id}>{kind.label}</MenuItem>)}
-          </TextField>
-          <TextField label="Name" value={draft.name} required fullWidth disabled={busy} placeholder="Home station, Truck"
-            inputProps={{ maxLength: 60 }} onChange={(event) => set('name', event.target.value)} />
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="md">
+      <DialogTitle>{station ? 'Edit station' : 'Add station'}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          {error && <TeamError message={error} onReload={onSaved} />}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <TextField select label="Type" value={draft.kind} disabled={busy} sx={{ minWidth: 160 }}
+              onChange={(event) => set('kind', event.target.value as Draft['kind'])}>
+              {STATION_KINDS.map((kind) => <MenuItem key={kind.id} value={kind.id}>{kind.label}</MenuItem>)}
+            </TextField>
+            <TextField label="Name" value={draft.name} required fullWidth disabled={busy} placeholder="Home station, Truck"
+              onChange={(event) => set('name', event.target.value)} slotProps={{
+              htmlInput: { maxLength: 60 }
+            }} />
+          </Stack>
+          <ChoiceChips label="Bands" options={asOptions(STATION_BANDS)} chosen={draft.bands} disabled={busy}
+            onChange={(next) => set('bands', next)} />
+          <ChoiceChips label="Modes" options={asOptions(STATION_MODES)} chosen={draft.modes} disabled={busy}
+            onChange={(next) => set('modes', next)} />
+          <CombinationRows rows={combos} disabled={busy} onChange={(next) => set('combinations', next)} />
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <TextField label="Most power (watts)" type="number" value={watts} disabled={busy} fullWidth
+              error={badWatts} helperText={badWatts ? 'Enter 1 to 1500 watts.' : 'Leave blank if not known.'}
+              onChange={(event) => setWatts(event.target.value)} />
+            <TextField label="Hours on backup power" type="number" value={hours} disabled={busy} fullWidth
+              error={badHours} helperText={badHours ? 'Enter 0 to 1000 hours.' : 'Leave blank if not known.'}
+              onChange={(event) => setHours(event.target.value)} />
+          </Stack>
+          <ChoiceChips label="Power sources" options={POWER_SOURCES} chosen={draft.power_sources} disabled={busy}
+            onChange={(next) => set('power_sources', next)} />
+          {/* ========== EQUIPMENT (the member's items this station uses) ========== */}
+          <Box>
+            {options.length > 0 && <TextField select label="Equipment" value={itemIds} disabled={busy} fullWidth
+              helperText="The items this station uses. An item can be in more than one station."
+              onChange={(event) => setItemIds(event.target.value as unknown as number[])}
+              slotProps={{
+                select: {
+                  multiple: true,
+                  renderValue: (chosen) => options.filter((item) => (chosen as number[]).includes(item.id)).map((item) => item.make_model).join(', '),
+                }
+              }}>
+              {/* A checkbox on every option, so a chosen item never looks like the hovered one (DESIGN.md "Multi-Select Menus"). */}
+              {options.map((item) => <MenuItem key={item.id} value={item.id}>
+                <Checkbox checked={itemIds.includes(item.id)} tabIndex={-1} disableRipple />
+                <ListItemText primary={item.make_model}
+                  secondary={[categoryLabel(item.category), isOutOfService(item) ? 'Out of service' : ''].filter(Boolean).join(' · ')} />
+              </MenuItem>)}
+            </TextField>}
+            {!options.length && <Typography variant="body2" color="text.secondary">No equipment listed yet.</Typography>}
+            <Button startIcon={<AddIcon />} disabled={busy} onClick={() => setAddingItem(true)} sx={{ mt: 0.5, minHeight: 44 }}>Add an item</Button>
+          </Box>
+          <TextField label="Antenna" value={draft.antenna ?? ''} disabled={busy} fullWidth onChange={(event) => set('antenna', event.target.value)}
+            slotProps={{
+              htmlInput: { maxLength: 1000 }
+            }} />
+          <TextField label="Notes" value={draft.notes ?? ''} disabled={busy} fullWidth multiline minRows={2}
+            onChange={(event) => set('notes', event.target.value)} slotProps={{
+            htmlInput: { maxLength: 2000 }
+          }} />
         </Stack>
-        <ChoiceChips label="Bands" options={asOptions(STATION_BANDS)} chosen={draft.bands} disabled={busy}
-          onChange={(next) => set('bands', next)} />
-        <ChoiceChips label="Modes" options={asOptions(STATION_MODES)} chosen={draft.modes} disabled={busy}
-          onChange={(next) => set('modes', next)} />
-        <CombinationRows rows={combos} disabled={busy} onChange={(next) => set('combinations', next)} />
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField label="Most power (watts)" type="number" value={watts} disabled={busy} fullWidth
-            error={badWatts} helperText={badWatts ? 'Enter 1 to 1500 watts.' : 'Leave blank if not known.'}
-            onChange={(event) => setWatts(event.target.value)} />
-          <TextField label="Hours on backup power" type="number" value={hours} disabled={busy} fullWidth
-            error={badHours} helperText={badHours ? 'Enter 0 to 1000 hours.' : 'Leave blank if not known.'}
-            onChange={(event) => setHours(event.target.value)} />
-        </Stack>
-        <ChoiceChips label="Power sources" options={POWER_SOURCES} chosen={draft.power_sources} disabled={busy}
-          onChange={(next) => set('power_sources', next)} />
-        {/* ========== EQUIPMENT (the member's items this station uses) ========== */}
-        <Box>
-          {options.length > 0 && <TextField select label="Equipment" value={itemIds} disabled={busy} fullWidth
-            helperText="The items this station uses. An item can be in more than one station."
-            SelectProps={{
-              multiple: true,
-              renderValue: (chosen) => options.filter((item) => (chosen as number[]).includes(item.id)).map((item) => item.make_model).join(', '),
-            }}
-            onChange={(event) => setItemIds(event.target.value as unknown as number[])}>
-            {/* A checkbox on every option, so a chosen item never looks like the hovered one (DESIGN.md "Multi-Select Menus"). */}
-            {options.map((item) => <MenuItem key={item.id} value={item.id}>
-              <Checkbox checked={itemIds.includes(item.id)} tabIndex={-1} disableRipple />
-              <ListItemText primary={item.make_model}
-                secondary={[categoryLabel(item.category), isOutOfService(item) ? 'Out of service' : ''].filter(Boolean).join(' · ')} />
-            </MenuItem>)}
-          </TextField>}
-          {!options.length && <Typography variant="body2" color="text.secondary">No equipment listed yet.</Typography>}
-          <Button startIcon={<AddIcon />} disabled={busy} onClick={() => setAddingItem(true)} sx={{ mt: 0.5, minHeight: 44 }}>Add an item</Button>
-        </Box>
-        <TextField label="Antenna" value={draft.antenna ?? ''} disabled={busy} fullWidth inputProps={{ maxLength: 1000 }}
-          onChange={(event) => set('antenna', event.target.value)} />
-        <TextField label="Notes" value={draft.notes ?? ''} disabled={busy} fullWidth multiline minRows={2}
-          inputProps={{ maxLength: 2000 }} onChange={(event) => set('notes', event.target.value)} />
-      </Stack>
-    </DialogContent>
-    <DialogActions>
-      {/* An item added here is already saved, so closing the dialog still refreshes the list. */}
-      <Button color="inherit" onClick={added.length ? onSaved : onClose} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
-      <Button variant="contained" onClick={save} disabled={!canSave} sx={{ minHeight: 44 }}>Save</Button>
-    </DialogActions>
-    {addingItem && <ItemDialog teamId={teamId} memberId={memberId} item={null} onClose={() => setAddingItem(false)}
-      onReload={() => setAddingItem(false)}
-      onSaved={(saved) => { setAdded((current) => [...current, saved]); setItemIds((current) => [...current, saved.id]); setAddingItem(false); }} />}
-  </Dialog>;
+      </DialogContent>
+      <DialogActions>
+        {/* An item added here is already saved, so closing the dialog still refreshes the list. */}
+        <Button color="inherit" onClick={added.length ? onSaved : onClose} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
+        <Button variant="contained" onClick={save} disabled={!canSave} sx={{ minHeight: 44 }}>Save</Button>
+      </DialogActions>
+      {addingItem && <ItemDialog teamId={teamId} memberId={memberId} item={null} onClose={() => setAddingItem(false)}
+        onReload={() => setAddingItem(false)}
+        onSaved={(saved) => { setAdded((current) => [...current, saved]); setItemIds((current) => [...current, saved.id]); setAddingItem(false); }} />}
+    </Dialog>
+  );
 }
 
 // ========== RECORD OR EDIT A TEST ==========
@@ -262,34 +272,40 @@ function TestDialog({ teamId, memberId, target, reviewer, onClose, onSaved }: {
       setBusy(false);
     }
   };
-  return <MemberDialog title={`${test ? 'Edit test' : 'Record a test'}: ${combinationText(tested)}`} action={test ? 'Save' : 'Record'}
-    busy={busy} error={error} disabled={!draft.tested_on || future} onClose={onClose} onSubmit={submit} onReload={onSaved}>
-    <MemberDateField label="Date tested" value={draft.tested_on} required disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : undefined}
-      onChange={(event) => setDraft({ ...draft, tested_on: event.target.value })} />
-    <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
-      <Typography component="legend" variant="subtitle2">Result</Typography>
-      <RadioGroup row value={draft.result} onChange={(event) => setDraft({ ...draft, result: event.target.value as TeamStationTestResult })}>
-        {TEST_RESULTS.map((item) => <FormControlLabel key={item.id} value={item.id} disabled={busy} control={<Radio />} label={item.label} />)}
-      </RadioGroup>
-    </Box>
-    {/* A Winlink test says how it got through: a Telnet success is not RF readiness. */}
-    {winlink && (tested.path
-      ? <Typography variant="body2">Path: {pathLabel(tested.path)}</Typography>
-      : <TextField select label="Path" value={draft.path} disabled={busy} fullWidth
-        onChange={(event) => setDraft({ ...draft, path: event.target.value })}>
-        <MenuItem value=""><em>Not stated</em></MenuItem>
-        {STATION_PATHS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
-      </TextField>)}
-    <TextField label="Who you reached" value={draft.endpoint} disabled={busy} fullWidth inputProps={{ maxLength: 100 }}
-      helperText="A station, gateway or net. Leave blank if none."
-      onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })} />
-    <TextField label="Notes" value={draft.notes} disabled={busy} fullWidth multiline minRows={2} inputProps={{ maxLength: 2000 }}
-      onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
-    <Typography variant="body2" color="text.secondary">
-      {reviewer ? 'Recorded as reviewed.' : 'Recorded as reported. Team staff review it.'}
-    </Typography>
-  </MemberDialog>;
+  return (
+    <MemberDialog title={`${test ? 'Edit test' : 'Record a test'}: ${combinationText(tested)}`} action={test ? 'Save' : 'Record'}
+      busy={busy} error={error} disabled={!draft.tested_on || future} onClose={onClose} onSubmit={submit} onReload={onSaved}>
+      <MemberDateField label="Date tested" value={draft.tested_on} required disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : undefined}
+        onChange={(event) => setDraft({ ...draft, tested_on: event.target.value })} />
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+        <Typography component="legend" variant="subtitle2">Result</Typography>
+        <RadioGroup row value={draft.result} onChange={(event) => setDraft({ ...draft, result: event.target.value as TeamStationTestResult })}>
+          {TEST_RESULTS.map((item) => <FormControlLabel key={item.id} value={item.id} disabled={busy} control={<Radio />} label={item.label} />)}
+        </RadioGroup>
+      </Box>
+      {/* A Winlink test says how it got through: a Telnet success is not RF readiness. */}
+      {winlink && (tested.path
+        ? <Typography variant="body2">Path: {pathLabel(tested.path)}</Typography>
+        : <TextField select label="Path" value={draft.path} disabled={busy} fullWidth
+          onChange={(event) => setDraft({ ...draft, path: event.target.value })}>
+          <MenuItem value=""><em>Not stated</em></MenuItem>
+          {STATION_PATHS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+        </TextField>)}
+      <TextField label="Who you reached" value={draft.endpoint} disabled={busy} fullWidth helperText="A station, gateway or net. Leave blank if none."
+        onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 100 }
+        }} />
+      <TextField label="Notes" value={draft.notes} disabled={busy} fullWidth multiline minRows={2} onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 2000 }
+        }} />
+      <Typography variant="body2" color="text.secondary">
+        {reviewer ? 'Recorded as reviewed.' : 'Recorded as reported. Team staff review it.'}
+      </Typography>
+    </MemberDialog>
+  );
 }
 
 // ========== ONE STATION CARD ==========

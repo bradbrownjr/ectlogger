@@ -75,38 +75,42 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
   // front, with this team's own level names, so nobody has to add a unit to find out.
   const levelName = (level: number) => data.levels[level] ?? `Level ${level + 1}`;
   const parentLevel = parent === '' ? -1 : (data.units.find((unit) => unit.id === parent)?.level ?? -1);
-  return <Stack spacing={2}>
-    <Typography color="text.secondary">
-      Units are groups inside this team, such as the districts or towns its members belong to. They
-      don't change which section this team reports to: that is set under Section.{data.levels.length > 0
-        ? ` This team's levels, from the top: ${data.levels.join(', then ')}. A top-level unit is a ${data.levels[0]}; a unit inside it takes the next level. Rename the levels under Settings, "Unit level names".`
-        : ''}
-    </Typography>
-    <Box><ManagementButton variant="contained" onClick={() => openEdit()}>Add unit</ManagementButton></Box>
-    <ManagementList items={active} label="units" empty="No units." matches={matchUnit} render={unitRow} />
-    {/* Archived units stay out of the active tree and start collapsed. */}
-    {archived.length > 0 && <Accordion disableGutters variant="outlined">
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} id="archived-units" aria-controls="archived-units-list">Archived units</AccordionSummary>
-      <AccordionDetails><ManagementList items={archived} label="archived units" empty="No archived units."
-        matches={matchUnit} render={unitRow} /></AccordionDetails>
-    </Accordion>}
+  return (
+    <Stack spacing={2}>
+      <Typography color="text.secondary">
+        Units are groups inside this team, such as the districts or towns its members belong to. They
+        don't change which section this team reports to: that is set under Section.{data.levels.length > 0
+          ? ` This team's levels, from the top: ${data.levels.join(', then ')}. A top-level unit is a ${data.levels[0]}; a unit inside it takes the next level. Rename the levels under Settings, "Unit level names".`
+          : ''}
+      </Typography>
+      <Box><ManagementButton variant="contained" onClick={() => openEdit()}>Add unit</ManagementButton></Box>
+      <ManagementList items={active} label="units" empty="No units." matches={matchUnit} render={unitRow} />
+      {/* Archived units stay out of the active tree and start collapsed. */}
+      {archived.length > 0 && <Accordion disableGutters variant="outlined">
+        <AccordionSummary expandIcon={<ExpandMoreIcon />} id="archived-units" aria-controls="archived-units-list">Archived units</AccordionSummary>
+        <AccordionDetails><ManagementList items={archived} label="archived units" empty="No archived units."
+          matches={matchUnit} render={unitRow} /></AccordionDetails>
+      </Accordion>}
 
-    {/* ========== ADD, EDIT OR ARCHIVE ========== */}
-    {dialog?.kind === 'edit' && <MemberDialog title={dialog.unit ? 'Edit unit' : 'Add unit'}
-      action="Save" busy={Boolean(busy)} disabled={!name.trim()} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-      <TextField label="Name" required autoFocus value={name} inputProps={{ maxLength: 200 }}
-        disabled={Boolean(busy)} onChange={(event) => setName(event.target.value)} />
-      <TextField select label="Inside" value={parent || 'top'} disabled={Boolean(busy)}
-        helperText={`This unit will be a ${levelName(parentLevel + 1)}.`}
-        onChange={(event) => setParent(event.target.value === 'top' ? '' : Number(event.target.value))}>
-        <MenuItem value="top">Nothing (top level)</MenuItem>
-        {active.filter(({ unit }) => !blockedParents.has(unit.id)).map(({ unit, indent }) =>
-          <MenuItem key={unit.id} value={unit.id} sx={{ pl: 2 + indent, whiteSpace: 'normal' }}>{unit.name}</MenuItem>)}
-      </TextField>
-    </MemberDialog>}
-    {dialog?.kind === 'archive' && <MemberDialog title="Archive unit" action="Archive" color="error"
-      busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-      <Typography>Archive {dialog.unit.name}? Move its assigned members and move or archive its open units first.</Typography>
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== ADD, EDIT OR ARCHIVE ========== */}
+      {dialog?.kind === 'edit' && <MemberDialog title={dialog.unit ? 'Edit unit' : 'Add unit'}
+        action="Save" busy={Boolean(busy)} disabled={!name.trim()} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
+        <TextField label="Name" required autoFocus value={name} disabled={Boolean(busy)}
+          onChange={(event) => setName(event.target.value)} slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+        <TextField select label="Inside" value={parent || 'top'} disabled={Boolean(busy)}
+          helperText={`This unit will be a ${levelName(parentLevel + 1)}.`}
+          onChange={(event) => setParent(event.target.value === 'top' ? '' : Number(event.target.value))}>
+          <MenuItem value="top">Nothing (top level)</MenuItem>
+          {active.filter(({ unit }) => !blockedParents.has(unit.id)).map(({ unit, indent }) =>
+            <MenuItem key={unit.id} value={unit.id} sx={{ pl: 2 + indent, whiteSpace: 'normal' }}>{unit.name}</MenuItem>)}
+        </TextField>
+      </MemberDialog>}
+      {dialog?.kind === 'archive' && <MemberDialog title="Archive unit" action="Archive" color="error"
+        busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
+        <Typography>Archive {dialog.unit.name}? Move its assigned members and move or archive its open units first.</Typography>
+      </MemberDialog>}
+    </Stack>
+  );
 }

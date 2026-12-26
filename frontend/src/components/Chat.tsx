@@ -902,7 +902,6 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                         </Box>
                       </Box>
                     }
-                    secondaryTypographyProps={{ component: 'div' }}
                     secondary={
                       <Box component="span">
                         {/* Quoted message this one replies to (Signal-style:
@@ -1045,6 +1044,9 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                         )}
                       </Box>
                     }
+                    slotProps={{
+                      secondary: { component: 'div' }
+                    }}
                   />
                   {/* Hover action toolbar — hidden on closed/archived nets and
                       while this message is being edited. Reactions only appear

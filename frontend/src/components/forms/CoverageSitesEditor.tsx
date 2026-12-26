@@ -142,9 +142,10 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
               value={query}
               onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }}
               sx={{ flex: '1 1 200px' }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
-              inputProps={{ 'aria-label': 'Search sites' }}
-            />
+              slotProps={{
+                input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> },
+                htmlInput: { 'aria-label': 'Search sites' }
+              }} />
             <FormControl size="small" sx={{ minWidth: 160 }}>
               <InputLabel id="site-type-filter">Type</InputLabel>
               <Select labelId="site-type-filter" label="Type" value={typeFilter}
@@ -195,15 +196,16 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                 value={site.line}
                 disabled={disabled}
                 onChange={(e) => update(site.key, { line: e.target.value })}
-                inputProps={{ maxLength: 360 }}
                 sx={{ flex: '1 1 300px', minWidth: 0 }}
                 helperText={parsed
                   ? parsed.location
                     ? `${parsed.name} · ${parsed.location}`
                     : `${parsed.name} · no place found: add a comma before the town, or a grid square`
                   : ' '}
-                FormHelperTextProps={{ sx: { color: parsed && !parsed.location ? 'warning.main' : undefined } }}
-              />
+                slotProps={{
+                  htmlInput: { maxLength: 360 },
+                  formHelperText: { sx: { color: parsed && !parsed.location ? 'warning.main' : undefined } }
+                }} />
               <FormControl size="small" sx={{ flex: '0 1 250px', minWidth: 130 }}>
                 <InputLabel id={`site-type-${site.key}`}>Type</InputLabel>
                 <Select
@@ -245,7 +247,6 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                   {(coverage || site.is_primary) && (
                   <FormControlLabel
                     sx={{ mr: 0, ml: 0 }}
-                    componentsProps={{ typography: { variant: 'body2' } }}
                     control={
                       <Checkbox
                         sx={{ p: 0.75 }}
@@ -257,11 +258,11 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                       />
                     }
                     label="Primary"
+                    slotProps={{ typography: { variant: 'body2' } }}
                   />
                   )}
                   <FormControlLabel
                     sx={{ mr: 0, ml: 0 }}
-                    componentsProps={{ typography: { variant: 'body2' } }}
                     control={
                       <Checkbox
                         sx={{ p: 0.75 }}
@@ -271,6 +272,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                       />
                     }
                     label="Supported"
+                    slotProps={{ typography: { variant: 'body2' } }}
                   />
                 </>
               )}
@@ -301,12 +303,18 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                   onChange={(e) => update(site.key, { address: e.target.value })}
                   inputProps={{ maxLength: 255 }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
                 <TextField size="small" label="Latitude" value={site.latitude} disabled={disabled}
-                  onChange={(e) => update(site.key, { latitude: e.target.value })} inputProps={{ inputMode: 'decimal' }} />
+                  onChange={(e) => update(site.key, { latitude: e.target.value })} slotProps={{
+                  htmlInput: { inputMode: 'decimal' }
+                }} />
                 <TextField size="small" label="Longitude" value={site.longitude} disabled={disabled}
-                  onChange={(e) => update(site.key, { longitude: e.target.value })} inputProps={{ inputMode: 'decimal' }} />
+                  onChange={(e) => update(site.key, { longitude: e.target.value })} slotProps={{
+                  htmlInput: { inputMode: 'decimal' }
+                }} />
                 <TextField size="small" label="Notes" placeholder="Point of contact, access, keys" value={site.notes}
                   disabled={disabled} multiline minRows={2} onChange={(e) => update(site.key, { notes: e.target.value })}
-                  inputProps={{ maxLength: 4000 }} sx={{ gridColumn: '1 / -1' }} />
+                  sx={{ gridColumn: '1 / -1' }} slotProps={{
+                  htmlInput: { maxLength: 4000 }
+                }} />
               </Box>
               {/* Shows for a site imported with columns beyond the mapped ones */}
               {site.details && (

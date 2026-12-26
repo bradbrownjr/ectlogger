@@ -2268,9 +2268,11 @@ const NetView: React.FC = () => {
                           }
                         }}
                         placeholder="Callsign"
-                        inputProps={{ style: { textTransform: 'uppercase', fontSize: '0.875rem' } }}
                         fullWidth
                         required
+                        slotProps={{
+                          htmlInput: { style: { textTransform: 'uppercase', fontSize: '0.875rem' } }
+                        }}
                       />
                     </TableCell>
                     {net?.field_config?.name?.enabled && (
@@ -2287,9 +2289,11 @@ const NetView: React.FC = () => {
                           }}
                           placeholder={labelOf('name')}
                           autoComplete="off"
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           required={net.field_config.name.required}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2320,9 +2324,11 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf('location')}
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           required={net.field_config.location.required}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2340,9 +2346,11 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf(field)}
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           required={isFieldRequired(field)}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     ))}
@@ -2409,12 +2417,14 @@ const NetView: React.FC = () => {
                               }
                             }}
                             placeholder={field.placeholder || field.label}
-                            inputProps={{ style: { fontSize: '0.875rem' } }}
                             fullWidth
                             required={isFieldRequired(field.name)}
                             type={field.field_type === 'number' ? 'number' : 'text'}
                             multiline={field.field_type === 'textarea'}
                             rows={field.field_type === 'textarea' ? 2 : 1}
+                            slotProps={{
+                              htmlInput: { style: { fontSize: '0.875rem' } }
+                            }}
                           />
                         )}
                       </TableCell>
@@ -2436,10 +2446,12 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={net.topic_of_week_prompt || 'Topic response'}
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           multiline
                           maxRows={2}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2459,7 +2471,10 @@ const NetView: React.FC = () => {
                             <TextField
                               {...params}
                               placeholder={net.poll_question || 'Poll answer'}
-                              inputProps={{ ...params.inputProps, style: { fontSize: '0.875rem' } }}
+                              slotProps={{
+                                ...params.slotProps,
+                                htmlInput: { ...params.slotProps.htmlInput, style: { fontSize: '0.875rem' } }
+                              }}
                             />
                           )}
                           sx={{ minWidth: 120 }}
@@ -2479,8 +2494,10 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf('relayed_by')}
-                          inputProps={{ style: { textTransform: 'uppercase', fontSize: '0.75rem' } }}
                           sx={{ width: 70 }}
+                          slotProps={{
+                            htmlInput: { style: { textTransform: 'uppercase', fontSize: '0.75rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2572,9 +2589,11 @@ const NetView: React.FC = () => {
                     onChange={(e) => setCheckInForm({ ...checkInForm, callsign: e.target.value.toUpperCase() })}
                     onBlur={(e) => handleCallsignLookup(e.target.value)}
                     placeholder="Callsign"
-                    inputProps={{ style: { textTransform: 'uppercase' } }}
                     fullWidth
                     required
+                    slotProps={{
+                      htmlInput: { style: { textTransform: 'uppercase' } }
+                    }}
                   />
                   
                   {/* Built-in fields based on net config */}
@@ -2649,9 +2668,11 @@ const NetView: React.FC = () => {
                       value={checkInForm.relayed_by}
                       onChange={(e) => setCheckInForm({ ...checkInForm, relayed_by: e.target.value.toUpperCase() })}
                       placeholder="Relay callsign"
-                      inputProps={{ style: { textTransform: 'uppercase' } }}
                       fullWidth
                       helperText="Callsign of station who relayed this check-in"
+                      slotProps={{
+                        htmlInput: { style: { textTransform: 'uppercase' } }
+                      }}
                     />
                   )}
                   
@@ -2890,9 +2911,11 @@ const NetView: React.FC = () => {
                       onBlur={(e) => handleCallsignLookup(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCheckIn(); } }}
                       placeholder="Callsign *"
-                      inputProps={{ style: { textTransform: 'uppercase' } }}
                       sx={{ width: 120 }}
                       required
+                      slotProps={{
+                        htmlInput: { style: { textTransform: 'uppercase' } }
+                      }}
                     />
                     {net?.field_config?.name?.enabled && (
                       <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
@@ -2957,8 +2980,10 @@ const NetView: React.FC = () => {
                         value={checkInForm.relayed_by}
                         onChange={(e) => setCheckInForm({ ...checkInForm, relayed_by: e.target.value.toUpperCase() })}
                         placeholder={labelOf('relayed_by')}
-                        inputProps={{ style: { textTransform: 'uppercase' } }}
                         sx={{ width: 100 }}
+                        slotProps={{
+                          htmlInput: { style: { textTransform: 'uppercase' } }
+                        }}
                       />
                     )}
                     <Button variant="contained" onClick={handleCheckIn} disabled={!checkInForm.callsign} size="small">

@@ -103,7 +103,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
               </>
             ) : "Your FCC amateur radio callsign (e.g., KC1JMH)"
           }
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         {/* Previous callsigns — read-only, auto-populated when primary callsign changes */}
@@ -128,7 +130,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           margin="normal"
           disabled={isLocked('gmrs_callsign')}
           helperText={isLocked('gmrs_callsign') ? LOCKED_HELP : "Your FCC GMRS callsign (e.g., WROP123) - used for GMRS frequency nets"}
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         <TextField
@@ -140,7 +144,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           disabled={isLocked('skywarn_number')}
           error={spotterInvalid}
           helperText={spotterInvalid ? SPOTTER_NUMBER_RULE : isLocked('skywarn_number') ? LOCKED_HELP : "Your NWS SKYWARN spotter ID (e.g., YO248) - auto-fills when net control checks you into a net that asks for it"}
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         <TextField
@@ -152,7 +158,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           disabled={isLocked('location')}
           error={locationInvalid}
           helperText={locationInvalid ? FIELD_SPAM_WARNING : isLocked('location') ? LOCKED_HELP : "Your default location or Maidenhead grid square (e.g., FN43pp) - auto-fills when NCS checks you in"}
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         <TextField
@@ -183,7 +191,6 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
               label="Add callsign"
               value={newCallsign}
               onChange={(e) => setNewCallsign(e.target.value.toUpperCase())}
-              inputProps={{ style: { textTransform: 'uppercase' } }}
               onKeyPress={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -192,6 +199,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
                     setNewCallsign('');
                   }
                 }
+              }}
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase' } }
               }}
             />
             <Button

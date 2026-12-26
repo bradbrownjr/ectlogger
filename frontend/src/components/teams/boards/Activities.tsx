@@ -138,10 +138,11 @@ export function ActivitiesList({ team, locations }: Props) {
     <ListItemButton component={RouterLink} to={activityPath(team, item.id)} 
       sx={{ flexWrap: 'wrap', gap: 1, minHeight: 48, width: 'calc(100% + 16px)', mx: -1, my: -0.5, px: 1, py: 0.5, borderRadius: 1 }}>
       <ListItemText sx={{ overflowWrap: 'anywhere', flex: '1 1 200px' }} primary={item.name} 
-        // One shade darker on the row's tint in light mode, as in stripedRows.
-        primaryTypographyProps={{ sx: { color: theme => theme.palette.primary[theme.palette.mode === 'light' ? 'dark' : 'main'] } }}
         secondary={(item.closed_at ? [kindLabel(item.kind), teamTime(item.opened_at, item.timezone), item.keeper, attendance(item)]
-          : [kindLabel(item.kind), item.keeper && `Run by ${item.keeper}`, attendance(item), openFor(item.opened_at, now)]).filter(Boolean).join(' · ')} />
+          : [kindLabel(item.kind), item.keeper && `Run by ${item.keeper}`, attendance(item), openFor(item.opened_at, now)]).filter(Boolean).join(' · ')}
+        slotProps={{
+          primary: { sx: { color: theme => theme.palette.primary[theme.palette.mode === 'light' ? 'dark' : 'main'] } }
+        }} />
       {/* What there is to read, for whoever missed it. */}
       {item.closed_at && item.has_notes && <Chip size="small" variant="outlined" label="Notes" />}
       {item.closed_at && item.has_report && <Chip size="small" variant="outlined" label="After-action report" />}

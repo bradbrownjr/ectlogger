@@ -261,10 +261,12 @@ function Queue({ team }: { team: number }) {
                     key={key}
                     type="date"
                     label={index ? 'Due through' : 'Due from'}
-                    InputLabelProps={{ shrink: true }}
                     value={filters[key] ?? ''}
                     onChange={(event) => filter(key, event.target.value)}
                     sx={{ flex: '1 1 145px', minWidth: 0 }}
+                    slotProps={{
+                      inputLabel: { shrink: true }
+                    }}
                   />
                 ))}
               </AdminFilterBar>

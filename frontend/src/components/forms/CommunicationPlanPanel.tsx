@@ -568,15 +568,17 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
           size="small" placeholder="Filter frequencies..." value={frequencyFilter}
           onChange={(e) => { setFrequencyFilter(e.target.value); setPage(0); }}
           sx={{ flexGrow: 1, maxWidth: 400 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start"><SearchIcon color="action" fontSize="small" /></InputAdornment>
-            ),
-            endAdornment: frequencyFilter && (
-              <InputAdornment position="end">
-                <IconButton size="small" aria-label="Clear filter" onClick={() => { setFrequencyFilter(''); setPage(0); }}><ClearIcon fontSize="small" /></IconButton>
-              </InputAdornment>
-            ),
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start"><SearchIcon color="action" fontSize="small" /></InputAdornment>
+              ),
+              endAdornment: frequencyFilter && (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="Clear filter" onClick={() => { setFrequencyFilter(''); setPage(0); }}><ClearIcon fontSize="small" /></IconButton>
+                </InputAdornment>
+              ),
+            }
           }}
         />
         <FormControlLabel
@@ -672,7 +674,9 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
                 fullWidth
                 sx={{ mt: 2 }}
                 helperText="For example: cross-band repeaters, linked repeaters, or what to do when the primary channel fails."
-                inputProps={{ maxLength: 5000 }}
+                slotProps={{
+                  htmlInput: { maxLength: 5000 }
+                }}
               />
             </>
           )}
@@ -725,7 +729,9 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
                   onChange={(e) => setCoverageExcludedFrequencyIds((prev) =>
                     e.target.checked ? prev.filter((id) => id !== f.id) : [...prev, f.id!]
                   )}
-                  inputProps={{ 'aria-label': `Collect coverage reports on ${getDisplayText(f)} ${f.mode}` }}
+                  slotProps={{
+                    input: { 'aria-label': `Collect coverage reports on ${getDisplayText(f)} ${f.mode}` }
+                  }}
                 />
                 <Typography variant="body2" component="span">
                   {getDisplayText(f)} {f.mode}{f.talkgroup ? ` TG ${f.talkgroup}` : ''}{f.description ? ` (${f.description})` : ''}

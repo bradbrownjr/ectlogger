@@ -86,53 +86,69 @@ export default function PlanDialog({ team, plan, mayShare, locations, names = []
     }
   };
 
-  return <MemberDialog title={plan ? 'Change plan' : 'Plan an activity'} action={plan ? 'Save' : 'Plan it'} maxWidth="sm" busy={busy} error={error}
-    disabled={!zone} onClose={dismiss} onSubmit={submit}>
-    {/* ---------- Which dates: only for a repeating one ---------- */}
-    {plan?.repeat && <RadioGroup aria-label="Which dates to change" value={scope} onChange={(_, value) => setScope(value as PlanScope)}>
-      <FormControlLabel value="one" control={<Radio />} label="Only this date" />
-      <FormControlLabel value="all" control={<Radio />} label="This date and all later ones" />
-    </RadioGroup>}
-    <RadioGroup aria-label="Kind" value={kind} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }} onChange={(_, value) => setKind(value as ActivityKind)}>
-      {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]} />)}
-    </RadioGroup>
-    <Autocomplete freeSolo options={names} inputValue={name}
-      onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
-      onChange={(_, value) => { touched.current.name = true; findLast(value ?? ''); }}
-      renderInput={params => <TextField {...params} required label="Name" onBlur={() => findLast(name)} />} />
-    {/* ---------- When ---------- */}
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' } }}>
-      {(['date', 'start', 'end'] as const).map(key => <TextField key={key} required type={key === 'date' ? 'date' : 'time'}
-        label={{ date: 'Date', start: 'Start', end: 'End' }[key]} value={when[key]} InputLabelProps={{ shrink: true }}
-        sx={key === 'date' ? { gridColumn: { xs: '1 / -1', sm: 'auto' } } : undefined}
-        onChange={event => setWhen({ ...when, [key]: event.target.value })} />)}
-    </Box>
-    {zone && <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>}
-    {!patterned && <TextField select label="Repeats" value={picked?.key ?? ''} onChange={event => setRepeat(event.target.value)} disabled={!choices.length}
-      InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}
-      helperText={choices.length ? undefined : 'Choose the date first.'}>
-      <MenuItem value="">Doesn't repeat</MenuItem>
-      {choices.map(item => <MenuItem key={item.key} value={item.key}>{item.label}</MenuItem>)}
-    </TextField>}
-    {/* Members can always answer. This only adds the email. */}
-    <Box>
-      <FormControlLabel control={<Checkbox checked={ask} onChange={event => setAsk(event.target.checked)} />} label="Ask who's coming" />
-      <FormHelperText sx={{ ml: 4, mt: 0 }}>Emails the team a week before{picked ? ' each date' : ''}. If it's sooner than that, the email goes out in about 10 minutes.</FormHelperText>
-    </Box>
-    {/* Only sections and teams with an active section link can share a plan. */}
-    {mayShare && <Box>
-      <FormControlLabel control={<Checkbox checked={share ?? kind === 'meeting'}
-        onChange={event => setShare(event.target.checked)} inputProps={{ 'aria-describedby': 'plan-section-calendar-help' }} />}
-        label="Show on the section calendar" />
-      <FormHelperText id="plan-section-calendar-help" sx={{ ml: 4, mt: 0 }}>
-        Anyone with the section's calendar link sees its name, kind, date and time. The place and details stay with the team.
-      </FormHelperText>
-    </Box>}
-    {/* ---------- Where and what for ---------- */}
-    <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
-    <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
-    <SessionFields team={team} purposes={chosen} initial={plan?.training_session} value={session} onChange={setSession} />
-    <TextField multiline minRows={3} label="Agenda or details" inputProps={{ maxLength: 5000 }} value={details}
-      helperText="What it's about, or what to bring. Everyone on the team can read it." onChange={event => setDetails(event.target.value)} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={plan ? 'Change plan' : 'Plan an activity'} action={plan ? 'Save' : 'Plan it'} maxWidth="sm" busy={busy} error={error}
+      disabled={!zone} onClose={dismiss} onSubmit={submit}>
+      {/* ---------- Which dates: only for a repeating one ---------- */}
+      {plan?.repeat && <RadioGroup aria-label="Which dates to change" value={scope} onChange={(_, value) => setScope(value as PlanScope)}>
+        <FormControlLabel value="one" control={<Radio />} label="Only this date" />
+        <FormControlLabel value="all" control={<Radio />} label="This date and all later ones" />
+      </RadioGroup>}
+      <RadioGroup aria-label="Kind" value={kind} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }} onChange={(_, value) => setKind(value as ActivityKind)}>
+        {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]} />)}
+      </RadioGroup>
+      <Autocomplete freeSolo options={names} inputValue={name}
+        onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
+        onChange={(_, value) => { touched.current.name = true; findLast(value ?? ''); }}
+        renderInput={params => <TextField {...params} required label="Name" onBlur={() => findLast(name)} />} />
+      {/* ---------- When ---------- */}
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' } }}>
+        {(['date', 'start', 'end'] as const).map(key => <TextField key={key} required type={key === 'date' ? 'date' : 'time'}
+          label={{ date: 'Date', start: 'Start', end: 'End' }[key]} value={when[key]} sx={key === 'date' ? { gridColumn: { xs: '1 / -1', sm: 'auto' } } : undefined}
+          onChange={event => setWhen({ ...when, [key]: event.target.value })}
+          slotProps={{
+            inputLabel: { shrink: true }
+          }} />)}
+      </Box>
+      {zone && <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>}
+      {!patterned && <TextField
+        select
+        label="Repeats"
+        value={picked?.key ?? ''}
+        onChange={event => setRepeat(event.target.value)}
+        disabled={!choices.length}
+        helperText={choices.length ? undefined : 'Choose the date first.'}
+        slotProps={{
+          select: { displayEmpty: true },
+          inputLabel: { shrink: true }
+        }}>
+        <MenuItem value="">Doesn't repeat</MenuItem>
+        {choices.map(item => <MenuItem key={item.key} value={item.key}>{item.label}</MenuItem>)}
+      </TextField>}
+      {/* Members can always answer. This only adds the email. */}
+      <Box>
+        <FormControlLabel control={<Checkbox checked={ask} onChange={event => setAsk(event.target.checked)} />} label="Ask who's coming" />
+        <FormHelperText sx={{ ml: 4, mt: 0 }}>Emails the team a week before{picked ? ' each date' : ''}. If it's sooner than that, the email goes out in about 10 minutes.</FormHelperText>
+      </Box>
+      {/* Only sections and teams with an active section link can share a plan. */}
+      {mayShare && <Box>
+        <FormControlLabel control={<Checkbox checked={share ?? kind === 'meeting'}
+          onChange={event => setShare(event.target.checked)} slotProps={{
+          input: { 'aria-describedby': 'plan-section-calendar-help' }
+        }} />}
+          label="Show on the section calendar" />
+        <FormHelperText id="plan-section-calendar-help" sx={{ ml: 4, mt: 0 }}>
+          Anyone with the section's calendar link sees its name, kind, date and time. The place and details stay with the team.
+        </FormHelperText>
+      </Box>}
+      {/* ---------- Where and what for ---------- */}
+      <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
+      <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
+      <SessionFields team={team} purposes={chosen} initial={plan?.training_session} value={session} onChange={setSession} />
+      <TextField multiline minRows={3} label="Agenda or details" value={details} helperText="What it's about, or what to bring. Everyone on the team can read it."
+        onChange={event => setDetails(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 5000 }
+      }} />
+    </MemberDialog>
+  );
 }

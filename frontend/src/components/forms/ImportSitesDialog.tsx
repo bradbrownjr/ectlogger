@@ -189,7 +189,9 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
               {/* Shows when the list has no state column */}
               {columns.state == null && (
                 <TextField size="small" label="State for every site" placeholder="ME" value={defaultState}
-                  onChange={(e) => setDefaultState(e.target.value)} inputProps={{ maxLength: 20 }} />
+                  onChange={(e) => setDefaultState(e.target.value)} slotProps={{
+                  htmlInput: { maxLength: 20 }
+                }} />
               )}
             </Box>
             <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>

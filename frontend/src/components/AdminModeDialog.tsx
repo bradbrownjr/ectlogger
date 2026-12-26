@@ -64,10 +64,12 @@ const AdminModeDialog: React.FC = () => {
             onChange={(e) => setCode(e.target.value)}
             required
             autoFocus
-            inputProps={{ inputMode: 'numeric', maxLength: 20 }}
             disabled={busy}
             error={!!error}
             helperText={error || "A backup code also works if you don't have your authenticator handy."}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', maxLength: 20 }
+            }}
           />
         </DialogContent>
         <DialogActions>

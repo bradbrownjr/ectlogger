@@ -62,21 +62,25 @@ function PositionsRow({ data, busy, save }: Shared) {
     {data.positions_carried && <Typography {...note}>From an earlier month</Typography>}
     {data.positions === null && <Typography {...note}>Not filled in</Typography>}
   </>;
-  return <Box sx={{ ...columns, ...rowSx }}>
-    <Typography {...number}>3</Typography>
-    <Box sx={{ minWidth: 0, gridColumn: '2 / 4' }}>
-      {data.actions.edit ? <Label open={open} controls={body} onToggle={() => { setText(shown); setOpen(!open); }}>{label}</Label> : label}
-    </Box>
-    <Value shown={shown} label="item 3" />
-    {data.actions.edit && <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
-      <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 1 }}>
-        <TextField size="small" label="DECs and ECs appointed" value={text} onChange={(event) => setText(event.target.value)}
-          inputProps={{ inputMode: 'numeric' }} sx={{ width: 240 }} error={value === undefined}
-          helperText={value === undefined ? 'A whole number up to 1,000.' : 'Remembered for the next months.'} />
-        <ManagementButton type="submit" variant="outlined" busy={busy} disabled={value === undefined}>Save</ManagementButton>
+  return (
+    <Box sx={{ ...columns, ...rowSx }}>
+      <Typography {...number}>3</Typography>
+      <Box sx={{ minWidth: 0, gridColumn: '2 / 4' }}>
+        {data.actions.edit ? <Label open={open} controls={body} onToggle={() => { setText(shown); setOpen(!open); }}>{label}</Label> : label}
       </Box>
-    </Collapse>}
-  </Box>;
+      <Value shown={shown} label="item 3" />
+      {data.actions.edit && <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
+        <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 1 }}>
+          <TextField size="small" label="DECs and ECs appointed" value={text} onChange={(event) => setText(event.target.value)}
+            sx={{ width: 240 }} error={value === undefined} helperText={value === undefined ? 'A whole number up to 1,000.' : 'Remembered for the next months.'}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric' }
+            }} />
+          <ManagementButton type="submit" variant="outlined" busy={busy} disabled={value === undefined}>Save</ManagementButton>
+        </Box>
+      </Collapse>}
+    </Box>
+  );
 }
 
 // ========== WHO REPORTED ==========
@@ -95,23 +99,27 @@ function ReportersRows({ data, busy, save }: Shared) {
       Counted with no callsign: {nameList(data.no_callsign)}
     </Typography>}
   </>;
-  return <>
-    <Box sx={{ ...columns, ...rowSx }}>
-      <Box />
-      <Box sx={{ minWidth: 0, gridColumn: '2 / 4' }}>
-        {data.actions.edit ? <Label open={open} controls={body} onToggle={() => { setText(data.dec_callsigns); setOpen(!open); }}>{label}</Label> : label}
-      </Box>
-      <Value shown={String(data.reporters)} label="the number of DECs and ECs reporting" />
-      {data.actions.edit && <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
-        <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 1 }}>
-          <TextField size="small" label="DECs who reported" value={text} onChange={(event) => setText(event.target.value)}
-            inputProps={{ maxLength: 500 }} sx={{ flex: '1 1 200px' }} helperText="Callsigns. ECs are listed from their counties' reports." />
-          <ManagementButton type="submit" variant="outlined" busy={busy}>Save</ManagementButton>
+  return (
+    <>
+      <Box sx={{ ...columns, ...rowSx }}>
+        <Box />
+        <Box sx={{ minWidth: 0, gridColumn: '2 / 4' }}>
+          {data.actions.edit ? <Label open={open} controls={body} onToggle={() => { setText(data.dec_callsigns); setOpen(!open); }}>{label}</Label> : label}
         </Box>
-      </Collapse>}
-    </Box>
-    {data.reporter_callsigns.length > 0 && <TextRow item="" label="Callsigns reporting" value={data.reporter_callsigns.join(', ')} />}
-  </>;
+        <Value shown={String(data.reporters)} label="the number of DECs and ECs reporting" />
+        {data.actions.edit && <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
+          <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 1 }}>
+            <TextField size="small" label="DECs who reported" value={text} onChange={(event) => setText(event.target.value)}
+              sx={{ flex: '1 1 200px' }} helperText="Callsigns. ECs are listed from their counties' reports." slotProps={{
+              htmlInput: { maxLength: 500 }
+            }} />
+            <ManagementButton type="submit" variant="outlined" busy={busy}>Save</ManagementButton>
+          </Box>
+        </Collapse>}
+      </Box>
+      {data.reporter_callsigns.length > 0 && <TextRow item="" label="Callsigns reporting" value={data.reporter_callsigns.join(', ')} />}
+    </>
+  );
 }
 
 // ========== THE FORM, IN ARRL'S ORDER ==========

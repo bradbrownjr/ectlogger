@@ -87,7 +87,9 @@ const FrequencyRadioFieldsEditor: React.FC<Props> = ({ mode, value, onChange, on
           onChange={(e) => onChange({ ...value, offset: e.target.value })}
           onKeyPress={onKeyPress}
           helperText="With a + or - sign. Blank for simplex."
-          inputProps={{ maxLength: 16, inputMode: 'decimal' }}
+          slotProps={{
+            htmlInput: { maxLength: 16, inputMode: 'decimal' }
+          }}
         />
       )}
       {/* Tones: analog modes (CTCSS, DCS) and P25 (NAC) */}

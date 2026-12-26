@@ -50,34 +50,48 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
     onClose();
   });
 
-  return <MemberDialog title={listed ? 'Edit county' : 'Add a county'} action={listed ? 'Save' : 'Add'} maxWidth="sm" busy={Boolean(busy)} error={error}
-    disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
-    <TextField label="County" value={name} required autoFocus fullWidth inputProps={{ maxLength: 200 }} onChange={(event) => setName(event.target.value)} />
-    <TextField select label="Team" value={teamId} fullWidth helperText="A linked team keeps its county's sheet itself"
-      onChange={(event) => setTeamId(event.target.value === '' ? '' : Number(event.target.value))}>
-      <MenuItem value="">No team on ECTLogger</MenuItem>
-      {free.map((link) => <MenuItem key={link.team_id} value={link.team_id}>{link.name}</MenuItem>)}
-    </TextField>
-    <FormControlLabel control={<Checkbox checked={vacant} onChange={(event) => setVacant(event.target.checked)} />} label="No EC right now" />
-    {/* The section's own lines, for a county with no team here. */}
-    {!covered && !keepsOwn && <>
-      {SECTION_FIELDS.filter(({ key }) => !(vacant && key === 'ec')).map(({ key, label, help, max }) => <TextField key={key} label={label} value={fields[key]} fullWidth
-        helperText={help} multiline={max > 200} inputProps={{ maxLength: max }} onChange={(event) => setFields({ ...fields, [key]: event.target.value })} />)}
-      <SheetFields value={fields} onChange={setFields} />
-      {/* ---------- The county EOC's radio ---------- */}
-      <SiteRadioEditor title="What works by radio from the EOC" value={radio} onChange={setRadio} disabled={Boolean(busy)} />
-      <TextField select label="Backup power at the EOC" value={fields.eoc_radio.backup_power ?? ''} fullWidth InputLabelProps={{ shrink: true }}
-        SelectProps={{ displayEmpty: true }} onChange={(event) => setEoc({ backup_power: (event.target.value || null) as SiteRadio['backup_power'] })}>
-        <MenuItem value=""><em>Not stated</em></MenuItem>
-        {BACKUP_POWERS.map((power) => <MenuItem key={power} value={power}>{BACKUP_POWER_LABELS[power]}</MenuItem>)}
+  return (
+    <MemberDialog title={listed ? 'Edit county' : 'Add a county'} action={listed ? 'Save' : 'Add'} maxWidth="sm" busy={Boolean(busy)} error={error}
+      disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
+      <TextField label="County" value={name} required autoFocus fullWidth onChange={(event) => setName(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <TextField select label="Team" value={teamId} fullWidth helperText="A linked team keeps its county's sheet itself"
+        onChange={(event) => setTeamId(event.target.value === '' ? '' : Number(event.target.value))}>
+        <MenuItem value="">No team on ECTLogger</MenuItem>
+        {free.map((link) => <MenuItem key={link.team_id} value={link.team_id}>{link.name}</MenuItem>)}
       </TextField>
-      <SharesField value={fields.eoc_radio.shares_station} onChange={(value) => setEoc({ shares_station: value })} />
-    </>}
-    {!covered && keepsOwn && <Alert severity="info">Save, then edit the county again to fill in its sheet.</Alert>}
-    {/* Removing the county takes the section's typed figures with it (section_report.py). */}
-    {listed && row.typed_months > 0 && <Typography variant="body2" color="text.secondary">
-      Removing it also deletes the figures typed in for {plural(row.typed_months, 'month', 'months')} on the Section report. Months already submitted keep them.
-    </Typography>}
-    {listed && <Button color="error" sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={Boolean(busy)} onClick={remove}>Remove from the list</Button>}
-  </MemberDialog>;
+      <FormControlLabel control={<Checkbox checked={vacant} onChange={(event) => setVacant(event.target.checked)} />} label="No EC right now" />
+      {/* The section's own lines, for a county with no team here. */}
+      {!covered && !keepsOwn && <>
+        {SECTION_FIELDS.filter(({ key }) => !(vacant && key === 'ec')).map(({ key, label, help, max }) => <TextField key={key} label={label} value={fields[key]} fullWidth
+          helperText={help} multiline={max > 200} onChange={(event) => setFields({ ...fields, [key]: event.target.value })} slotProps={{
+          htmlInput: { maxLength: max }
+        }} />)}
+        <SheetFields value={fields} onChange={setFields} />
+        {/* ---------- The county EOC's radio ---------- */}
+        <SiteRadioEditor title="What works by radio from the EOC" value={radio} onChange={setRadio} disabled={Boolean(busy)} />
+        <TextField
+          select
+          label="Backup power at the EOC"
+          value={fields.eoc_radio.backup_power ?? ''}
+          fullWidth
+          onChange={(event) => setEoc({ backup_power: (event.target.value || null) as SiteRadio['backup_power'] })}
+          slotProps={{
+            select: { displayEmpty: true },
+            inputLabel: { shrink: true }
+          }}>
+          <MenuItem value=""><em>Not stated</em></MenuItem>
+          {BACKUP_POWERS.map((power) => <MenuItem key={power} value={power}>{BACKUP_POWER_LABELS[power]}</MenuItem>)}
+        </TextField>
+        <SharesField value={fields.eoc_radio.shares_station} onChange={(value) => setEoc({ shares_station: value })} />
+      </>}
+      {!covered && keepsOwn && <Alert severity="info">Save, then edit the county again to fill in its sheet.</Alert>}
+      {/* Removing the county takes the section's typed figures with it (section_report.py). */}
+      {listed && row.typed_months > 0 && <Typography variant="body2" color="text.secondary">
+        Removing it also deletes the figures typed in for {plural(row.typed_months, 'month', 'months')} on the Section report. Months already submitted keep them.
+      </Typography>}
+      {listed && <Button color="error" sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={Boolean(busy)} onClick={remove}>Remove from the list</Button>}
+    </MemberDialog>
+  );
 }

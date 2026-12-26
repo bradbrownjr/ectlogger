@@ -32,7 +32,9 @@ const EarlyStartDialog: React.FC<EarlyStartDialogProps> = ({
   onOpenLobby,
   onStartNow,
 }) => (
-  <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+  <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth slotProps={{
+    paper: { sx: { m: { xs: 1, sm: 4 } } }
+  }}>
     <DialogTitle>Start the net early?</DialogTitle>
     <DialogContent>
       <Typography sx={{ mb: 2 }}>

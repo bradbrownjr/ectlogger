@@ -114,7 +114,9 @@ const WatchersChip: React.FC<WatchersChipProps> = ({
                 <ListItemText
                   primary={watcher.callsign}
                   secondary={watcher.name || undefined}
-                  primaryTypographyProps={{ fontFamily: 'monospace', fontWeight: 500 }}
+                  slotProps={{
+                    primary: { fontFamily: 'monospace', fontWeight: 500 }
+                  }}
                 />
               </ListItemButton>
             ))}

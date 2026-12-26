@@ -307,7 +307,9 @@ const SignInProvidersSection: React.FC = () => {
       </CardContent>
 
       {/* ========== ADD / EDIT DIALOG ========== */}
-      <Dialog open={!!form} onClose={closeForm} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+      <Dialog open={!!form} onClose={closeForm} maxWidth="sm" fullWidth slotProps={{
+        paper: { sx: { m: { xs: 1, sm: 4 } } }
+      }}>
         {form && (
           <Box component="form" onSubmit={handleSave}>
             <DialogTitle>{editing ? `Edit ${editing.label}` : `Add ${KIND_NAMES[form.kind]}`}</DialogTitle>
@@ -351,7 +353,9 @@ const SignInProvidersSection: React.FC = () => {
               ) : null}
 
               <TextField label="Button label" value={form.label} onChange={(e) => set('label', e.target.value)}
-                required inputProps={{ maxLength: 60 }} helperText={`The sign-in button reads "Sign in with ${form.label || '…'}".`} />
+                required helperText={`The sign-in button reads "Sign in with ${form.label || '…'}".`} slotProps={{
+                htmlInput: { maxLength: 60 }
+              }} />
               <TextField label="Client ID" value={form.client_id} onChange={(e) => set('client_id', e.target.value)} required />
               <TextField
                 label="Client secret"

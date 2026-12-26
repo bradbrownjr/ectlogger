@@ -201,7 +201,6 @@ function PlanDialog({
           )}
           <TextField
             type="date"
-            InputLabelProps={{ shrink: true }}
             label={
               action.kind === 'plan' ? 'Review date' : action.kind === 'defer' ? 'Revised target' : 'First due date'
             }
@@ -210,6 +209,9 @@ function PlanDialog({
             }
             value={day}
             onChange={(event) => setDay(event.target.value)}
+            slotProps={{
+              inputLabel: { shrink: true }
+            }}
           />
         </>
       )}

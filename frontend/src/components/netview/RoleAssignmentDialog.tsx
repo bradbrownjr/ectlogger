@@ -56,7 +56,9 @@ const RoleAssignmentDialog: React.FC<RoleAssignmentDialogProps> = ({
   onShowProfile,
 }) => {
   return (
-    <Dialog open={dialog.open} onClose={dialog.onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={dialog.open} onClose={dialog.onClose} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>Manage Net Control Staff</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 2 }}>

@@ -45,29 +45,35 @@ export default function RecordDialog({ teamId, callout, person, onClose, onSaved
     onClose();
   });
 
-  return <MemberDialog title={`Record a call to ${name}`} action="Save" maxWidth="sm" busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={save}
-    onReload={onReload} disabled={!outcome || (outcome === 'answer_only' && !draft.answer)}>
-    {Boolean(person.phones?.length) && <Typography component="div">{person.phones!.map((phone) => <ContactLink key={phone.kind} kind="phone" value={phone.number} person={`${name}, ${phone.kind}`} />)}</Typography>}
-    <FormControl>
-      <FormLabel>What happened</FormLabel>
-      <RadioGroup value={outcome} onChange={(e) => setOutcome(e.target.value as Outcome)}>
-        <FormControlLabel value="reached" control={<Radio />} label="Reached them" sx={{ minHeight: 44 }} />
-        <FormControlLabel value="not_reached" control={<Radio />} label="Did not reach them" sx={{ minHeight: 44 }} />
-        <FormControlLabel value="answer_only" control={<Radio />} label="No call: record or correct their answer" sx={{ minHeight: 44 }} />
-      </RadioGroup>
-    </FormControl>
-    {outcome && <>
+  return (
+    <MemberDialog title={`Record a call to ${name}`} action="Save" maxWidth="sm" busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={save}
+      onReload={onReload} disabled={!outcome || (outcome === 'answer_only' && !draft.answer)}>
+      {Boolean(person.phones?.length) && <Typography component="div">{person.phones!.map((phone) => <ContactLink key={phone.kind} kind="phone" value={phone.number} person={`${name}, ${phone.kind}`} />)}</Typography>}
       <FormControl>
-        <FormLabel>How</FormLabel>
-        <RadioGroup row value={channel} onChange={(e) => setChannel(e.target.value as CalloutVoice)}>
-          {Object.entries(VOICES).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label} sx={{ minHeight: 44 }} />)}
+        <FormLabel>What happened</FormLabel>
+        <RadioGroup value={outcome} onChange={(e) => setOutcome(e.target.value as Outcome)}>
+          <FormControlLabel value="reached" control={<Radio />} label="Reached them" sx={{ minHeight: 44 }} />
+          <FormControlLabel value="not_reached" control={<Radio />} label="Did not reach them" sx={{ minHeight: 44 }} />
+          <FormControlLabel value="answer_only" control={<Radio />} label="No call: record or correct their answer" sx={{ minHeight: 44 }} />
         </RadioGroup>
       </FormControl>
-      {answers && <AnswerFields draft={draft} onChange={setDraft} zone={zone} none={outcome === 'reached'} />}
-      <TextField label="When" type="datetime-local" value={at} fullWidth InputLabelProps={{ shrink: true }} onChange={(e) => setAt(e.target.value)}
-        helperText={`Leave blank for now. ${zoneNote(zone)}`} />
-      {outcome !== 'answer_only' && <TextField label="Note on the call (optional)" value={note} fullWidth multiline inputProps={{ maxLength: 1000 }} helperText="Staff only."
-        onChange={(e) => setNote(e.target.value)} />}
-    </>}
-  </MemberDialog>;
+      {outcome && <>
+        <FormControl>
+          <FormLabel>How</FormLabel>
+          <RadioGroup row value={channel} onChange={(e) => setChannel(e.target.value as CalloutVoice)}>
+            {Object.entries(VOICES).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label} sx={{ minHeight: 44 }} />)}
+          </RadioGroup>
+        </FormControl>
+        {answers && <AnswerFields draft={draft} onChange={setDraft} zone={zone} none={outcome === 'reached'} />}
+        <TextField label="When" type="datetime-local" value={at} fullWidth onChange={(e) => setAt(e.target.value)} helperText={`Leave blank for now. ${zoneNote(zone)}`}
+          slotProps={{
+            inputLabel: { shrink: true }
+          }} />
+        {outcome !== 'answer_only' && <TextField label="Note on the call (optional)" value={note} fullWidth multiline helperText="Staff only." onChange={(e) => setNote(e.target.value)}
+          slotProps={{
+            htmlInput: { maxLength: 1000 }
+          }} />}
+      </>}
+    </MemberDialog>
+  );
 }

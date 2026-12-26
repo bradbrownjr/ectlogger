@@ -547,9 +547,11 @@ const NetPaneWindow: React.FC = () => {
               onBlur={(e) => handleCallsignLookup(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCheckIn(); } }}
               placeholder="Callsign *"
-              inputProps={{ style: { textTransform: 'uppercase' } }}
               sx={{ width: 120 }}
               required
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }}
             />
             {net?.field_config?.name?.enabled && (
               <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
@@ -610,8 +612,10 @@ const NetPaneWindow: React.FC = () => {
                 value={checkInForm.relayed_by}
                 onChange={(e) => setCheckInForm({ ...checkInForm, relayed_by: e.target.value.toUpperCase() })}
                 placeholder={labelOf('relayed_by')}
-                inputProps={{ style: { textTransform: 'uppercase' } }}
                 sx={{ width: 100 }}
+                slotProps={{
+                  htmlInput: { style: { textTransform: 'uppercase' } }
+                }}
               />
             )}
             <Button variant="contained" onClick={handleCheckIn} disabled={!checkInForm.callsign} size="small">

@@ -278,7 +278,9 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ definitions, onCreated, o
             value={text}
             onChange={(e) => setText(e.target.value)}
             sx={{ fontFamily: 'monospace' }}
-            inputProps={{ style: { fontFamily: 'monospace' } }}
+            slotProps={{
+              htmlInput: { style: { fontFamily: 'monospace' } }
+            }}
           />
         </Box>
         {parseError && <Alert severity="error" sx={{ mt: 2 }}>{parseError}</Alert>}
