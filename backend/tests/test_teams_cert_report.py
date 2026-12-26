@@ -154,6 +154,16 @@ async def year(w):
     return dict(a=a, b=b, c=c, former=former, guest=guest)
 
 
+async def test_an_activity_with_no_purpose_is_other(w):
+    await use_zone(w.db, w.team)
+    person = await w.person("KC1AAAA")
+    board = await activity(w, "Tower visit", "06-01 10:00", "06-01 11:00", None)
+    await w.visit(board, person, "06-01 10:00", "06-01 11:00")
+    await w.db.commit()
+    content = await R.build(w.db, w.team, ZONE, ENDING, AT)
+    assert [(a["name"], a["type"]) for a in content["activities"]] == [("Tower visit", "Other")]
+
+
 async def test_the_hand_worked_year(w):
     people = await year(w)
     content = await R.build(w.db, w.team, ZONE, ENDING, AT, addresses=True)
@@ -229,7 +239,7 @@ async def test_the_spreadsheet(client, db, w):
 
     response = await call(client, "GET", f"/{w.team.id}/cert-report.xlsx?ending=2026-06-30", w.lead)
     assert response.status_code == 200, response.text
-    assert "cert-report-2026-06-30" in response.headers["content-disposition"]
+    assert "cert-report-2026-06-30.xlsx" in response.headers["content-disposition"]
     assert response.headers["cache-control"] == "no-store"
     book = load_workbook(io.BytesIO(response.content))
     assert book.sheetnames == ["Summary", "Activities", "Training", "Roster"]

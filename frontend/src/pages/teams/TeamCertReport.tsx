@@ -140,7 +140,7 @@ function CertReportPage() {
             </Box>)}
           </Box>
           {data.unrecorded > 0 && <Typography variant="body2">
-            The person-hours leave out {plural(data.unrecorded, 'entry', 'entries')} with no recorded time.{' '}
+            People and hours leave out {plural(data.unrecorded, 'entry', 'entries')} that can&apos;t be counted yet.{' '}
             <Link component={RouterLink} to={`/teams/${teamId}/hours?period=${data.first_day}..${data.last_day}`}>See Hours</Link>
           </Typography>}
         </Section>

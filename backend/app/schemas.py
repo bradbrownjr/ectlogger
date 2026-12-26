@@ -10027,7 +10027,7 @@ class TeamCertReport(BaseModel):
     next_first_day: date
     next_last_day: date
     summary: CertReportSummary
-    unrecorded: int  # entries whose time isn't recorded, so not in the hours
+    unrecorded: int  # entries Hours can't count yet, so in no figure here
     activities: list[CertReportActivity]
     completed: list[CertReportCompleted]
     scheduled: list[CertReportScheduled]

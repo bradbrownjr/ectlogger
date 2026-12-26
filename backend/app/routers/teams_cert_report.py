@@ -64,4 +64,4 @@ async def cert_report_workbook(team_id: int, db: Db, user: Viewer, ending: str |
     record_team_history(db, team.id, "report.cert_exported", user, details={
         "ending": content["ending"], "fields": [key for key, _ in R.ROSTER_COLUMNS], "rows": len(content["roster"])})
     await db.commit()
-    return Response(data, media_type=XLSX, headers=download_headers(team, f"cert-report-{day}-{{day}}.xlsx"))
+    return Response(data, media_type=XLSX, headers=download_headers(team, f"cert-report-{day}.xlsx"))

@@ -43,7 +43,7 @@ CERT_PROGRAMS = ("ares", "races", "cert")
 MAINE = ("me", "maine")
 
 EXERCISE, DEPLOYMENT, TRAINING, NET = "Exercise", "Deployment", "Training", "Net"
-EMERGENCY_ROW = "12"
+EMERGENCY_ROW, UNCLASSIFIED_ROW = "12", "15"
 STAGE_LABELS = {"trainee": "Trainee", "active": "Active", "reserve": "Reserve"}
 REPEAT_LABELS = {"weekly": "Every week", "two_weeks": "Every two weeks", "monthly": "Every month",
                  "quarterly": "Every three months", "yearly": "Every year"}
@@ -85,6 +85,8 @@ def activity_type(row, kinds):
         return DEPLOYMENT
     if row == R.NET_ROW:
         return NET
+    if row == UNCLASSIFIED_ROW:
+        return "Other"
     # "Training events" reads "Training", "Exercises" reads "Exercise".
     return R.CATEGORIES[row].removesuffix(" events").removesuffix("s")
 

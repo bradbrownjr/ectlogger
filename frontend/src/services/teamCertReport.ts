@@ -18,7 +18,7 @@ export interface CertReportData {
     person_hours: number;
     courses: number;
   };
-  /** Entries whose time isn't recorded, so not in the person-hours. */
+  /** Entries Hours can't count yet, so in no figure here. */
   unrecorded: number;
   activities: { key: string; date: string; name: string; type: string; people: number; person_hours: number; details: string }[];
   completed: { membership_id: number; name: string; callsign: string; course: string; completed_on: string; checked: boolean }[];
