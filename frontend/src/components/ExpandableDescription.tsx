@@ -12,7 +12,7 @@ interface Props {
 const ExpandableDescription: React.FC<Props> = ({ text, sx }) => {
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLParagraphElement>(null);
   const description = text || 'No description';
 
   useEffect(() => {
@@ -26,11 +26,11 @@ const ExpandableDescription: React.FC<Props> = ({ text, sx }) => {
   return (
     <Box sx={{ mb: 1.5, ...sx }}>
       <Typography
-        ref={ref as React.Ref<HTMLElement>}
+        ref={ref}
         variant="body2"
         sx={[{
           color: "text.secondary"
-        }, expanded ? undefined : {
+        }, !expanded && {
           display: '-webkit-box',
           WebkitLineClamp: LINE_CLAMP,
           WebkitBoxOrient: 'vertical',

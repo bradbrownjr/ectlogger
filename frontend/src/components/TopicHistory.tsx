@@ -295,7 +295,7 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
               </Box>
             </>
           ) : (
-            <Typography variant="body1" color={netTopic ? 'text.primary' : 'text.secondary'} sx={{ mt: 0.5 }}>
+            <Typography variant="body1" color={netTopic ? 'textPrimary' : 'textSecondary'} sx={{ mt: 0.5 }}>
               {netTopic || 'Not set'}
             </Typography>
           )}

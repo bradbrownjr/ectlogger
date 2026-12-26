@@ -35,7 +35,7 @@ const empty: Definition = {
   reminder_days: 14,
   triggers: [],
 };
-const dateProps = { type: 'date', InputLabelProps: { shrink: true } } as const;
+const dateProps = { type: 'date', slotProps: { inputLabel: { shrink: true } } } as const;
 
 // ========== MEMBER PICKER ==========
 function MemberChoice({

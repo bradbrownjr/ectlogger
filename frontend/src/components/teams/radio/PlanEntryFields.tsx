@@ -92,7 +92,7 @@ export default function PlanEntryFields({ entry, label, frequencies, known, firs
                   helperText={saved ? `${channelTitle(saved)} is no longer in the shared list. Choose another, or keep it as it is.` : chosen ? channelLine(chosen) : undefined} />} />
               <Button size="small" onClick={onNewFrequency} sx={{ minHeight: 44 }}>New frequency</Button>
             </Stack> : <SensitiveTextField kind={entry.kind === 'telephone' ? 'phone' : 'email'} mask={entry.kind !== 'other'} required fullWidth
-              label={DETAIL_LABELS[entry.kind]} value={entry.detail ?? ''} inputProps={{ maxLength: PLAN_LIMITS.detail }}
+              label={DETAIL_LABELS[entry.kind]} value={entry.detail ?? ''} slotProps={{ htmlInput: { maxLength: PLAN_LIMITS.detail } }}
               onChange={(e) => onChange({ detail: e.target.value })} />}
           </Full>
           <Full><TextField label="Switch to it when" value={entry.switch_when ?? ''} fullWidth multiline placeholder="No answer after two calls"

@@ -185,7 +185,7 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
             {terms?.overdue_since && <Chip size="small" color="error" label="Overdue" />}
           </Stack>
           {/* The owner's name: every teammate reads it. The rest is in Ownership and value, for equipment staff. */}
-          <Typography variant="body2" color={asset.owner ? 'text.primary' : 'text.secondary'} sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color={asset.owner ? 'textPrimary' : 'textSecondary'} sx={{ mt: 0.5 }}>
             {ownerLine(asset)}
           </Typography>
           {/* Shows for an item in a kit: the kit it moves with. */}
@@ -201,7 +201,7 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
             </Typography>}
             {asset.assignment?.kind === 'missing' && asset.assignment.member && <Typography variant="body2">
               Following it up: {asset.assignment.member.callsign || asset.assignment.member.name}</Typography>}
-            {acknowledged && <Typography variant="body2" color={terms?.acknowledgment_pending ? 'warning.main' : 'text.secondary'}>{acknowledged}</Typography>}
+            {acknowledged && <Typography variant="body2" color={terms?.acknowledgment_pending ? 'warning' : 'textSecondary'}>{acknowledged}</Typography>}
             {asset.holder_left && <Typography variant="body2" sx={{
               color: "warning.main"
             }}>The holder has left the team. Record a return or transfer once it is recovered.</Typography>}

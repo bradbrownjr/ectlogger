@@ -113,7 +113,7 @@ function InsideToggle({ row, onToggleKit }: { row: FlatEquipmentRow; onToggleKit
 function Details({ asset, showDetails, handlers }: { asset: TeamAsset; showDetails: boolean; handlers: AssetHandlers }) {
   return (
     <Stack spacing={0.25}>
-      <Typography variant="body2" color={asset.owner ? 'text.primary' : 'text.secondary'}>{ownerLine(asset)}</Typography>
+      <Typography variant="body2" color={asset.owner ? 'textPrimary' : 'textSecondary'}>{ownerLine(asset)}</Typography>
       {placeText(asset) && <Typography variant="body2">Usually kept at: {placeText(asset)}</Typography>}
       {showDetails && asset.serial_number && <Typography variant="body2" sx={{
         color: "text.secondary"

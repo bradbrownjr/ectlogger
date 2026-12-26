@@ -58,7 +58,7 @@ export default function LocationDialog({ teamId, location, onClose, onSaved }: {
       </TextField>
       {/* The address goes through SensitiveTextField, which hides it in Public mode. */}
       <SensitiveTextField kind="address" label="Address" value={draft.address} onChange={(e) => set('address', e.target.value)} fullWidth
-        helperText="Only team staff see it" inputProps={{ maxLength: 255 }} />
+        helperText="Only team staff see it" slotProps={{ htmlInput: { maxLength: 255 } }} />
       <TextField
         label="Coordinates or grid square"
         value={draft.coordinates}

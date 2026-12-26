@@ -48,7 +48,7 @@ export default function ImportBatchFacts({ batch, preferUtc, showFile = false, t
         {batch.reversed_at && `. Reversed ${batch.reversed_by ? `by ${batch.reversed_by} ` : ''}${formatShortDateTime(batch.reversed_at, preferUtc)}`}
       </Typography>
       <Typography>{importCountsSentence(batch.counts)}{reversal ? `. ${reversal}` : ''}</Typography>
-      {reconciled && <Typography variant="body2" color={batch.reconciled ? 'success.main' : 'error.main'}>{reconciled}</Typography>}
+      {reconciled && <Typography variant="body2" color={batch.reconciled ? 'success' : 'error'}>{reconciled}</Typography>}
       {conflicts > 0 && <Typography variant="body2" sx={{
         color: "text.secondary"
       }}>{CONFLICT_NOTE}.</Typography>}

@@ -45,7 +45,7 @@ export default function ExerciseDialog({ team, kind, id, name, dismiss, done }: 
       setBusy(false);
     }
   };
-  const countBox = { type: 'number', size: 'small', disabled: busy, inputProps: { min: 0, max: 1000000, step: 1 }, sx: { flex: '1 1 130px' } } as const;
+  const countBox = { type: 'number', size: 'small', disabled: busy, slotProps: { htmlInput: { min: 0, max: 1000000, step: 1 } }, sx: { flex: '1 1 130px' } } as const;
 
   return (
     <MemberDialog title="Exercise details" action="Save" busy={busy} disabled={!data} error={error} onClose={dismiss} onSubmit={() => void submit()}>

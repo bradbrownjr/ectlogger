@@ -33,7 +33,7 @@ const FormRenderer: React.FC<FormRendererProps> = ({ definition, values, onChang
       error: Boolean(error),
       helperText: error || field.description || undefined,
       onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(field.name, e.target.value),
-      inputProps: field.max_length ? { maxLength: field.max_length } : undefined,
+      slotProps: field.max_length ? { htmlInput: { maxLength: field.max_length } } : undefined,
     };
 
     let control: React.ReactNode;

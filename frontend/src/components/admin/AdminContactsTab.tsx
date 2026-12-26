@@ -497,7 +497,7 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             onKeyDown={handleContactInlineKeyDown}
                             onBlur={handleContactInlineBlur}
                             autoFocus={inlineEditContactFocusField === 'email'}
-                            inputProps={{ style: { padding: '4px 8px' } }}
+                            slotProps={{ htmlInput: { style: { padding: '4px 8px' } } }}
                             sx={{ width: '100%' }}
                           />
                         ) : (

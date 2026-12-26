@@ -171,7 +171,7 @@ function EquipmentPage({ teamId }: { teamId: number }) {
                   flexWrap: "wrap",
                   alignItems: "center"
                 }}>
-                {dueText(asset.custody) && <Typography variant="body2" color={asset.custody?.overdue_since ? 'error' : 'text.secondary'}>{dueText(asset.custody)}</Typography>}
+                {dueText(asset.custody) && <Typography variant="body2" color={asset.custody?.overdue_since ? 'error' : 'textSecondary'}>{dueText(asset.custody)}</Typography>}
                 {asset.custody?.overdue_since && <Chip size="small" color="error" label="Overdue" />}
                 {asset.actions.acknowledge && <Chip size="small" color="warning" label="Acknowledge" clickable component={RouterLink}
                   to={`/teams/${teamId}/equipment/${asset.id}`} />}

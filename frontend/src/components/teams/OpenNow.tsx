@@ -148,7 +148,7 @@ function OpenActivity({ teamId, initial, locations, reload }: {
 }
 
 function LastHeard({ row, when }: { row: Visit; when: (time: string | null) => string }) {
-  return row.last_heard_at ? <Typography variant="body2" color={row.not_heard ? 'warning.main' : 'text.secondary'}>
+  return row.last_heard_at ? <Typography variant="body2" color={row.not_heard ? 'warning' : 'textSecondary'}>
     <Box component="span" sx={{ display: { xs: 'inline', lg: 'none' } }}>Heard </Box>{when(row.last_heard_at)}
   </Typography> : null;
 }

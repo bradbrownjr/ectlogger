@@ -313,7 +313,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr' }, gap: 1, mt: 1, pl: { sm: 2 } }}>
                 <SensitiveTextField kind="address" size="small" label="Address" value={site.address} disabled={disabled}
                   onChange={(e) => update(site.key, { address: e.target.value })}
-                  inputProps={{ maxLength: 255 }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
+                  slotProps={{ htmlInput: { maxLength: 255 } }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
                 <TextField size="small" label="Latitude" value={site.latitude} disabled={disabled}
                   onChange={(e) => update(site.key, { latitude: e.target.value })} slotProps={{
                   htmlInput: { inputMode: 'decimal' }

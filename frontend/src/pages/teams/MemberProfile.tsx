@@ -70,7 +70,7 @@ function MemberSummary({ teamId, member, own, onChanged }: { teamId: number; mem
           <Typography variant="body2" sx={{
             color: "text.secondary"
           }}>{confirmedText(member)}</Typography>
-          {review && <Typography variant="body2" color={member.review_status === 'overdue' ? 'error' : 'text.secondary'}>{review}</Typography>}
+          {review && <Typography variant="body2" color={member.review_status === 'overdue' ? 'error' : 'textSecondary'}>{review}</Typography>}
           <Tooltip title={own ? 'If everything on your record is still right, choose Confirm record.' : 'Confirm the record is correct, on the member\u2019s behalf.'}>
             <span><Button size="small" variant="outlined" disabled={busy} onClick={confirm} sx={{ minHeight: { xs: 44, sm: 32 } }}>
               Confirm record

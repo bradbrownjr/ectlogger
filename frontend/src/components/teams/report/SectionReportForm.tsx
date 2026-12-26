@@ -43,7 +43,7 @@ function SumRow({ line, data }: { line: FigureLine; data: SectionReportData }) {
           {data.counties.map((county) => <Box component="li" key={`${county.county_id}-${county.team_id}`}
             sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.25 }}>
             <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{county.name}</Typography>
-            <Typography variant="body2" color={isCounted(county) ? 'text.primary' : 'text.secondary'} sx={{ textAlign: 'right' }}>
+            <Typography variant="body2" color={isCounted(county) ? 'textPrimary' : 'textSecondary'} sx={{ textAlign: 'right' }}>
               {countyPart(county, line)}
             </Typography>
           </Box>)}

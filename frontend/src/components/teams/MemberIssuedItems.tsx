@@ -27,7 +27,7 @@ const line = (item: TeamIssuedItem) => issuedItemLine(item, recordDate);
 function ItemText({ item, onOpen }: { item: TeamIssuedItem; onOpen?: () => void }) {
   return (
     <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-      <Typography color={item.returned_on ? 'text.secondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
+      <Typography color={item.returned_on ? 'textSecondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
       {item.note && <Typography variant="body2" sx={{
         color: "text.secondary"
       }}>{item.note}</Typography>}

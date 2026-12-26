@@ -30,7 +30,7 @@ const HeldLogTimeField: React.FC<HeldLogTimeFieldProps> = ({ value, onChange, pr
     title="When the station was on the net. Leave blank if it wasn't recorded."
     {...textFieldProps}
     slotProps={{
-      inputLabel: { shrink: true }
+      ...textFieldProps?.slotProps, inputLabel: { shrink: true }
     }} />
 );
 

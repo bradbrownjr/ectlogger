@@ -2252,7 +2252,7 @@ const NetView: React.FC = () => {
                           onChange={(held_time) => setCheckInForm({ ...checkInForm, held_time })}
                           preferUtc={user?.prefer_utc || false}
                           onEnter={handleCheckIn}
-                          textFieldProps={{ fullWidth: true, inputProps: { style: { fontSize: '0.875rem' } } }}
+                          textFieldProps={{ fullWidth: true, slotProps: { htmlInput: { style: { fontSize: '0.875rem' } } } }}
                         />
                       </TableCell>
                     )}
@@ -2309,7 +2309,7 @@ const NetView: React.FC = () => {
                           setForm={setCheckInForm}
                           savedTown={lookupFilledRef.current.location}
                           compact
-                          textFieldProps={{ size: 'small', placeholder: 'Site', inputProps: { style: { fontSize: '0.875rem' } }, fullWidth: true }}
+                          textFieldProps={{ size: 'small', placeholder: 'Site', slotProps: { htmlInput: { style: { fontSize: '0.875rem' } } }, fullWidth: true }}
                         />
                       </TableCell>
                     )}

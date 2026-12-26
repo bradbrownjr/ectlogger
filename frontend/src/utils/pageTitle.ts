@@ -55,6 +55,7 @@ export const PAGE_TITLES: readonly PageTitle[] = [
   { path: '/teams/:teamId/roster', title: 'Roster' },
   { path: '/teams/:teamId/hours', title: 'Hours' },
   { path: '/teams/:teamId/report', title: 'Monthly report' },
+  { path: '/teams/:teamId/cert-report', title: 'Annual CERT report' },
   { path: '/teams/:teamId/roster/import', title: 'Imports' },
   { path: '/teams/:teamId/roster/import/:batchId', title: 'Import' },
   { path: '/teams/:teamId/members/:memberId', title: 'Member' },

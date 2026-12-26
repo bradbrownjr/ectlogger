@@ -77,7 +77,7 @@ const ProfileSetupDialog: React.FC = () => {
   const nameIsSpammy = looksLikeEmailOrUrl(formData.name);
 
   return (
-    <Dialog open={open} maxWidth="sm" fullWidth disableEscapeKeyDown slotProps={{
+    <Dialog open={open} maxWidth="sm" fullWidth slotProps={{
       paper: { sx: { m: { xs: 1, sm: 4 } } }
     }}>
       <DialogTitle>{reason === 'spammy_name' ? "Let's Fix Your Name" : 'Complete Your Profile'}</DialogTitle>

@@ -25,7 +25,7 @@ export const SiteGroups: React.FC<{ groups: BoardGroup[]; dense?: boolean }> = (
           {group.detail && <Typography variant="caption" sx={{
             color: "text.secondary"
           }}>{group.detail}</Typography>}
-          <Typography variant="caption" color={group.stations.length ? 'text.secondary' : 'warning.main'} sx={{ ml: 'auto' }}>
+          <Typography variant="caption" color={group.stations.length ? 'textSecondary' : 'warning'} sx={{ ml: 'auto' }}>
             {group.stations.length ? `${group.stations.length} station${group.stations.length === 1 ? '' : 's'}` : 'Nobody here'}
           </Typography>
         </Box>

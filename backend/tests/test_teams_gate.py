@@ -799,6 +799,8 @@ VISIT = BOARD + "/tags/{member_tag_id}"
 
 
 # ---------- Monthly report ----------
+# Maine's annual CERT report: only a Maine team has it (_in_maine).
+CERT = "/api/teams/{team_id}/cert-report"
 MONTHLY = "/api/teams/{team_id}/monthly-report"
 # A month long over, so it can be submitted.
 MONTH_QUERY = "?month=2026-01"
@@ -906,6 +908,8 @@ BOARD_CASES = {
                              whole_team=True),
     ("POST", MONTHLY + "/submit"): Case("b_admin", team, _submit_body, query=MONTH_QUERY, whole_team=True),
     ("POST", MONTHLY + "/reopen"): Case("b_admin", team, query=MONTH_QUERY, whole_team=True, prepare=_submitted),
+    ("GET", CERT): Case("b_admin", team, whole_team=True),
+    ("GET", CERT + ".xlsx"): Case("b_admin", team, whole_team=True),
     ("GET", BOARD_LIST): Case("b_member", team),
     ("POST", BOARD_LIST): Case("b_member", team, const({"name": "Drill"}), staff=False),
     ("GET", BOARD + "/header"): Case("b_member", board_params),
@@ -1665,6 +1669,14 @@ async def _version_body(db, model, id_):
     return {"version": await version(db, model, id_)}
 
 
+async def _in_maine(db, w):
+    """Teams A and B, so a refusal is for who asked and not for where the team is."""
+    for team_id in (w.A, w.B):
+        row = await db.get(Team, team_id)
+        row.country, row.region, row.programs = "US", "ME", json.dumps(["ares"])
+    await db.commit()
+
+
 def teams_routes():
     spec = app.openapi()
     return sorted((method.upper(), path) for path, ops in spec["paths"].items()
@@ -1769,6 +1781,8 @@ async def test_gate(client, db, route, monkeypatch):
         await exercise_gate_cases.seed(db, w, NOW)
     if route in MAINTENANCE_CASES:
         await seed_maintenance(db, w)
+    if route[1].startswith(CERT):
+        await _in_maine(db, w)
     params = case.params(w)
 
     async def body():

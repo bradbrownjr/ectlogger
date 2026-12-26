@@ -208,7 +208,7 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
                   {[event.donation.condition ? `Condition: ${event.donation.condition}` : '',
                     event.donation.stated_value_cents != null ? `Donor stated ${moneyText(event.donation.stated_value_cents)}` : ''].filter(Boolean).join(' · ')}
                 </Typography>}
-                {donationStatusLines(event.donation).map((line) => <Typography key={line.text} variant="body2" color={line.warn ? 'warning.main' : 'text.secondary'}>{line.text}</Typography>)}
+                {donationStatusLines(event.donation).map((line) => <Typography key={line.text} variant="body2" color={line.warn ? 'warning' : 'textSecondary'}>{line.text}</Typography>)}
               </Box>}
 
               {/* ---------- This row's buttons ---------- */}

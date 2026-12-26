@@ -162,12 +162,12 @@ export function ContactDialog({ teamId, agency, contact, withNotes, onClose, onS
       {/* Phone and email go through SensitiveTextField, which hides them in Public mode. */}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
         <SensitiveTextField kind="phone" label="Phone" type="tel" value={draft.phone} onChange={(e) => set('phone', e.target.value)}
-          fullWidth inputProps={{ maxLength: 40 }} />
+          fullWidth slotProps={{ htmlInput: { maxLength: 40 } }} />
         <SensitiveTextField kind="phone" label="Second phone" type="tel" value={draft.phone_alt} onChange={(e) => set('phone_alt', e.target.value)}
-          fullWidth inputProps={{ maxLength: 40 }} />
+          fullWidth slotProps={{ htmlInput: { maxLength: 40 } }} />
       </Stack>
       <SensitiveTextField kind="email" label="Email" type="email" value={draft.email} onChange={(e) => set('email', e.target.value)}
-        fullWidth error={touched && Boolean(badEmail)} helperText={touched && badEmail ? badEmail : undefined} inputProps={{ maxLength: 255 }} />
+        fullWidth error={touched && Boolean(badEmail)} helperText={touched && badEmail ? badEmail : undefined} slotProps={{ htmlInput: { maxLength: 255 } }} />
       {/* Shows for agency staff only. */}
       {withNotes && <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
         helperText="Only team staff see it" slotProps={{

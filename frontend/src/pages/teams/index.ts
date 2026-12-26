@@ -15,6 +15,7 @@ export { default as TeamAssetPage } from './TeamAssetPage';
 export { default as TeamBinder } from './TeamBinder';
 export { default as TeamCallout } from './TeamCallout';
 export { default as TeamCalloutEdit } from './TeamCalloutEdit';
+export { default as TeamCertReport } from './TeamCertReport';
 export { default as TeamCallouts } from './TeamCallouts';
 export { default as TeamCounties } from './TeamCounties';
 export { default as TeamCoverage } from './TeamCoverage';

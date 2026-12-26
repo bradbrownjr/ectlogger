@@ -722,7 +722,7 @@ const ChangelogNotification: React.FC = () => {
                 <Box key={sectionIndex} sx={{ mb: 2 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
                     {getTypeIcon(section.type)}
-                    <Typography variant="subtitle2" color={getTypeColor(section.type)}>
+                    <Typography variant="subtitle2" sx={{ color: getTypeColor(section.type) }}>
                       {section.title}
                     </Typography>
                   </Box>

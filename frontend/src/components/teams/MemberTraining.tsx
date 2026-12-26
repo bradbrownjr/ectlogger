@@ -334,7 +334,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
       justifyContent: "space-between"
     }}>
     <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-      <Typography color={record.current ? undefined : 'text.secondary'}>
+      <Typography color={record.current ? undefined : 'textSecondary'}>
         <CourseName course={courseFor(record)} /> · {recordDetail(record, recordDate, courseFor(record)?.kind)}
         {record.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
         {record.current && record.due_soon && <Chip size="small" color="warning" variant="outlined" label="Due soon" sx={{ ml: 1 }} />}

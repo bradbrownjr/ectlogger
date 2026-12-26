@@ -35,7 +35,7 @@ export function Label({ open, controls, onToggle, children }: {
 // An empty value is one nobody gave: a dash, never 0.
 export function Value({ shown, label }: { shown: string; label: string }) {
   return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-    <Typography sx={valueSx} color={shown ? 'text.primary' : 'text.secondary'}>{shown || '-'}</Typography>
+    <Typography sx={valueSx} color={shown ? 'textPrimary' : 'textSecondary'}>{shown || '-'}</Typography>
     <CopyButton text={shown} label={label} />
   </Box>;
 }
@@ -88,7 +88,7 @@ export function TextBlock({ entry, label, edit, busy, maxLength, save }: {
           {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void send(null)}>Use the drafted text</ManagementButton>}
         </Box>
       </Stack> : <>
-        <Typography variant="body2" color={entry.value ? 'text.primary' : 'text.secondary'} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+        <Typography variant="body2" color={entry.value ? 'textPrimary' : 'textSecondary'} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
           {entry.value || 'Nothing to list.'}
         </Typography>
         {/* Shows when the text was edited and the records would now draft something else. */}

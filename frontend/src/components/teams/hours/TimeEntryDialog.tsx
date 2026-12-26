@@ -44,7 +44,7 @@ export function TimeEntryDialog({ teamId, zone, today, entry, onClose, onSaved }
       <TextField select label="Purpose" value={draft.purpose} disabled={Boolean(busy)} onChange={(event) => set('purpose', event.target.value as Purpose)}>
         {purposes.map((purpose) => <MenuItem key={purpose} value={purpose}>{purposeLabels[purpose]}</MenuItem>)}
       </TextField>
-      <MemberDateField label="Date" required value={draft.day} disabled={Boolean(busy)} inputProps={{ max: today }} onChange={(event) => set('day', event.target.value)} />
+      <MemberDateField label="Date" required value={draft.day} disabled={Boolean(busy)} slotProps={{ htmlInput: { max: today } }} onChange={(event) => set('day', event.target.value)} />
       <ToggleButtonGroup exclusive fullWidth size="small" value={draft.timed} disabled={Boolean(busy)} aria-label="How to enter the time"
         onChange={(_, value: boolean | null) => { if (value !== null) set('timed', value); }}>
         <ToggleButton value={true} sx={{ minHeight: 44 }}>Start and end</ToggleButton>

@@ -591,7 +591,7 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
                   // while the list is open: then Enter picks a site and Escape
                   // closes the list (the list marks those keys handled).
                   onKeyDown: (e) => { if (!e.defaultPrevented) handleInlineKeyDown(e); },
-                  inputProps: { style: { padding: '4px 8px' } },
+                  slotProps: { htmlInput: { style: { padding: '4px 8px' } } },
                   fullWidth: true,
                 }}
               />

@@ -1064,7 +1064,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               required
               fullWidth
               helperText="Changing this changes where the user's magic-link sign-in goes. Both the old and new address are notified."
-              InputProps={{ endAdornment: <LockToggle field="email" label="email" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} note="(Also stops them adding or changing backup emails.)" /> }}
+              slotProps={{ input: { endAdornment: <LockToggle field="email" label="email" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} note="(Also stops them adding or changing backup emails.)" /> } }}
             />
             {/* Shows only when the account has backup sign-in addresses */}
             {selectedUser && <BackupEmailsAdminSection userId={selectedUser.id} />}

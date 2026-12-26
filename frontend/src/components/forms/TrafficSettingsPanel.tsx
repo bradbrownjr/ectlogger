@@ -355,7 +355,7 @@ export const StripSettings: React.FC<TrafficSettingsProps> = ({ fields, formDefi
       {!trafficEnabled && (
         <Typography
           variant="caption"
-          color={stripConfigured ? 'warning.main' : 'text.secondary'}
+          color={stripConfigured ? 'warning' : 'textSecondary'}
           sx={{
             display: "block",
             mb: 1.5

@@ -16,7 +16,7 @@ const fieldSx = {
 function PreviewValue({ field, value }: { field: string; value: unknown }) {
   const text = previewValueText(field, value);
   const kind = sensitiveKindFor(field);
-  return <Typography component="span" color={text === 'Blank' ? 'text.secondary' : 'text.primary'} sx={{ overflowWrap: 'anywhere' }}>
+  return <Typography component="span" color={text === 'Blank' ? 'textSecondary' : 'textPrimary'} sx={{ overflowWrap: 'anywhere' }}>
     {kind && text !== 'Blank' ? <Sensitive kind={kind} value={text} /> : <SensitiveText text={text} />}
   </Typography>;
 }
@@ -138,7 +138,7 @@ export default function ImportRowCard({ row, name, kind, targets, headers, colum
               <Typography sx={{ fontWeight: 500 }}>{item.label}</Typography>
               <Typography variant="body2"><Box component="span" sx={{ display: { xs: 'inline', md: 'none' }, color: 'text.secondary' }}>Now: </Box><PreviewValue field={item.field} value={displayValue(item.field, item.current)} /></Typography>
               <Typography variant="body2"><Box component="span" sx={{ display: { xs: 'inline', md: 'none' }, color: 'text.secondary' }}>In your file: </Box><PreviewValue field={item.field} value={displayValue(item.field, item.new, true)} /></Typography>
-              <Typography variant="body2" color={status.applied ? 'success.main' : 'text.secondary'} sx={{ overflowWrap: 'anywhere' }}>
+              <Typography variant="body2" color={status.applied ? 'success' : 'textSecondary'} sx={{ overflowWrap: 'anywhere' }}>
                 {status.label}{status.note ? `. ${status.note}` : ''}
               </Typography>
             </Box>;

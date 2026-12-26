@@ -38,7 +38,7 @@ function HeaderRow({ name, item, label, data, busy, save }: Omit<Shared, 'teamId
     <Typography variant="body2" sx={{
       color: "text.secondary"
     }}>{label}</Typography>
-    <Typography sx={{ overflowWrap: 'anywhere' }} color={entry.value ? 'text.primary' : 'text.secondary'}>
+    <Typography sx={{ overflowWrap: 'anywhere' }} color={entry.value ? 'textPrimary' : 'textSecondary'}>
       {entry.value || 'Not filled in'}
     </Typography>
   </>;

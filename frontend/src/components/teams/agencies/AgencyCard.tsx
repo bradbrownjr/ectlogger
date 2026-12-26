@@ -106,7 +106,7 @@ export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestor
           {!open && <Chip size="small" variant="outlined" label="Archived" />}
         </Box>
         {/* Staff only: the server sends the agreement and note to agency staff alone. */}
-        {agreement.text && <Typography variant="body2" color={agreement.due ? 'warning.main' : 'text.secondary'}>{agreement.text}</Typography>}
+        {agreement.text && <Typography variant="body2" color={agreement.due ? 'warning' : 'textSecondary'}>{agreement.text}</Typography>}
         {agency.notes && <Typography
           variant="body2"
           sx={{

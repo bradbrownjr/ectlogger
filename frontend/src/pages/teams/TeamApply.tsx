@@ -275,8 +275,8 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
                       blank counts as skipped on submission. Consent is separate. */}
                   {section?.state !== 'private' && <>
                     {sectionId === 'contact' && <>
-                      <SensitiveTextField kind="email" label="Email" type="email" autoComplete="email" value={text('email')} onChange={(e) => setValue('email', e.target.value)} inputProps={{ maxLength: 255 }} />
-                      <SensitiveTextField kind="phone" label="Cell phone" type="tel" autoComplete="tel" value={text('phone')} onChange={(e) => setValue('phone', e.target.value)} inputProps={{ maxLength: 40 }} />
+                      <SensitiveTextField kind="email" label="Email" type="email" autoComplete="email" value={text('email')} onChange={(e) => setValue('email', e.target.value)} slotProps={{ htmlInput: { maxLength: 255 } }} />
+                      <SensitiveTextField kind="phone" label="Cell phone" type="tel" autoComplete="tel" value={text('phone')} onChange={(e) => setValue('phone', e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} />
                       {([{ key: 'ok_to_text', label: 'OK to text' }, { key: 'ok_to_call', label: 'OK to call' }] as const).map((choice) => (
                         <TextField key={choice.key} select label={choice.label} value={preference(choice.key)}
                           onChange={(e) => setValue(choice.key, e.target.value === '' ? '' : e.target.value === 'true')}>

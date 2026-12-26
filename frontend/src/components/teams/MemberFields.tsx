@@ -34,10 +34,10 @@ export function MemberSelect({ choices, ...props }: TextFieldProps & { choices: 
   </TextField>;
 }
 
-export function MemberDateField(props: TextFieldProps) {
+export function MemberDateField({ slotProps, ...props }: TextFieldProps) {
   return (
     <TextField {...props} type="date" fullWidth slotProps={{
-      inputLabel: { shrink: true }
+      ...slotProps, inputLabel: { shrink: true }
     }} />
   );
 }

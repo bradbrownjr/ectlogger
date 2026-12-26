@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, TextField, type TextFieldProps, Typography } from '@mui/material';
 import type { LongStaysForm } from '../../hooks/useLongStays';
 import {
   applyToEveryone, EMPTY_DRAFT, StayDraft, StayDrafts, stayError, stayKey, stayLength, stayTime, toTimeInput,
@@ -37,7 +37,7 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
     setDrafts(next);
   };
 
-  const timeBox = (label: string, value: string, onChange: (value: string) => void, extra: object = {}, width = 235) => (
+  const timeBox = (label: string, value: string, onChange: (value: string) => void, { slotProps, ...extra }: TextFieldProps = {}, width = 235) => (
     <TextField
       type="datetime-local"
       size="small"
@@ -48,7 +48,7 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
       {...extra}
       sx={{ width: { xs: '100%', sm: width } }}
       slotProps={{
-        inputLabel: { shrink: true }
+        ...slotProps, inputLabel: { shrink: true }
       }} />
   );
 
@@ -121,7 +121,7 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
                 <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, alignItems: 'flex-start' }}>
                   {timeBox('Checked out', draft.whole ? '' : draft.time, (time) => change(key, { time }), {
                     disabled: disabled || draft.whole, error: !!error, helperText: error ?? undefined,
-                    inputProps: { 'aria-label': `${person.callsign} checked out` },
+                    slotProps: { htmlInput: { 'aria-label': `${person.callsign} checked out` } },
                   })}
                   <Button
                     variant="outlined" color="inherit" disabled={disabled || draft.whole} sx={{ minHeight: 40 }}

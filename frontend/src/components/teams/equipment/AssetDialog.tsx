@@ -87,17 +87,17 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
       error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
       {asset?.condition === 'out_of_service' && draft.condition !== 'out_of_service' && <ServiceReminder team={teamId} asset={asset.id} />}
       {/* ---------- What it is ---------- */}
-      {field('name', 'Name', { required: true, autoFocus: !asset, error: touched && Boolean(problem), helperText: touched && problem ? problem : 'For example Go-kit 2 or FT-891 #1', inputProps: { maxLength: 200 } })}
+      {field('name', 'Name', { required: true, autoFocus: !asset, error: touched && Boolean(problem), helperText: touched && problem ? problem : 'For example Go-kit 2 or FT-891 #1', slotProps: { htmlInput: { maxLength: 200 } } })}
       <TextField select label="Category" value={draft.category} onChange={(e) => set('category', e.target.value as AssetDraft['category'])} fullWidth>
         {CATEGORIES.map((c) => <MenuItem key={c} value={c}>{CATEGORY_LABELS[c]}</MenuItem>)}
       </TextField>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        {field('make', 'Make', { inputProps: { maxLength: 100 } })}
-        {field('model', 'Model', { inputProps: { maxLength: 100 } })}
+        {field('make', 'Make', { slotProps: { htmlInput: { maxLength: 100 } } })}
+        {field('model', 'Model', { slotProps: { htmlInput: { maxLength: 100 } } })}
       </Stack>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        {details && field('serial_number', 'Serial number', { inputProps: { maxLength: 100 } })}
-        {field('asset_tag', 'Asset tag', { helperText: "The team's own label on it", inputProps: { maxLength: 100 } })}
+        {details && field('serial_number', 'Serial number', { slotProps: { htmlInput: { maxLength: 100 } } })}
+        {field('asset_tag', 'Asset tag', { helperText: "The team's own label on it", slotProps: { htmlInput: { maxLength: 100 } } })}
       </Stack>
       {/* ---------- Owner: chosen from the team's list when adding; changed later by Transfer ownership ---------- */}
       {!asset && <>
@@ -143,7 +143,7 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
         <MenuItem value="other">Other place</MenuItem>
       </TextField>
       {/* Shows for Other place: anything that is not on the team's list. */}
-      {placeValue === 'other' && field('usual_location', 'Other place', { inputProps: { maxLength: 200 } })}
+      {placeValue === 'other' && field('usual_location', 'Other place', { slotProps: { htmlInput: { maxLength: 200 } } })}
       {/* Adding a loose item: who has it now, if anyone. An item in a kit is held with the kit. */}
       {!asset && (inKit ? <Typography variant="body2" sx={{
         color: "text.secondary"
@@ -158,14 +158,14 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
             fullWidth slotProps={{
             inputLabel: { shrink: true }
           }} />
-          {details && field('held_note', 'Handoff note', { inputProps: { maxLength: 500 } })}
+          {details && field('held_note', 'Handoff note', { slotProps: { htmlInput: { maxLength: 500 } } })}
         </Stack>}
       </>)}
       {/* Editing: where it is and who has it are on the item's page. */}
       {asset && <Typography variant="body2" sx={{
         color: "text.secondary"
       }}>To change where it is or who has it, open the item and use Check out, Transfer or Return.</Typography>}
-      {details && field('notes', 'Notes', { multiline: true, minRows: 2, inputProps: { maxLength: 20000 } })}
+      {details && field('notes', 'Notes', { multiline: true, minRows: 2, slotProps: { htmlInput: { maxLength: 20000 } } })}
     </MemberDialog>
   );
 }

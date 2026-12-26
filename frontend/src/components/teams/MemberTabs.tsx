@@ -73,7 +73,7 @@ function TextValue({ form, field, label, multiline, maxLength, type, sensitive, 
   }
   const props = {
     fullWidth: true, label, type, value: text, multiline, minRows: multiline ? 2 : undefined,
-    disabled: form.busy, inputProps: { maxLength },
+    disabled: form.busy, slotProps: { htmlInput: { maxLength } },
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => form.set(field, event.target.value),
   };
   const input = sensitive ? <SensitiveTextField kind={sensitive} {...props} /> : <TextField {...props} />;

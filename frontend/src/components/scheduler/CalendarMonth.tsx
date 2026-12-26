@@ -132,7 +132,7 @@ export function CalendarAgenda({ days, todayKey, hasEntries, renderDay, empty }:
           <Box key={key} sx={{ borderTop: i ? 1 : 0, borderColor: 'divider', p: 1 }}>
             <Typography
               variant="subtitle2"
-              color={key === todayKey ? 'primary' : 'text.secondary'}
+              color={key === todayKey ? 'primary' : 'textSecondary'}
               sx={{ mb: 0.5 }}
             >
               {d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
