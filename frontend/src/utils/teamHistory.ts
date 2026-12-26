@@ -179,6 +179,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'hours.time_changed': 'Changed logged time',
   'hours.time_logged': 'Logged time',
   'hours.time_removed': 'Removed logged time',
+  'report.cert_exported': 'Downloaded the annual CERT report',
   'report.monthly_changed': 'Changed the monthly report',
   'report.monthly_exported': 'Downloaded the monthly report',
   'report.monthly_reminded': 'Emailed the administrators about the monthly report',
@@ -488,6 +489,13 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       // The owner's name and the fields changed, never the EIN, the address or the notes.
       const fields = names(details.fields).map(words).join(', ');
       extra = [typeof details.name === 'string' ? details.name : '', fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
+    case 'report.cert_exported': {
+      // The period and how many people were in it, never what was in a column.
+      const ending = typeof details.ending === 'string' ? `12 months to ${details.ending}` : '';
+      const rows = typeof details.rows === 'number' ? plural(details.rows, 'member', 'members') : '';
+      extra = [ending, rows].filter(Boolean).join(', ');
       break;
     }
     case 'roster.hours_exported':

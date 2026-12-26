@@ -115,6 +115,11 @@ def default_row(activity, purposes, has_drill):
     return "15", "No purpose set."
 
 
+def recorded_purposes(activity, board_purposes):
+    """The purposes of the activity's boards, or else of the time members reported."""
+    return sorted(set(board_purposes)) or sorted({entry.purpose for entry in activity.entries})
+
+
 # ========== ITEM 4 ==========
 
 def members_at(roster, at):
@@ -192,8 +197,7 @@ async def build(db, team, zone, month, instant, header, edits):
     placements = edits.get("placements", {})
     rows = []
     for activity in activities:
-        found = sorted({p for board_id in activity.board_ids for p in purposes.get(board_id) or []})
-        found = found or sorted({entry.purpose for entry in activity.entries})
+        found = recorded_purposes(activity, [p for board_id in activity.board_ids for p in purposes.get(board_id) or []])
         automatic, why = default_row(activity, found, activity.net_id in drills)
         moved = placements.get(activity.key)
         row = moved["row"] if moved else automatic

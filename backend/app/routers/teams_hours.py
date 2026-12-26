@@ -12,6 +12,7 @@ from app.models import TeamMembership, TeamTimeEntry, TeamUnitAssignment
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.routers.teams_export import download_headers
 from app.teams import access as A
+from app.teams import cert_report
 from app.teams import hours as H
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
@@ -84,7 +85,9 @@ async def team_hours(team_id: int, db: Db, user: Viewer, period: str | None = No
     return dict(period=period, first_day=first, last_day=last, timezone=zone, team_name=team.name,
                 as_of=instant.astimezone(ZoneInfo(zone)),
                 actions={"export_csv": A.may_see_team_hours(access), "monthly_report": A.may_see_monthly_report(access),
-                         "log_time": A.may_log_time(access)},
+                         "log_time": A.may_log_time(access),
+                         # Sent only where there is one (teams/cert_report.py).
+                         **({"cert_report": True} if cert_report.applies(team) and A.may_see_cert_report(access) else {})},
                 **result)
 
 

@@ -918,6 +918,17 @@ Tests: `backend/tests/test_teams_monthly_report.py`, with a month worked by hand
 
 **The reminder** (`teams/report_reminders.py`) runs in `TeamReviewReminderService`'s daily loop. It emails an ARES team's administrators weekly while last month isn't marked, and records `Team.report_reminded_at` before sending.
 
+## Teams: annual CERT report
+
+`teams/cert_report.py` puts together the yearly report MEMA's CERT Guidebook (January 2025) asks of Maine teams, for the page (`routers/teams_cert_report.py`) and one `.xlsx` with four sheets. There is no table and nothing is saved. The guidebook lists what the report holds and publishes no form for it, so the layout is ours.
+
+- **Which teams.** `applies()`: country US, region ME or Maine, a program of ARES, RACES or CERT, and not a section. Any other team's address answers 404, and the Hours response leaves `actions.cert_report` out.
+- **Who.** `may_see_cert_report`: a team administrator or whole-team roster manager, archived team or not, never a support session. The page's JSON has no address. Only `build(addresses=True)`, for the download, does, and the download goes in the team history as `report.cert_exported` with column names and a row count.
+- **Activities** come from `hours.load_activities`, and their type from the monthly report's `default_row`, so the figures agree with Hours and Form 2. Change the type there, not here.
+- **Scheduled training** lists a series once, because a series holds only its next date.
+
+Tests: `backend/tests/test_teams_cert_report.py`, with a year worked by hand in `year()`, and `frontend/src/utils/certReport.test.ts`.
+
 ## Teams: a new administrator
 
 `teams/admin_requests.py` covers a team whose administrators can't act. A teammate proposes someone (`TeamAdminRequest`, Alembic `0044`, one pending per team). A site administrator in admin mode may approve it after `WAIT`, or sooner with `early_reason`. This is the only thing support access can write on a team, and it only adds a `team_admin` grant, so never widen `may_decide_admin_request` to take a permission away. Giving the permission on **Permissions** closes a matching request (`close_when_given`). The reason can be about somebody's health, so it is shown on the team's page and never emailed. Tests: `backend/tests/test_teams_admin_requests.py`.

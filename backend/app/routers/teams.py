@@ -7,6 +7,7 @@ from app.routers.teams_members import router as teams_members_router
 from app.routers.teams_exercises import router as teams_exercises_router
 from app.routers.teams_export import router as teams_export_router
 from app.routers.teams_applications import router as teams_applications_router
+from app.routers.teams_cert_report import router as teams_cert_report_router
 from app.routers.teams_claims import router as teams_claims_router
 from app.routers.teams_history import router as teams_history_router
 from app.routers.teams_imports import router as teams_imports_router
@@ -93,4 +94,5 @@ router.include_router(teams_exercises_router, prefix="/teams")
 router.include_router(teams_hours_router, prefix="/teams")
 router.include_router(teams_texting_router, prefix="/teams")
 router.include_router(teams_monthly_report_router, prefix="/teams")
+router.include_router(teams_cert_report_router, prefix="/teams")
 router.include_router(teams_setup_router, prefix="/teams")

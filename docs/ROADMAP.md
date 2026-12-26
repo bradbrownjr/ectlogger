@@ -21,7 +21,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
-| [More for Teams](#team-management-module) | An opening status report for a section net, the yearly CERT report, a quick-start plan for each scenario, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
+| [More for Teams](#team-management-module) | An opening status report for a section net, a quick-start plan for each scenario, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
@@ -71,7 +71,6 @@ Package IDs are stable and go in commit messages. A prompt for one carries the s
 |---|---|---|---|---|
 | M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
 | M1B-4 | A draft SOP to export from the team's recorded policy decisions, naming its sources and claiming compliance with none of them (the quick-start plan half is built) | Sonnet | think | 5.20, 5.18 |
-| M4-7 | Maine annual CERT report: the July 31 report MEMA's CERT Guidebook (January 2025) asks of a county team (past 12 months' exercises and deployments, training completed and planned, roster with certifications, unit and duties), built from M4 activity, training records and the roster; the guidebook's definition covers CERT, ARES, RACES and CART teams. Date of birth is not kept, so the export leaves that column for the coordinator | Sonnet | think | 5.5; [MEMA CERT Guidebook](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc) |
 | M4-4 | NH timecard export, rounded only in the file, and columns matched to what an agency's own attendance sheet asks for | Sonnet | think | 5.5, 5.19 |
 
 M1C-6 waits for the Section Emergency Coordinator's own check sheet.
