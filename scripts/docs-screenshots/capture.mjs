@@ -588,6 +588,10 @@ async function capture(browser, shot) {
         try { window.localStorage.setItem(k, v); } catch (e) { /* private mode */ }
       }
     }, storage);
+    // Chrome underlines made-up names in red, which reads as an app error
+    await context.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.spellcheck = false; });
+    });
 
     const page = await context.newPage();
     page.on('pageerror', (e) => console.warn(`    page error: ${e.message}`));
@@ -616,6 +620,14 @@ async function capture(browser, shot) {
     // A short settle after the last interaction: MUI dialogs and popovers mount
     // in a portal and measure themselves before they land in their final spot.
     await page.waitForTimeout(shot.settle ?? defaults.settle ?? 400);
+
+    // A station's initials show only once its picture lookup has come back
+    // empty. On a busy machine that takes seconds, and a figure taken before
+    // then has blank circles where the initials go (2026-12-26).
+    await page.waitForFunction(
+      () => [...document.images].every((img) => img.complete || img.loading === 'lazy'),
+      null, { timeout: 30000 },
+    );
 
     const hideSelectors = [...(defaults.hide || []), ...(shot.hide || [])];
     if (hideSelectors.length) {

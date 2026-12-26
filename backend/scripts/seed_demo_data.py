@@ -32,6 +32,7 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 # ---------------------------------------------------------------------------
 # Settings (app/config.py) is a pydantic BaseSettings instantiated once, at
@@ -511,7 +512,11 @@ async def _build(db_path: Path, out_path: Path):
         # creation time is not how this app works -- staff step up when the
         # net actually starts. See "Unstaffed scheduled nets are intended".
         # =================================================================
-        next_thursday = now + timedelta(days=4, hours=2)
+        # The schedule's own slot (Thursday, 7:30 PM), so the calendar shows one
+        # entry for it and a believable hour whatever time of day this runs.
+        thursday = (now + timedelta(days=2)).astimezone(ZoneInfo("America/New_York"))
+        thursday += timedelta(days=(3 - thursday.weekday()) % 7)
+        next_thursday = thursday.replace(hour=19, minute=30, second=0, microsecond=0).astimezone(timezone.utc)
         net_scheduled = Net(
             name="Example County SKYWARN Net",
             description=f"Severe weather spotter net for {ORG_SKYWARN}.",

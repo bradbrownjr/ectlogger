@@ -4,7 +4,7 @@ summary: Recording who can hear whom during a net, reading the coverage table an
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-26
 review_by: 2027-10-21
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/station-coverage/
@@ -46,7 +46,7 @@ The dialog turns into a grid with one column per frequency, so a 2m and 80m comp
 
 <figure>
   <img src="/docs/img/net-control/can-hear-grid.png"
-       alt="The Who can N1LAKE hear? dialog on a two-band net: one column of checkboxes for 3.930 SSB (80m) and one for 146.520 FM (2m), each with its own all-stations checkbox under the heading. On 80m every station is ticked, and that column's checkbox, outlined in red, is ticked too. On 2m only K1COVE is ticked and the column's checkbox shows a dash.">
+       alt="The Who can N1LAKE hear? dialog on a two-band net: one column of checkboxes for 146.520 FM (2m) and one for 3.930 SSB (80m), each with its own all-stations checkbox under the heading. On 80m every station is ticked, and that column's checkbox, outlined in red, is ticked too. On 2m only K1COVE is ticked and the column's checkbox shows a dash.">
   <figcaption>With more than one frequency, each frequency gets its own column and its own select-all box.</figcaption>
 </figure>
 

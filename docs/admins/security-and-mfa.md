@@ -4,7 +4,7 @@ summary: Two-factor enrollment and reset, failed-login lockouts, session length,
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-26
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/security-and-mfa/
@@ -28,8 +28,8 @@ If a person loses their phone or their authenticator app, they can't get back in
 
 <figure>
   <img src="/docs/img/admins/user-row-actions.png"
-       alt="A row in the admin Users table for W1PINE, with three action icons outlined in red and labeled: a pencil labeled &quot;Edit User&quot;, a block icon labeled &quot;Ban&quot;, and a key icon labeled &quot;Reset password&quot;.">
-  <figcaption>Reset password is the icon shown here after the pencil and the block icon; the two-factor reset sits next to it on any row where MFA is enabled. Edit User and Ban are covered in Users and roles.</figcaption>
+       alt="A row in the admin Users table for Alex Reed, W1PINE, ending in seven action icons, four of them outlined in red: the pencil (Edit User), the clock with an arrow around it (Show activity), the circle with a slash (Ban), and the key (Reset password). The merge arrow, the stopwatch and the trash can are not outlined.">
+  <figcaption>Reset password is the key. The two-factor reset sits right after it, on any row where MFA is enabled. Edit User and Ban are covered in Users and roles.</figcaption>
 </figure>
 
 An admin can't use the reset on their own account; that would make the requirement meaningless.

@@ -4,7 +4,7 @@ summary: Inviting people, editing an account's identity and role, undoing a call
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/users-and-roles/
@@ -43,8 +43,8 @@ Every field has its own padlock. Locking one stops the person from changing that
 
 <figure>
   <img src="/docs/img/admins/user-row-actions.png"
-       alt="A row in the admin Users table for Alex Reed, W1PINE, with four of its six action icons outlined in red: the pencil (Edit User), the clock with an arrow beside it (Show activity), the circle-with-a-slash (Ban), and the key two icons further along (Reset password). The stopwatch between them and the trash can at the end are not outlined.">
-  <figcaption>Every row in the Users table carries the same six actions. Edit User, Show activity, and Ban are covered here; Reset password and the two-factor reset next to it are covered in Security, MFA, and lockouts.</figcaption>
+       alt="A row in the admin Users table for Alex Reed, W1PINE, ending in seven action icons, four of them outlined in red: the pencil (Edit User), the clock with an arrow around it (Show activity), the circle with a slash (Ban), and the key (Reset password). The merge arrow, the stopwatch and the trash can are not outlined.">
+  <figcaption>Edit User, Show activity, and Ban are covered here. Reset password, and the two-factor reset that sits after it on accounts with MFA, are covered in Security, MFA, and lockouts.</figcaption>
 </figure>
 
 ## Admin and net control

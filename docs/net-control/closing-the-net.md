@@ -4,7 +4,7 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
@@ -21,7 +21,7 @@ Closing a net ends the live session, generates the log, and notifies subscribers
 <figure>
   <img src="/docs/img/net-control/close-net-dialog.png"
        alt="The Close Net dialog, explaining that closing ends the net, with a notice that 1 off-net entry is awaiting review, and Cancel, Review, Finish the log later, Accept all and send, and Close and send the log buttons. Close and send the log is outlined in red.">
-  <figcaption>If you close a net by mistake, you can reopen it. See the end of this page.</figcaption>
+  <figcaption>If you close a net by mistake, you can undo it for 5 minutes. See the end of this page.</figcaption>
 </figure>
 
 - **Close and send the log** (green) closes the net and emails its log. The email goes out 5 minutes later, and until then you can [undo the close](#if-you-closed-one-by-mistake).

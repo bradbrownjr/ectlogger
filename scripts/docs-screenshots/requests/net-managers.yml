@@ -155,7 +155,7 @@ shots:
       - click: 'div[aria-label="net configuration tabs"] button:has-text("Net Script")'
       - wait_for: 'div[role="tabpanel"]:visible textarea'
     element: 'div[role="tabpanel"]:visible'
-    pad: 12
+    pad: 8
     alt: >
       The Net Script tab: a markdown formatting toolbar (headings, bold,
       italic, highlight, lists, horizontal rule) above an empty script editor
@@ -288,6 +288,9 @@ shots:
     page: /docs/net-managers/reports-and-exports/
     route: /nets/{{net:closed}}/report
     wait_for: 'button:has-text("Export PDF")'
+    # The report's footer names the server, here a private address
+    hide:
+      - 'div:has(> span[data-export-show="inline-flex"])'
     element:
       - 'button:has-text("Export PDF")'
       - 'button:has-text("Export PNG")'

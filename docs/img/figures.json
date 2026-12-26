@@ -121,7 +121,7 @@
   },
   "net-control/can-hear-grid": {
     "path": "/docs/img/net-control/can-hear-grid.png",
-    "alt": "The Who can N1LAKE hear? dialog on a two-band net: one column of checkboxes for 3.930 SSB (80m) and one for 146.520 FM (2m), each with its own all-stations checkbox under the heading. On 80m every station is ticked, and that column's checkbox, outlined in red, is ticked too. On 2m only K1COVE is ticked and the column's checkbox shows a dash.\n",
+    "alt": "The Who can N1LAKE hear? dialog on a two-band net: one column of checkboxes for 146.520 FM (2m) and one for 3.930 SSB (80m), each with its own all-stations checkbox under the heading. On 80m every station is ticked, and that column's checkbox, outlined in red, is ticked too. On 2m only K1COVE is ticked and the column's checkbox shows a dash.\n",
     "caption": "With more than one frequency, each frequency gets its own column and its own select-all box.\n",
     "page": "/docs/net-control/station-coverage/"
   },
@@ -152,7 +152,7 @@
   "net-control/close-net-dialog": {
     "path": "/docs/img/net-control/close-net-dialog.png",
     "alt": "The Close Net dialog, explaining that closing ends the net, with a notice that 1 off-net entry is awaiting review, and Cancel, Review, Finish the log later, Accept all and send, and Close and send the log buttons. Close and send the log is outlined in red.\n",
-    "caption": "There is no scheduled undo for this -- see Closing the net for what to do if you close one by mistake.",
+    "caption": "If you close a net by mistake, you can undo it for 5 minutes. See the end of this page.",
     "page": "/docs/net-control/closing-the-net/"
   },
   "net-control/closed-net-exports": {
@@ -284,7 +284,7 @@
   "net-control/popped-out-checkins": {
     "path": "/docs/img/net-control/popped-out-checkins.png",
     "alt": "The check-in list open in its own bare browser window, with no navigation bar, ready to be dragged onto a second monitor.\n",
-    "caption": "A popped-out pane is a real second window with its own connection to the net -- move it to another monitor and it keeps working on its own.",
+    "caption": "A popped-out pane is a second window with its own connection to the net; move it to another monitor and it keeps working.",
     "page": "/docs/net-control/multiple-monitors/"
   },
   "net-control/site-coverage-access": {
@@ -326,7 +326,7 @@
   "net-managers/cancel-net-dialog": {
     "path": "/docs/img/net-managers/cancel-net-dialog.png",
     "alt": "The Cancel confirmation dialog for a scheduled net, explaining that the net will be marked Cancelled rather than deleted and won't be recreated by the schedule, with an optional reason field and a Cancel Net button outlined in red.\n",
-    "caption": "Cancelling keeps the occurrence on record in Archived Nets and stops the schedule from quietly recreating it.",
+    "caption": "Cancelling keeps the occurrence on record in Archived Nets and stops the schedule from recreating it.",
     "page": "/docs/net-managers/cancelling-and-archiving/"
   },
   "net-managers/coverage-sites-editor": {
@@ -470,7 +470,7 @@
   "operators/archived-nets-dialog": {
     "path": "/docs/img/operators/archived-nets-dialog.png",
     "alt": "The Archived and Cancelled Nets dialog, with a search box, From and To date fields, and Attended and Ran as NCS checkboxes.\n",
-    "caption": "Everything closed, archived, or cancelled lives here, not just this week's nets.",
+    "caption": "Every closed, archived, or cancelled net is listed here.",
     "page": "/docs/operators/finding-a-net/"
   },
   "operators/chat-mention-composer": {
@@ -530,7 +530,7 @@
   "operators/login-password-link": {
     "path": "/docs/img/operators/login-password-link.png",
     "alt": "The ECTLogger sign-in page, with the Sign in with a password instead link outlined in red below the Send Magic Link button.\n",
-    "caption": "Easy to miss, because most people never need it. It is at the bottom of the sign-in page.",
+    "caption": "Most people never need it. It is at the bottom of the sign-in page.",
     "page": "/docs/operators/signing-in/"
   },
   "operators/mobile-checkin-list": {
@@ -560,7 +560,7 @@
   "operators/schedule-calendar": {
     "path": "/docs/img/operators/schedule-calendar.png",
     "alt": "The Schedule page in calendar view: a month grid with each net on its day, showing its start time, name, and NCS callsign. The Calendar view button at the top right is outlined in red.\n",
-    "caption": "Past days show what actually happened; today forward shows what's coming up, including who is on NCS.",
+    "caption": "Past days show what happened; today forward shows what's coming up, including who is on NCS.",
     "page": "/docs/operators/finding-a-net/"
   },
   "operators/schedule-calendar-details": {
@@ -608,19 +608,19 @@
   "operators/status-select-dropdown": {
     "path": "/docs/img/operators/status-select-dropdown.png",
     "alt": "A check-in row's status dropdown open, listing Checked in, Listening, Relay, Away, Has traffic, Announcements, Mobile, In person, and Checked out.\n",
-    "caption": "Every status is one dropdown away, on your own row.",
+    "caption": "Every status is in the dropdown on your own row.",
     "page": "/docs/operators/status-and-checking-out/"
   },
   "operators/subscribe-page": {
     "path": "/docs/img/operators/subscribe-page.png",
     "alt": "The top of a schedule's page, for a visitor who is not signed in: the net's name, description, when it runs, its frequencies, and its Stats button, with the Sign in to subscribe button outlined in red.\n",
-    "caption": "The page names the net before asking for anything, so you know what you're subscribing to.\n",
+    "caption": "The page names the net before asking for anything.\n",
     "page": "/docs/operators/finding-a-net/"
   },
   "operators/traffic-composer-picker": {
     "path": "/docs/img/operators/traffic-composer-picker.png",
     "alt": "The traffic composer's form-type picker, showing five cards: ARRL Radiogram, GYX-CAR SKYWARN Report, ICS-213 General Message Form, RRI Strip (General), and RRI WXOBS Weather Observation.\n",
-    "caption": "Only the types a net's manager enabled are offered here -- asking for an unusual type is still possible through the standalone Traffic section below.",
+    "caption": "Only the types a net's manager enabled are offered here; for another type, use the standalone Traffic section below.",
     "page": "/docs/operators/filing-traffic/"
   },
   "operators/traffic-nav-item": {
@@ -632,7 +632,7 @@
   "reference/check-in-legend": {
     "path": "/docs/img/reference/check-in-legend.png",
     "alt": "The check-in list legend, reading left to right: NCS (a crown), 2nd NCS (a second crown), Logger (a clipboard), Standard (a check mark), Recheck (two arrows in a circle), Listening (an ear), Relay (a satellite dish), Away (a pause symbol), Traffic (a siren), Announce (a megaphone), Mobile (a car), In person (a standing figure), and Out (a waving hand), followed by a note that a blue highlight marks a station on the net's active frequency and that clicking a row opens inline editing.\n",
-    "caption": "The legend above the check-in list. It mixes three different kinds of thing -- net roles, station statuses, and the Recheck marker -- in one row; see Station statuses for what each entry actually means.\n",
+    "caption": "The legend above the check-in list. It combines net roles, station statuses, and the Recheck marker in one row.\n",
     "page": "/docs/reference/station-statuses/"
   },
   "start/bulk-add-window": {
@@ -674,7 +674,7 @@
   "start/schedule-card": {
     "path": "/docs/img/start/schedule-card.png",
     "alt": "A schedule card on the Schedule page, showing the schedule name, its recurrence, and Create, Edit, Delete, Stats, Staff, and Subscribe buttons along the bottom, with Create outlined in red.\n",
-    "caption": "Create on a schedule card makes this week's net right now, without waiting for the recurrence.\n",
+    "caption": "Create on a schedule card makes this week's net now, without waiting for the recurrence.\n",
     "page": "/docs/start/first-schedule/"
   },
   "start/schedule-recurrence": {
