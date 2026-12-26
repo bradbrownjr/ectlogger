@@ -114,7 +114,9 @@ A text never counts as **Reached**.
 
 ### Answers by text
 
-A member can reply **1** for available, **2** for unavailable or **3** for a call. It goes on the list as their answer, marked **By text**.
+A member can reply **1** for available, **2** for unavailable or **3** to ask for a call. It goes on the list as their answer, marked **By text**, and ECTLogger texts back that it was recorded.
+
+Nobody is called or alerted when someone replies **3**. They go to the top of **Still to call** as **Asked for a call**, so call them from there.
 
 Any other reply isn't counted as an answer. You see what they wrote under their name, as **Texted back**, if you can read staff notes on their record. They stay on the call list, so call them.
 

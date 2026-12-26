@@ -46,6 +46,7 @@ from app.teams.people import account_label
 FRESH, USEFUL = timedelta(minutes=30), timedelta(hours=1)
 STUCK = timedelta(minutes=10)
 TITLE_LENGTH, NOTE_LENGTH = 100, 500
+HEARD_A_DAY = 10
 CANT = "ECTLogger can't send texts for this team now. Clear Also text people, and call them."
 
 
@@ -68,9 +69,26 @@ def words(team, row_id, *, exercise, stage, title, answer_by, zone, told_at):
             local, today = answer_by.astimezone(ZoneInfo(zone)), told_at.astimezone(ZoneInfo(zone)).date()
             on = "" if local.date() == today else f"{day(local)}, "
             said.append(f"Answer by {on}{clock(local)} {local:%Z}.")
-        said.append("Reply 1 if available, 2 if not, 3 for a call.")
+        said.append(HOW_TO_ANSWER)
     said += [f"{link(team.id, row_id)}", "Reply STOP to opt out."]
     return " ".join(said)
+
+
+HOW_TO_ANSWER = "Reply 1 if available, 2 if not, 3 to ask your team for a call."
+GOT_IT = {"available": "You're marked available", "unavailable": "You're marked unavailable",
+          "needs_call": "Your team can see that you want a call"}
+
+
+def got_it(team, row_id, title, answer, *, changed):
+    """What goes back for an answer, so nobody wonders whether it was heard.
+    changed: the deployment has asked again since the version they answered.
+    The title is left out when it would make a second segment."""
+    lead = f"ECTLogger, {TX.short_name(team.name)}: Got it."
+    if changed:
+        return f"{lead} The deployment has changed since that text. Answer the new version here: {link(team.id, row_id)}"
+    end = "To change your answer, reply 1, 2 or 3."
+    full = f"{lead} {GOT_IT[answer]}: {X.plain(title)}. {end}"
+    return full if X.segments(full) == 1 else f"{lead} {GOT_IT[answer]}. {end}"
 
 
 def link(team_id, row_id):
@@ -142,7 +160,8 @@ async def preview(db, team, zone, people, *, exercise, stage, title, answer_by, 
     site = await X.load_settings(db)
     return dict(
         body=body if callout_id else words(team, "...", **say), segments=each, count=len(texts),
-        cost=round(len(texts) * each * X.SEGMENT_COST, 2), left=await X.left_for(db, site, team) if site else 0,
+        # One more segment each for the text that says their answer was heard.
+        cost=round(len(texts) * (each + (stage != "closed")) * X.SEGMENT_COST, 2), left=await X.left_for(db, site, team) if site else 0,
         support_open=await takes_donations(db),
         without=[dict(**by_id[member.id].identity, reason=why) for member, why in without])
 
@@ -287,6 +306,10 @@ STOP_WORDS = frozenset("stop unsubscribe end quit stopall revoke optout cancel".
     "stop all", "opt out", "please stop", "please stop texting", "no more texts", "quit texting me"}
 STOP_FIRST = ("stop", "please stop texting", "unsubscribe", "stopall", "optout", "opt out")
 TWILIO_WORDS = frozenset("start unstop help info".split())  # Twilio answers these
+# Only these two lift the block on every kind of number, so CONTINUE would sign up
+# a phone no text can reach (docs/messaging/tutorials/advanced-opt-out, "Toll-Free",
+# read 2026-12-26). YES is an answer here, and doesn't lift it on a toll-free number.
+START_WORDS = frozenset(("start", "unstop"))
 MEANINGS = {
     "1": "available", "available": "available", "yes": "available", "y": "available",
     "2": "unavailable", "unavailable": "unavailable", "not available": "unavailable", "no": "unavailable",
@@ -371,8 +394,8 @@ async def receive(db, sid, sender, body, opt_out):
     """One text from a phone, once. Returns what to send back after the commit
     as (message id, account, number, words), or None.
 
-    No text goes back for an answer that was understood: it would double the
-    bill. One a day at most says that a reply wasn't recorded."""
+    An answer that was understood gets a short text back (_heard). One a day at
+    most says that a reply wasn't recorded."""
     number = X.normalize_number(sender)
     if number is None:
         return None
@@ -387,6 +410,9 @@ async def receive(db, sid, sender, body, opt_out):
         await TX.phone_said_stop(db, key)
         db.add(reply)
         return None
+    if _said(body) in START_WORDS:
+        reply.meaning = "start"
+        return await _start_again(db, site, key, number, reply)
     # Twilio may mark YES as its own word for coming back (OptOutType START). From
     # someone whose agreement stands it is an answer; after STOP, nobody is found below.
     if _said(body) in TWILIO_WORDS or (opt_out and _said(body) not in MEANINGS):
@@ -404,11 +430,15 @@ async def receive(db, sid, sender, body, opt_out):
     clear = len(waiting) == 1 and await _could_be_about(db, key) == {row.id}
     if meaning and clear and len(owners) == 1:
         reply.meaning, reply.callout_id, reply.membership_id = "answer", row.id, membership_id
+        before = (await db.execute(select(
+            TeamCalloutAnswer.answer, TeamCalloutAnswer.revision_number, TeamCalloutAnswer.channel).where(
+            TeamCalloutAnswer.callout_id == row.id, TeamCalloutAnswer.membership_id == membership_id)
+            .order_by(TeamCalloutAnswer.id.desc()).limit(1))).first()
         db.add(TeamCalloutAnswer(
             callout_id=row.id, membership_id=membership_id, revision_number=version, answer=meaning, channel="text",
             at=X.now(), recorded_at=X.now(), recorded_by_id=user.id, recorded_by_label=account_label(user)))
         db.add(reply)
-        return None
+        return await _heard(db, site, key, number, owners[0], row, membership_id, version, meaning, before)
     reply.meaning = "unclear"
     team = await db.get(Team, row.team_id)
     # Which team it was meant for isn't always known, and then no team is shown the words.
@@ -423,8 +453,8 @@ async def receive(db, sid, sender, body, opt_out):
         if len(owners) == 1:
             reply.membership_id, reply.note = membership_id, (body or "").strip()[:NOTE_LENGTH] or None
         lead = f"ECTLogger, {TX.short_name(team.name)}:"
-        back = (f"{lead} Your team can read your reply, but it wasn't recorded as an answer. Reply 1 if available, "
-                f"2 if not, 3 for a call. {link(team.id, row.id)}" if len(owners) == 1 else
+        back = (f"{lead} Your team can read your reply, but it wasn't recorded as an answer. {HOW_TO_ANSWER} "
+                f"{link(team.id, row.id)}" if len(owners) == 1 else
                 f"{lead} More than one member uses this phone, so your reply wasn't recorded. "
                 f"Answer here: {link(team.id, row.id)}")
     back += " Reply STOP to opt out."
@@ -435,6 +465,42 @@ async def receive(db, sid, sender, body, opt_out):
         return None
     message_id = await TX.reserve(db, site, "reply", row.team_id, owners[0])
     return message_id and (message_id, X.account_of(site), number, back)
+
+
+async def _heard(db, site, key, number, owner, row, membership_id, version, answer, before):
+    """The text back for an answer. None for the same answer sent again, which
+    was told already, nor past HEARD_A_DAY, so two machines can't go on all
+    night. It counts as a small text (texting.small_share)."""
+    if before == (answer, version, "text") or not X.sending_ready(site):
+        return None
+    if await db.scalar(select(func.count(TextMessage.id)).where(
+            TextMessage.purpose == "answered", TextMessage.number_key == key,
+            TextMessage.created_at > X.now() - timedelta(days=1))) >= HEARD_A_DAY:
+        return None
+    team = await db.get(Team, row.team_id)
+    asked = await db.scalar(select(func.max(TeamCalloutRevision.number)).where(
+        TeamCalloutRevision.callout_id == row.id, TeamCalloutRevision.asks_again.is_(True)))
+    title = await db.scalar(select(TeamCalloutRevision.title).where(TeamCalloutRevision.callout_id == row.id)
+                            .order_by(TeamCalloutRevision.number.desc()).limit(1))
+    back = got_it(team, row.id, title, answer, changed=asked is not None and version < asked)
+    message_id = await TX.reserve(db, site, "answered", row.team_id, owner)
+    return message_id and (message_id, X.account_of(site), number, back)
+
+
+async def _start_again(db, site, key, number, reply):
+    """START: bring back what STOP ended, and say for which teams. Once a day
+    at most, so STOP and START in turn can't run up the bill."""
+    came_back = await TX.phone_said_start(db, key) if X.sending_ready(site) else None
+    if came_back is None:
+        return None
+    db.add(reply)
+    owner, teams = came_back
+    if await db.scalar(select(TextMessage.id).where(
+            TextMessage.purpose == "restart", TextMessage.number_key == key,
+            TextMessage.created_at > X.now() - timedelta(days=1)).limit(1)) is not None:
+        return None
+    message_id = await TX.reserve(db, site, "restart", None, owner)
+    return message_id and (message_id, X.account_of(site), number, TX.restart_text(teams))
 
 
 async def reported(db, message_id, sid, status, error_code):

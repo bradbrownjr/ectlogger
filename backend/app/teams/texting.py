@@ -67,6 +67,14 @@ def code_text(team_name, code):
             "It works for 10 minutes. Reply STOP to opt out.")
 
 
+def restart_text(team_names):
+    shown = [short_name(name) for name in team_names[:3]]
+    more = len(team_names) - len(shown)
+    return (f"ECTLogger: You're signed up again for texts from {', '.join(shown)}"
+            + (f" and {more} more" if more else "") + ". Msg frequency varies. Msg & data rates may apply. "
+            "Reply HELP for help, STOP to opt out.")
+
+
 def welcome_text(team_name):
     return (f"ECTLogger, {short_name(team_name)}: You're signed up for texts about deployments, exercises and drills. "
             "Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.")
@@ -180,11 +188,17 @@ async def withdraw(db, how, *where):
     return sorted({row.team_id for row in rows})
 
 
+async def _no_way_back(db, *where):
+    """START from the phone no longer brings these back."""
+    await db.execute(update(TextConsent).where(TextConsent.withdrawn_how == "stop", *where).values(withdrawn_how="stop_final"))
+
+
 async def left_team(db, membership):
     """Leaving a team ends its texts for good: coming back takes a new agreement."""
     if membership.user_id is not None:
-        await withdraw(db, "left_team", TextConsent.user_id == membership.user_id,
-                       TextConsent.team_id == membership.team_id)
+        theirs = TextConsent.user_id == membership.user_id, TextConsent.team_id == membership.team_id
+        await withdraw(db, "left_team", *theirs)
+        await _no_way_back(db, *theirs)
 
 
 async def before_merge(db, source_id, target_id):
@@ -203,6 +217,7 @@ async def before_merge(db, source_id, target_id):
         record_team_history(db, team_id, "member.texts_off", None, own, {"how": "account_merged"},
                             actor_label="ECTLogger")
     await db.flush()
+    await _no_way_back(db, TextConsent.user_id == source_id)
 
 
 async def phone_said_stop(db, key):
@@ -213,13 +228,56 @@ async def phone_said_stop(db, key):
     owners = {row.user_id: row for row in await db.scalars(select(TextNumber).where(TextNumber.number_key == key))}
     standing = (await db.execute(select(TextConsent.user_id, TextConsent.team_id).distinct().where(
         TextConsent.number_key == key, TextConsent.withdrawn_at.is_(None)))).all()
-    await withdraw(db, "stop", TextConsent.number_key == key)
+    # START brings back only what the phone's holder had agreed to. Someone who
+    # typed this number and never confirmed it gets nothing from the holder's START.
+    held = [user_id for user_id, row in owners.items() if row.confirmed_at is not None]
+    await withdraw(db, "stop", TextConsent.number_key == key, TextConsent.user_id.in_(held))
+    await withdraw(db, "stop_final", TextConsent.number_key == key, TextConsent.user_id.not_in(held))
     for user_id, team_id in standing:
         own = await db.scalar(select(TeamMembership).where(
             TeamMembership.team_id == team_id, TeamMembership.user_id == user_id))
         record_team_history(db, team_id, "member.texts_off", await db.get(User, user_id), own, {"how": "stop"})
     for number in owners.values():
         number.confirmed_at = number.code_hash = number.code_expires_at = None
+
+
+async def phone_said_start(db, key):
+    """START came from this phone, and Twilio has told the person they are
+    signed up again. So they are: each agreement STOP ended stands again, on
+    the same words, for an account that had confirmed this number and is still
+    on that team, while the team uses texts. Never one ended any other way: only
+    the last thing that happened to a team's agreement counts. The text itself
+    shows the phone is theirs, so no new code. Returns (an account's number,
+    names of every team that may text the phone now), or None when nothing came back."""
+    await db.flush()
+    back = {}
+    for number in (await db.scalars(select(TextNumber).where(TextNumber.number_key == key)
+                                    .order_by(TextNumber.id).execution_options(populate_existing=True))).all():
+        user = await db.get(User, number.user_id)
+        if number.number is None or user is None or not user.is_active:
+            continue
+        last = {row.team_id: row for row in await db.scalars(
+            select(TextConsent).where(TextConsent.user_id == user.id).order_by(TextConsent.id))}
+        for team_id, row in last.items():
+            if row.withdrawn_how != "stop" or row.number_key != key:
+                continue
+            own = await db.scalar(select(TeamMembership).join(Team, Team.id == TeamMembership.team_id).where(
+                TeamMembership.team_id == team_id, TeamMembership.user_id == user.id,
+                TeamMembership.stage.in_(TEAMMATE_STAGES), Team.texting_enabled.is_(True), Team.archived_at.is_(None)))
+            if own is None:
+                continue
+            db.add(TextConsent(user_id=user.id, team_id=team_id, number_key=key, notice_version=row.notice_version,
+                               notice_text=row.notice_text, agreed_at=X.now()))
+            record_team_history(db, team_id, "member.texts_on", user, own, {"how": "start"})
+            number.confirmed_at = number.confirmed_at or X.now()
+            number.code_hash = number.code_expires_at = None
+            back[user.id] = number
+    if not back:
+        return None
+    await db.flush()
+    ids = {team_id for team_id, user_id, _ in (await db.execute(agreed(select(Team.id)))).all() if user_id in back}
+    names = list(await db.scalars(select(Team.name).where(Team.id.in_(ids)).order_by(func.lower(Team.name))))
+    return next(iter(back.values())), names
 
 
 async def hand_over(db, prepared, *, useful_for=None):

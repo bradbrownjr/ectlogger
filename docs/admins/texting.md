@@ -65,9 +65,9 @@ ECTLogger sends with the API key, so you can cancel that key without changing th
 
 **Check with Twilio** asks Twilio whether the settings work and the number can send texts. It sends no text. It can't tell whether the number has been approved, which Twilio shows on the number's own page.
 
-**Most texts a month** stops the bill from running away. When the count reaches it, no text goes out until the first of the next month (UTC). The last fifth is kept for deployments, so confirmation codes stop sooner. The count is of texts ECTLogger sends. Twilio also [charges for each text it receives](https://www.twilio.com/docs/messaging/api/message-resource), and ECTLogger can't limit those.
+**Most texts a month** stops the bill from running away. When the count reaches it, no text goes out until the first of the next month (UTC). The last fifth is kept for deployments, so other texts, such as confirmation codes and the reply to an answer, stop sooner. The count is of texts ECTLogger sends. Twilio also [charges for each text it receives](https://www.twilio.com/docs/messaging/api/message-resource), and ECTLogger can't limit those.
 
-A deployment is usually two segments a person. In December 2026 a segment cost about 1.3 cents from a US local number, [phone company fees](https://www.twilio.com/en-us/sms/pricing/us) included, and that is the figure the cost estimate uses.
+A deployment is usually two segments a person, and one more to confirm each answer. In December 2026 a segment cost about 1.3 cents from a US local number, [phone company fees](https://www.twilio.com/en-us/sms/pricing/us) included, and that is the figure the cost estimate uses.
 
 ## Replies
 
@@ -96,7 +96,17 @@ Only the member can sign up, on their own record: see [Get texts from ECTLogger]
 
 ECTLogger keeps the words each member saw, when they agreed, and when they stopped. A sign-up ends when the member stops it, changes their number, or leaves the team.
 
-A member who replies **STOP** is blocked by Twilio from every text your number sends, whatever team it is for. ECTLogger ends their sign-ups on every team at the same time. To get texts again they text **START** from the same phone, then sign up again on their record.
+A member who replies **STOP** is blocked by Twilio from every text your number sends, whatever team it is for. ECTLogger ends their sign-ups on every team at the same time. When they text **START** from the same phone, ECTLogger brings those sign-ups back for the teams they are still on that use texts, and texts them the names.
+
+### Say more when someone stops
+
+Twilio, not ECTLogger, answers a STOP, and its usual reply doesn't name ECTLogger or say that emails still come. With a local number you can write your own, using Twilio's [Advanced Opt-Out](https://www.twilio.com/docs/messaging/tutorials/advanced-opt-out):
+
+1. In Twilio, put the number in a Messaging Service. See step 3 of [Replies](#replies).
+2. On the service's opt-out page, turn on Advanced Opt-Out. Twilio says only its support can turn it off again.
+3. Set the reply to an opt-out to: *You won't get any more texts from ECTLogger, for any team. Emails still come. Reply START to get texts again.*
+
+A US toll-free number always sends its own reply to STOP, so yours won't show.
 
 ## On a test server
 

@@ -21,7 +21,8 @@ from sqlalchemy import func, select, update
 
 from app.config import settings
 from app.models import (
-    SupportSettings, Team, TeamCalloutAnswer, TeamHistory, TextConsent, TextMessage, TextNumber, TextReply,
+    SupportSettings, Team, TeamCalloutAnswer, TeamHistory, TeamMembership, TextConsent, TextMessage, TextNumber,
+    TextReply, User,
 )
 from app.services import texting as X
 from app.teams import callout_texts as T
@@ -139,7 +140,7 @@ async def test_the_words(t):
     body = sent["Body"]
     assert body.startswith(f"ECTLogger, {t.team.name}: EXERCISE. Standby: Storm \"standby\" - east. Answer by ")
     assert f"{HERE}/teams/{t.team.id}/deployments/{callout['id']}" in body and body.endswith("Reply STOP to opt out.")
-    assert ASK not in body and "Reply 1 if available, 2 if not, 3 for a call." in body
+    assert ASK not in body and "Reply 1 if available, 2 if not, 3 to ask your team for a call." in body
     assert X.segments(body) == 2  # plain letters, not 70 to a segment
     assert sent["StatusCallback"].startswith(f"{HERE}{X.STATUS_PATH}?m=") and sent["ValidityPeriod"] == "3600"
 
@@ -157,7 +158,7 @@ async def test_the_preview_is_what_goes(t):
            "audience": {"kind": "team"}}
     shown = await t.call("POST", "/text-preview", ask)
     assert shown["count"] == 3 and shown["left"] == 200 and shown["segments"] == 2
-    assert shown["cost"] == round(3 * 2 * X.SEGMENT_COST, 2)
+    assert shown["cost"] == round(3 * (2 + 1) * X.SEGMENT_COST, 2)  # and one to say each answer was heard
     why = {p["membership_id"]: p["reason"] for p in shown["without"]}
     assert why[t.ids["paper"]] == "no_account" and why[t.ids["unit_in"]] == "not_signed_up"
     assert "555" not in str(shown) and t.twilio.sent == [] and await rows(t) == []
@@ -467,7 +468,13 @@ async def test_a_plain_reply_is_an_answer(t, said, answer):
     found = t.person(body, "member")["answers"]
     assert [(a["answer"], a["channel"], a["revision"], a["recorded_by"]) for a in found] == [(answer, "text", 1, None)]
     assert t.person(body, "teammate")["answers"] == [] and body["counts"]["reached"] == 0
-    assert to(t) == []  # nothing to pay for
+    # They are told it was heard, in one segment, and not again for the same answer.
+    told = {"available": "You're marked available: Storm standby.", "unavailable": "You're marked unavailable: Storm standby.",
+            "needs_call": "Your team can see that you want a call: Storm standby."}[answer]
+    back = t.twilio.sent[0]["Body"]
+    assert f"Got it. {told} To change your answer, reply 1, 2 or 3." in back and X.segments(back) == 1 and to(t) == ["member"]
+    await reply(t, "member", said)
+    assert to(t) == []
     assert (await t.read(callout, "member"))["my_answers"][0]["channel"] == "text"
 
 
@@ -492,6 +499,22 @@ async def test_a_reply_answers_the_version_that_was_texted(t):
     await reply(t, "member", "1")
     member = t.person(await t.read(callout), "member")
     assert member["answers"][0]["revision"] == 1 and member["to_call"] == "earlier"
+    assert "has changed since that text. Answer the new version here: https://" in t.twilio.sent[-1]["Body"]
+
+
+async def test_a_changed_answer_is_acknowledged_until_the_days_limit(t):
+    callout = await t.open("member", also_text=True)
+    to(t)
+    for said in ["1", "2"] * T.HEARD_A_DAY:
+        await reply(t, "member", said)
+    assert to(t) == ["member"] * T.HEARD_A_DAY
+    assert t.person(await t.read(callout), "member")["answers"][0]["answer"] == "unavailable"
+
+
+def test_a_long_title_is_left_out_of_the_acknowledgement():
+    team = SimpleNamespace(id=1, name="Example County ARES")
+    said = T.got_it(team, 1, "A very long title about a coastal storm " * 3, "available", changed=False)
+    assert "coastal" not in said and X.segments(said) == 1
 
 
 @pytest.mark.parametrize("said", ["yes but not till 8", "12", "who is this", "1 2", "", "\U0001f44d"])
@@ -640,6 +663,70 @@ async def test_stop_ends_every_teams_texts(t, said):
     assert await t.db.scalar(select(TextNumber.confirmed_at).where(TextNumber.user_id == t.users["member"].id)) is None
     await t.open("teammate", also_text=True)
     assert to(t) == ["teammate"]
+
+
+@pytest.mark.parametrize("said", ["START", "unstop", "Start."])
+async def test_start_brings_back_what_stop_ended(t, said):
+    other = await create_team(t.db, name="Another team", creator=t.users["team_admin"])
+    other.texting_enabled = True
+    t.db.add(TeamMembership(team_id=other.id, user_id=t.users["member"].id, stage="active", created_at=X.now(), stage_changed_at=X.now()))
+    await t.db.commit()
+    await sign_up(t, "member", team_id=other.id)
+    await reply(t, "member", "STOP")
+    assert to(t) == []
+    await reply(t, "member", said, OptOutType="START")
+    body = t.twilio.sent[0]["Body"]
+    assert "signed up again for texts from Another team, " in body and body.endswith("STOP to opt out.") and to(t) == ["member"]
+    rows_ = (await t.db.execute(select(TextConsent.withdrawn_how, TextConsent.notice_text).where(
+        TextConsent.user_id == t.users["member"].id).order_by(TextConsent.id))).all()
+    assert rows_ == [("stop", "words")] * 2 + [(None, "words")] * 2  # the old record stays
+    await t.open("member", also_text=True)
+    assert to(t) == ["member"]
+    # Again and again: it still works, and only the first is answered.
+    await reply(t, "member", "STOP")
+    await reply(t, "member", said)
+    assert to(t) == []
+    await t.open("member", also_text=True)
+    assert to(t) == ["member"]
+
+
+@pytest.mark.parametrize("how", ["stopped in the app", "left and came back", "banned", "team off", "site off", "new number",
+                                 "never stopped"])
+async def test_start_brings_back_nothing_else(t, how):
+    member = t.users["member"].id
+    if how == "stopped in the app":
+        await t.db.execute(update(TextConsent).where(TextConsent.user_id == member).values(withdrawn_at=X.now(), withdrawn_how="member"))
+        await t.db.commit()
+    if how != "never stopped":
+        await reply(t, "member", "STOP")
+    if how == "left and came back":
+        await TX.left_team(t.db, await t.db.get(TeamMembership, t.ids["member"]))
+    elif how == "banned":
+        await t.db.execute(update(User).where(User.id == member).values(is_active=False))
+    elif how == "team off":
+        await t.db.execute(update(Team).where(Team.id == t.team.id).values(texting_enabled=False))
+    elif how == "site off":
+        await site(t.db, "signup")
+    elif how == "new number":
+        await t.db.execute(update(TextNumber).where(TextNumber.user_id == member).values(number_key=X.number_key("+12075550199")))
+    await t.db.commit()
+    before = await t.db.scalar(select(func.count(TextConsent.id)))
+    await reply(t, "member", "START", OptOutType="START")
+    assert to(t) == [] and await t.db.scalar(select(func.count(TextConsent.id))) == before
+
+
+async def test_start_gives_nothing_to_someone_who_only_typed_the_number(t):
+    """They agreed with somebody else's number and never confirmed it. The holder's START isn't theirs."""
+    stranger = t.users["unit_in"].id
+    key = X.number_key(PHONES["member"])
+    t.db.add(TextNumber(user_id=stranger, number=PHONES["member"], number_key=key, created_at=X.now(), code_tries=0))
+    t.db.add(TextConsent(user_id=stranger, team_id=t.team.id, number_key=key, notice_version="1", notice_text="words", agreed_at=X.now()))
+    await t.db.commit()
+    await reply(t, "member", "STOP")
+    await reply(t, "member", "START")
+    standing = (await t.db.scalars(select(TextConsent.user_id).where(TextConsent.withdrawn_at.is_(None), TextConsent.number_key == key))).all()
+    assert standing == [t.users["member"].id]
+    assert await t.db.scalar(select(TextNumber.confirmed_at).where(TextNumber.user_id == stranger)) is None
 
 
 @pytest.mark.parametrize("said", ["end of shift at 6", "cancel that, I can come", "please stop by my house first", "START", "help"])

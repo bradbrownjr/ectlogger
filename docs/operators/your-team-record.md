@@ -209,9 +209,11 @@ If the section says ECTLogger can't send texts yet, you are done for now. Your s
 
 The number you sign up with is separate from the **Cell phone** on your record, and your team isn't shown it. It is the same for every team you are on, so you confirm it once. **Change number** stops texts from your other teams too, and the page names them, so sign up again on your record there.
 
-When a text asks whether you can help, reply **1** if you are available, **2** if not, or **3** if you want a call. Send only the number. Your team's leaders can read anything else you write, but it isn't counted as an answer. If you were texted about more than one deployment, ECTLogger may text you a link to answer instead. You can also open the link and answer there, which lets you add times.
+When a text asks whether you can help, reply **1** if you are available, **2** if not, or **3** if you want someone on the team to call you, for example to ask a question. Send only the number. ECTLogger texts back that your answer was recorded, and you can change it by replying again. Your team's leaders can read anything else you write, but it isn't counted as an answer. If you were texted about more than one deployment, ECTLogger may text you a link to answer instead. You can also open the link and answer there, which lets you add times.
 
-**Stop texts** ends this team's texts. Replying **STOP** to a text ends them from every team on ECTLogger. To undo a STOP, text **START** from the same phone, then sign up again on your record. Leaving the team ends its texts for good, and coming back takes a new sign-up.
+**Stop texts** ends this team's texts. Replying **STOP** to a text ends them from every team on ECTLogger. Emails still come.
+
+If you change your mind, text **START** from the same phone. That brings back the texts your STOP ended, for the teams you are still on that use texts, and ECTLogger texts you their names. If you hear nothing, look at your record and sign up again there. START doesn't bring back texts you ended with **Stop texts**. Leaving the team ends its texts for good, and coming back takes a new sign-up.
 
 **Okay to text**, in the same tab, is a different thing: it tells teammates they may text you from their own phones.
 

@@ -454,6 +454,8 @@ async def test_a_merge_never_brings_back_texts_somebody_ended(client, db, world,
     await db.commit()
     await db.execute(update(TeamMembership).where(TeamMembership.user_id == pat.id).values(stage="active"))
     await db.commit()
+    if kept == "stopped":  # nor does START
+        assert await TX.phone_said_start(db, X.number_key(CELL)) is None
     # Someone who never said otherwise keeps their texts.
     assert await may_text(db, team) == ({(team.id, pat.id)} if kept == "never signed up" else set())
 

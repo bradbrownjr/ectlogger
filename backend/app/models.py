@@ -4778,7 +4778,8 @@ class TextConsent(Base):
     notice_text = Column(Text, nullable=False)  # the words shown beside the box they ticked
     agreed_at = Column(UTCDateTime, nullable=False)
     withdrawn_at = Column(UTCDateTime)
-    withdrawn_how = Column(String(20))  # member, number_changed, left_team, stop, account_merged
+    withdrawn_how = Column(String(20))  # member, number_changed, left_team, account_merged,
+    # stop (START from the phone brings it back), stop_final (it doesn't)
 
 
 class TextMessage(Base):
@@ -4795,7 +4796,7 @@ class TextMessage(Base):
     __table_args__ = (UniqueConstraint("callout_id", "revision_number", "number_key", name="uq_text_message_callout"),)
 
     id = Column(Integer, primary_key=True)
-    purpose = Column(String(20), nullable=False)  # code, welcome, deployment, reply
+    purpose = Column(String(20), nullable=False)  # code, welcome, deployment, reply, answered, restart
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
     number_key = Column(String(64), nullable=False, index=True)
@@ -4821,7 +4822,7 @@ class TextReply(Base):
 
     id = Column(Integer, primary_key=True)
     provider_sid = Column(String(34), nullable=False, unique=True)
-    meaning = Column(String(20), nullable=False)  # stop, answer, unclear, or none when nothing was open
+    meaning = Column(String(20), nullable=False)  # stop, start, answer, unclear, or none when nothing was open
     user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
     callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), index=True)
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), index=True)
