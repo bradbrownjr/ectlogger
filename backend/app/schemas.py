@@ -1578,6 +1578,13 @@ class CheckInCreate(CheckInBase):
     # time (CheckIn.time_not_recorded). Ignored on a running net, where a
     # check-in is always stamped as it happens.
     checked_in_at: Optional[datetime] = None
+    # Given to the entry on the device that typed it. The same id sent again
+    # (the connection dropped before the answer came) returns the check-in
+    # already logged.
+    client_id: Optional[str] = Field(None, min_length=8, max_length=36, pattern=r'^[A-Za-z0-9-]+$')
+    # Only on an entry that waited for a connection: how long ago it was
+    # typed (services/queued_check_ins.py).
+    queued_seconds: Optional[float] = Field(None, ge=0, allow_inf_nan=False)
 
     # On CheckInCreate/CheckInUpdate only, never CheckInBase: CheckInResponse
     # inherits it, and a stored pre-rule value would then fail every read.
@@ -1710,6 +1717,22 @@ class CheckInResponse(CheckInBase):
                 },
             })
         return result
+
+
+class CheckInDifference(BaseModel):
+    """A queued entry's value that isn't what the log says. field: a check-in
+    field, "status", or a custom field's name."""
+    field: str
+    logged: str
+    entered: str
+
+
+class CheckInCreated(CheckInResponse):
+    """merged: the station was already logged, so a queued entry became part
+    of that check-in (services/queued_check_ins.py)."""
+    merged: bool = False
+    differences: List[CheckInDifference] = Field(default_factory=list)
+
 
 
 class ExpectedCodeResponse(BaseModel):

@@ -1665,6 +1665,7 @@ const NetView: React.FC = () => {
     refreshCheckIns,
     handleCallsignLookup,
     handleCheckIn,
+    submitCheckIn,
     handleStatusChange,
     handleDeleteCheckIn,
     handleMarkChannel,
@@ -1921,6 +1922,8 @@ const NetView: React.FC = () => {
         userActiveCheckIn={userActiveCheckIn}
         netStats={netStats}
         onShowProfile={(userId: number) => { setProfileCallsign(null); setProfileUserId(userId); }}
+        fieldDefinitions={fieldDefinitions as any[]}
+        onQueuedCheckInsSent={fetchCheckIns}
         activeSites={reportingSites(siteCoverage.sites).length > 0 ? activeSiteNames(checkIns, siteCoverage.sites) : null}
         countdownTime={countdownTime}
         lobbyOpensCountdown={lobbyOpensCountdown}
@@ -3097,7 +3100,7 @@ const NetView: React.FC = () => {
       <BulkCheckIn
         open={bulkCheckIn.open}
         onClose={bulkCheckIn.onClose}
-        netId={Number(netId)}
+        submitCheckIn={submitCheckIn}
         onCheckInsAdded={fetchCheckIns}
         fieldConfig={net?.field_config}
         ws={ws}

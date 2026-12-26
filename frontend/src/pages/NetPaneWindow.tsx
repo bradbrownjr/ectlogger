@@ -42,6 +42,7 @@ import { useCheckInListData } from '../hooks/useCheckInListData';
 import { useLatestHandlers } from '../hooks/useLatestHandlers';
 import { useSneakInHighlight } from '../components/netview/sneakInHighlight';
 import { CheckInFormState } from '../components/netview/CheckInFormDialog';
+import WaitingCheckInsChip from '../components/netview/WaitingCheckInsChip';
 import { canHearApi } from '../services/api';
 import { getNetActions } from '../utils/netActions';
 import { chatGraceMinutes } from '../utils/netLog';
@@ -616,6 +617,7 @@ const NetPaneWindow: React.FC = () => {
             <Button variant="contained" onClick={handleCheckIn} disabled={!checkInForm.callsign} size="small">
               Add
             </Button>
+            <WaitingCheckInsChip netId={Number(netId)} fieldDefinitions={fieldDefinitions as any[]} onSent={fetchCheckIns} />
           </Box>
         </Paper>
       )}

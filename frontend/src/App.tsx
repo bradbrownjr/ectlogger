@@ -46,6 +46,7 @@ import Traffic from './pages/Traffic';
 import Navbar from './components/Navbar';
 import ProfileSetupDialog from './components/ProfileSetupDialog';
 import ChangelogNotification from './components/ChangelogNotification';
+import CheckInQueueSender from './components/CheckInQueueSender';
 import MaintenanceBanner from './components/MaintenanceBanner';
 import UpdateAvailableBanner from './components/UpdateAvailableBanner';
 import TrainingBanner from './components/TrainingBanner';
@@ -268,6 +269,8 @@ const AppRoutes: React.FC = () => {
       {isAuthenticated && !isPaneWindow && <ProfileSetupDialog />}
       {/* A short message that outlives a page change (utils/flashNotice.ts) */}
       <FlashNotice />
+      {/* Sends check-ins that waited for a connection, from any page */}
+      <CheckInQueueSender />
       {showChangelog && !isPaneWindow && <ChangelogNotification />}
       <Box component="main" sx={{ flexGrow: 1, bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'auto', minHeight: 0 }}>
         {/* Shows while the Teams pages download */}

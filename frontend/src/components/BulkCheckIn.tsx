@@ -16,7 +16,7 @@ import CropSquareIcon from '@mui/icons-material/CropSquare';
 import { Rnd } from 'react-rnd';
 import { useFloatingRect } from '../hooks/useFloatingRect';
 import { FLOATING_DRAG_CANCEL, fitFloatingRect, floatingPageSize } from '../utils/floatingWindow';
-import { checkInApi } from '../services/api';
+import type { CheckInActions } from './netview/checkInActions';
 import { getErrorMessage } from '../utils/apiErrors';
 import { CHECKIN_TOGGLEABLE_FIELDS } from '../utils/checkInFields';
 
@@ -30,7 +30,7 @@ interface FieldConfig {
 interface BulkCheckInProps {
   open: boolean;
   onClose: () => void;
-  netId: number;
+  submitCheckIn: CheckInActions['submitCheckIn'];
   onCheckInsAdded: () => void;
   fieldConfig?: FieldConfig;
   ws: WebSocket | null;
@@ -63,11 +63,11 @@ const STATUS_SHORTCUTS: Record<string, string> = {
   'o': 'checked_out',     // Out / Checked Out
 };
 
-const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, netId, onCheckInsAdded, fieldConfig, ws }) => {
+const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, submitCheckIn, onCheckInsAdded, fieldConfig, ws }) => {
   const [minimized, setMinimized] = useState(false);
   const [bulkText, setBulkText] = useState('');
   const [processing, setProcessing] = useState(false);
-  const [results, setResults] = useState<{ success: number; failed: number; errors: string[] }>({ success: 0, failed: 0, errors: [] });
+  const [results, setResults] = useState<{ success: number; queued: number; failed: number; errors: string[] }>({ success: 0, queued: 0, failed: 0, errors: [] });
   const [showResults, setShowResults] = useState(false);
 
   // Tell every connected client this window is open, so they can show a
@@ -227,6 +227,7 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, netId, onCheck
     const parsed = parseCheckIns(bulkText);
     
     let success = 0;
+    let queued = 0;
     let failed = 0;
     const errors: string[] = [];
     
@@ -238,7 +239,7 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, netId, onCheck
       }
       
       try {
-        await checkInApi.create(netId, {
+        const result = await submitCheckIn({
           callsign: checkIn.callsign,
           name: checkIn.name || '',
           location: checkIn.location || '',
@@ -252,7 +253,8 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, netId, onCheck
           status: checkIn.status || 'checked_in',
           custom_fields: checkIn.custom_fields || {},
         });
-        success++;
+        if (result.queued) queued++;
+        else success++;
       } catch (error: any) {
         failed++;
         const detail = getErrorMessage(error, 'Unknown error');
@@ -260,11 +262,11 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, netId, onCheck
       }
     }
     
-    setResults({ success, failed, errors });
+    setResults({ success, queued, failed, errors });
     setShowResults(true);
     setProcessing(false);
     
-    if (success > 0) {
+    if (success + queued > 0) {
       onCheckInsAdded();
       setBulkText(''); // Clear on success
     }
@@ -420,6 +422,7 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, netId, onCheck
           sx={{ width: '100%' }}
         >
           {results.success > 0 && `Added ${results.success} check-in${results.success !== 1 ? 's' : ''}.`}
+          {results.queued > 0 && ` ${results.queued} waiting to send when the connection returns.`}
           {results.failed > 0 && ` ${results.failed} failed.`}
           {results.errors.length > 0 && (
             <Box component="span" sx={{ display: 'block', fontSize: '0.85em', mt: 0.5 }}>

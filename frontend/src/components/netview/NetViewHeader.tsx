@@ -48,6 +48,7 @@ import type { TopicPollAction } from './NetControlDialogs';
 import { formatHeaderFrequencyChip, frequencyChipTooltip } from '../../utils/frequencyList';
 import { isLogDue } from '../../utils/netLog';
 import WatchersChip from './WatchersChip';
+import WaitingCheckInsChip from './WaitingCheckInsChip';
 import NetToolbarBar from './NetToolbarBar';
 import { getNetToolbarItems } from './netToolbarItems';
 
@@ -88,6 +89,9 @@ export interface NetViewHeaderProps {
   // Opens the profile popup (UserProfileDialog) for a station in the
   // watchers list (WatchersChip).
   onShowProfile: (userId: number) => void;
+  // For WaitingCheckInsChip: field names, and reading the list again
+  fieldDefinitions: { name: string; label?: string | null }[];
+  onQueuedCheckInsSent: () => void;
   // Names of the net's sites with a station on right now; null on a net with no sites.
   activeSites: string[] | null;
   countdownTime: string | null;
@@ -178,6 +182,8 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
   userActiveCheckIn,
   netStats,
   onShowProfile,
+  fieldDefinitions,
+  onQueuedCheckInsSent,
   activeSites,
   countdownTime,
   lobbyOpensCountdown,
@@ -454,6 +460,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
               sx={{ fontFamily: 'monospace' }}
             />
           )}
+          <WaitingCheckInsChip netId={Number(netId)} fieldDefinitions={fieldDefinitions} onSent={onQueuedCheckInsSent} />
           {netStats && (
             <>
               {/* Checked out, then checked in, so the two add up to every

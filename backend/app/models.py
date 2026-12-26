@@ -688,6 +688,7 @@ class CheckIn(Base):
     # declared here so Alembic never proposes dropping them.
     __table_args__ = (
         Index('ix_check_ins_net_id_checked_in_at', 'net_id', 'checked_in_at'),
+        Index('ix_check_ins_net_id_client_id', 'net_id', 'client_id', unique=True),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -759,6 +760,9 @@ class CheckIn(Base):
     stay_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     stay_confirmed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    # The id the entry was given on the device that typed it, so one sent
+    # again after a lost connection is logged once (services/queued_check_ins.py).
+    client_id = Column(String(36), nullable=True)
 
     @validates('status')
     def _track_in_person(self, _key, status):

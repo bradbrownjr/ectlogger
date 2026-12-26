@@ -7,6 +7,7 @@ import { DETAIL_FIELDS, isFieldShown, withOnlyShownFields } from '../../utils/ch
 import { keepsSavedLocation, placeChoice } from '../../utils/stationPlace';
 import { withCheckIn } from '../../utils/checkInList';
 import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
+import { sendOrQueue } from '../../utils/checkInQueue';
 
 // ========== CHECK-IN ACTIONS ==========
 // The check-in row action handlers: create/edit/delete a check-in, change
@@ -108,6 +109,9 @@ export interface CheckInActionsDeps {
 export interface CheckInActions {
   handleCallsignLookup: (callsign: string) => Promise<void>;
   handleCheckIn: () => Promise<void>;
+  // Logs one check-in, or keeps it on this device while there is no
+  // connection (utils/checkInQueue.ts).
+  submitCheckIn: (data: Record<string, any>) => ReturnType<typeof sendOrQueue>;
   handleStatusChange: (checkInId: number, newStatus: string) => Promise<void>;
   // groupIds: every row of one station at one place, deleted together.
   handleDeleteCheckIn: (checkInId: number, groupIds?: number[]) => Promise<void>;
@@ -168,6 +172,15 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     lookupFilledRef.current = filled;
   };
 
+  const submitCheckIn = (data: Record<string, any>) => sendOrQueue({
+    netId: Number(netId),
+    netName: net?.name || 'the net',
+    userId: user?.id,
+    paperLog: isLogHeld(net),
+    frequencyId: (userNetRole?.role === 'NCS' && userNetRole.active_frequency_id) || net?.active_frequency_id
+      || (net?.frequencies?.length === 1 ? net.frequencies[0].id : null),
+  }, data);
+
   const handleCheckIn = async () => {
     // Validate required fields
     if (!checkInForm.callsign) {
@@ -194,7 +207,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
         }
         checkInData.checked_in_at = at;
       }
-      const response = await checkInApi.create(Number(netId), checkInData);
+      const result = await submitCheckIn(checkInData);
       lookupFilledRef.current = {};
 
       // Clear form for next check-in
@@ -227,7 +240,11 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       // routers/check_ins.py::create_check_in) -- and the list is ordered by
       // checked_in_at, so the newest row always belongs at the end. The
       // server's own broadcast may already have put it there (withCheckIn).
-      setCheckIns((prev: any[]) => withCheckIn(prev, response.data));
+      if (result.queued) {
+        setToastMessage('No connection. The check-in is saved on this device and sends itself when the connection returns.');
+      } else {
+        setCheckIns((prev: any[]) => withCheckIn(prev, result.checkIn));
+      }
 
       // Focus back on callsign field
       setTimeout(() => {
@@ -706,6 +723,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
   return {
     handleCallsignLookup,
     handleCheckIn,
+    submitCheckIn,
     handleStatusChange,
     handleDeleteCheckIn,
     handleMarkChannel,

@@ -11,7 +11,7 @@ from app.database import get_db
 from app.services.callsign_people import find_user_by_callsign, follow_callsign_correction
 from app.audit import record_net_event
 from app.models import CheckIn, CheckInRevision, CoverageSite, FieldDefinition, Net, NetStatus, User, UserRole, StationStatus, NetRole, Contact, Frequency
-from app.schemas import CheckInCreate, CheckInUpdate, CheckInResponse, ExpectedCodeResponse, VerifyIdentityRequest
+from app.schemas import CheckInCreate, CheckInCreated, CheckInUpdate, CheckInResponse, ExpectedCodeResponse, VerifyIdentityRequest
 from app.dependencies import get_current_user, get_current_user_optional
 from app.utils import display_callsign, looks_like_email_or_url
 from app.permissions import (
@@ -21,6 +21,7 @@ from app.permissions import (
 from app.auth import decrypt_mfa_secret, current_totp_codes
 from app.services.live_location import live_location_for_check_in
 from app.services.net_blocks import blocked_on_net
+from app.services.queued_check_ins import as_utc, entered_time, left_at, merge_into, same_as_next, station_at, waited_label
 from app.services.team_nets import (
     TEAM_ONLY_CHANGE_REFUSED, TEAM_ONLY_CHECK_IN_REFUSED, keeps_to_team, may_take_part,
 )
@@ -235,7 +236,72 @@ async def _held_log_time(db: AsyncSession, net: Net, given: Optional[datetime]) 
     return given
 
 
-@router.post("/nets/{net_id}/check-ins", response_model=CheckInResponse, status_code=status.HTTP_201_CREATED)
+async def _already_received(db: AsyncSession, net_id: int, client_id: Optional[str], user: User) -> Optional[CheckIn]:
+    """The check-in this account already sent under this id, when the answer
+    never reached the device and it sends it again."""
+    if not client_id:
+        return None
+    return (await db.execute(
+        select(CheckIn).options(selectinload(CheckIn.user)).where(
+            CheckIn.net_id == net_id, CheckIn.client_id == client_id, CheckIn.checked_in_by_id == user.id,
+        )
+    )).scalar_one_or_none()
+
+
+async def _merge_queued(
+    db: AsyncSession, net: Net, row: CheckIn, entry: CheckInCreate, entered_at: datetime,
+    status_in: StationStatus, matching_user: Optional[User], user: User, left_behind: List[CheckIn],
+) -> CheckInCreated:
+    """A station somebody else logged while this entry waited: one check-in,
+    at the earlier time (services/queued_check_ins.py). left_behind: its rows
+    at the place it had moved from by then."""
+    before = snapshot_check_in(row)
+    changes = [(row, before, "edit")]
+    for old in left_behind:
+        changes.append((old, snapshot_check_in(old), "edit"))
+        old.status = StationStatus.CHECKED_OUT
+        old.checked_out_at = entered_at
+    had_location = bool((row.location or '').strip())
+    differences = merge_into(row, entry, status_in, entered_at)
+    if not had_location and row.location:
+        row.grid_square = live_location_for_check_in(matching_user, row.location)
+    timed_earlier = as_utc(row.checked_in_at) == entered_at
+    changed = snapshot_check_in(row) != before
+    await record_check_in_changes(db, net, user, changes)
+    await db.commit()
+
+    if changed:
+        from app.main import manager, post_system_message
+        waited = waited_label(entered_at)
+        if timed_earlier and waited:
+            by = display_callsign(user)
+            await post_system_message(
+                net.id,
+                f"{row.callsign}'s check-in is now timed {waited} ago, when it was entered"
+                f"{f' by {by}' if by else ''} without a connection", db)
+        # Same event an edit sends: every viewer reads the list again.
+        await manager.broadcast({
+            "type": "status_change",
+            "data": {"id": row.id, "net_id": net.id, "user_id": row.user_id,
+                     "status": row.status, "callsign": row.callsign},
+            "timestamp": datetime.now(UTC).isoformat(),
+        }, net.id)
+        await _sync_contact_location(
+            db, callsign=row.callsign, name=row.name,
+            location=row.location if keeps_saved_location(
+                row.coverage_site_id, row.operating_position, row.status) else None,
+            skywarn_number=row.skywarn_number, matching_user=matching_user,
+        )
+
+    row = (await db.execute(
+        select(CheckIn).options(selectinload(CheckIn.user)).where(CheckIn.id == row.id)
+        .execution_options(populate_existing=True)
+    )).scalar_one()
+    created = CheckInCreated.from_orm(row)
+    return created.model_copy(update={"merged": True, "differences": differences})
+
+
+@router.post("/nets/{net_id}/check-ins", response_model=CheckInCreated, status_code=status.HTTP_201_CREATED)
 async def create_check_in(
     net_id: int,
     check_in_data: CheckInCreate,
@@ -253,23 +319,33 @@ async def create_check_in(
     
     if not net:
         raise HTTPException(status_code=404, detail="Net not found")
-    
+
+    received = await _already_received(db, net_id, check_in_data.client_id, current_user)
+    if received is not None:
+        return CheckInCreated.from_orm(received)
+
     # Allow check-ins in both LOBBY (pre-net staging) and ACTIVE (official net)
     # states. A net closed to finish its log (Net.log_held_since) also takes
     # them, from net control only, for stations from offline logs; stations
     # can't check themselves in once the net has closed.
     log_being_finished = net.status == NetStatus.CLOSED and net.log_held_since is not None
+    queued = check_in_data.queued_seconds is not None
     if net.status not in (NetStatus.ACTIVE, NetStatus.LOBBY) and not log_being_finished:
-        raise HTTPException(status_code=400, detail="Net is not active")
+        raise HTTPException(status_code=400, detail="This net has closed." if queued else "Net is not active")
     if log_being_finished and not await check_net_permission(db, net, current_user, ["NCS", "LOGGER"]):
         raise HTTPException(status_code=403, detail="This net has closed. Net control is finishing its log.")
 
     # A station from a paper log is logged at the time written on it, or as
     # "Not recorded" (stamped with the net's close, so it sorts last). On a
     # running net a check-in is always stamped as it happens.
-    held_time = await _held_log_time(db, net, check_in_data.checked_in_at) if log_being_finished else None
-    time_not_recorded = log_being_finished and held_time is None
-    logged_at = held_time or (net.closed_at if time_not_recorded else None)
+    # One that waited for a connection is logged at the time it was typed.
+    entered_at = entered_time(check_in_data.queued_seconds, net.created_at)
+    if entered_at is not None and log_being_finished and entered_at > as_utc(net.closed_at):
+        raise HTTPException(status_code=400, detail="The net had closed when this was entered.")
+    held_time = await _held_log_time(db, net, check_in_data.checked_in_at) \
+        if log_being_finished and entered_at is None else None
+    time_not_recorded = log_being_finished and held_time is None and entered_at is None
+    logged_at = entered_at or held_time or (net.closed_at if time_not_recorded else None)
 
     await _enforce_spam_guard(db, {
         'name': check_in_data.name,
@@ -406,6 +482,14 @@ async def create_check_in(
     # Check if this is a recheck (user previously checked in to this net)
     # Find the root (original) check-in for this callsign to use as parent_check_in_id,
     # and the latest row to know whether the station is currently still checked in.
+    #
+    # One writer at a time from here to the commit: when a connection comes
+    # back, several devices send the same station at once, and each would
+    # otherwise find nobody checked in.
+    await lock_sent_log(db, net)
+    received = await _already_received(db, net_id, check_in_data.client_id, current_user)
+    if received is not None:
+        return CheckInCreated.from_orm(received)
     result = await db.execute(
         select(CheckIn).where(
             CheckIn.net_id == net_id,
@@ -417,6 +501,11 @@ async def create_check_in(
     is_recheck = root_check_in is not None
     latest_check_in = existing_check_ins[-1] if existing_check_ins else None
     live_check_ins = [ci for ci in existing_check_ins if ci.status != StationStatus.CHECKED_OUT]
+    if entered_at is not None:
+        # The station as it was when the entry was typed, not as it is now
+        seen = station_at(existing_check_ins, entered_at)
+        latest_check_in = seen.before[-1] if seen.before else None
+        live_check_ins = seen.live
     latest_live = live_check_ins[-1] if live_check_ins else None
 
     def _place_of(row):
@@ -451,7 +540,22 @@ async def create_check_in(
         and check_in_data.frequency_id is not None
         and check_in_data.frequency_id != latest_check_in.frequency_id
     )
-    if latest_live and not frequency_changed and not moved:
+    duplicate_of = latest_live if latest_live and not frequency_changed and not moved else None
+    if duplicate_of is None and entered_at is not None and same_as_next(
+        seen, check_in_data.frequency_id, new_place, status_in == StationStatus.IN_PERSON,
+    ):
+        duplicate_of = seen.after
+    if duplicate_of is not None:
+        # A queued entry becomes part of the check-in already logged, when its
+        # sender may change that one. Asking for a role is refused, as it is
+        # with a connection.
+        asks_for_role = linked_user_id == current_user.id and (
+            check_in_data.self_role_choice in ("ncs", "logger") or roles_to_step_down)
+        if entered_at is not None and not asks_for_role \
+                and await may_edit_check_in(db, net, duplicate_of, current_user):
+            return await _merge_queued(
+                db, net, duplicate_of, check_in_data, entered_at, status_in, matching_user, current_user,
+                left_behind=live_check_ins if moved else [])
         raise HTTPException(
             status_code=400,
             detail=f"{check_in_data.callsign} is already checked in"
@@ -487,7 +591,8 @@ async def create_check_in(
     if is_recheck:
         # Track location change for system message
         location_changed = bool(
-            latest_check_in.location
+            latest_check_in is not None
+            and latest_check_in.location
             and location
             and latest_check_in.location != location
         )
@@ -557,6 +662,13 @@ async def create_check_in(
         )
     if logged_at is not None:
         check_in.checked_in_at = logged_at
+    check_in.client_id = check_in_data.client_id
+    if entered_at is not None:
+        # The station has left since the entry was typed
+        gone_at = left_at(seen, new_place)
+        if gone_at is not None:
+            check_in.status = StationStatus.CHECKED_OUT
+            check_in.checked_out_at = gone_at
     db.add(check_in)
 
     # Labels for the chat message, read before the moved rows change.
@@ -573,7 +685,7 @@ async def create_check_in(
         )
         # From a paper log, the station left when it was logged somewhere
         # new, and only rows from before then are left behind.
-        checkout_time = held_time or datetime.now(UTC)
+        checkout_time = entered_at or held_time or datetime.now(UTC)
         for row in live_check_ins:
             row_at = row.checked_in_at if row.checked_in_at.tzinfo else row.checked_in_at.replace(tzinfo=UTC)
             if held_time is not None and row_at > held_time:
@@ -602,6 +714,9 @@ async def create_check_in(
         ci_suffix = ""
     if log_being_finished:
         ci_suffix += " (added after the net closed)"
+    waited = waited_label(entered_at) if entered_at is not None else None
+    if waited:
+        ci_suffix += f" (entered {waited} ago without a connection)"
 
     # Post system message for check-in activity
     from app.main import post_system_message, manager as ws_manager
@@ -611,7 +726,7 @@ async def create_check_in(
             await post_system_message(net_id, f"{check_in_data.callsign} is traveling ({moved_from}){ci_suffix}", db)
         else:
             await post_system_message(net_id, f"{check_in_data.callsign} has rechecked from {moved_to_label} ({moved_from}){ci_suffix}", db)
-    elif is_recheck:
+    elif is_recheck and (entered_at is None or latest_check_in is not None):
         if location_changed:
             await post_system_message(net_id, f"{check_in_data.callsign} has rechecked from {new_location}{ci_suffix}", db)
         else:
@@ -770,7 +885,7 @@ async def create_check_in(
     result = await db.execute(
         select(CheckIn).options(selectinload(CheckIn.user)).where(CheckIn.id == check_in.id)
     )
-    return CheckInResponse.from_orm(result.scalar_one())
+    return CheckInCreated.from_orm(result.scalar_one())
 
 
 @router.get("/nets/{net_id}/check-ins", response_model=List[CheckInResponse])

@@ -468,8 +468,9 @@ export interface LogRevision {
 
 // Check-in API
 export const checkInApi = {
-  create: (netId: number, data: any) => 
-    api.post(`/check-ins/nets/${netId}/check-ins`, data),
+  // Through utils/checkInQueue.ts, which keeps it when there is no connection.
+  create: (netId: number, data: any, { timeout, background = false }: { timeout?: number; background?: boolean } = {}) =>
+    api.post(`/check-ins/nets/${netId}/check-ins`, data, { ...(background ? BACKGROUND_REQUEST_CONFIG : {}), timeout }),
   list: (netId: number, background = false, revision?: number) =>
     api.get(`/check-ins/nets/${netId}/check-ins`, { ...(background ? BACKGROUND_REQUEST_CONFIG : {}), params: { revision } }),
   update: (id: number, data: any) => 
