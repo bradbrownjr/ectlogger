@@ -4,7 +4,7 @@ summary: Adding files, links, written pages, checklists and pinned shared refere
 kind: How-to
 audience: Team administrators and library editors
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/library/
@@ -35,7 +35,7 @@ Each item is two lines: its title with its tags at the end (Draft, who can see i
 
 ## Add an item
 
-1. Click **Add to the library** and choose **Upload a file**, **Add a link**, **Write a page** or **Pin a shared reference**.
+1. Click **Add to the library** and choose **Upload a file**, **Add a link**, **Write a page**, **Start a quick-start plan** or **Pin a shared reference**.
 2. Fill in the form. Only the **Title** is required, plus the file, the **Web address**, the **Page text** or the **Shared reference** for that kind.
 3. Click **Save**.
 
@@ -62,6 +62,25 @@ Type the **Web address**. It must start with `http://` or `https://`. Anything e
 Type the **Page text**. The editor is the same one the net script uses, with a preview. For a checklist, click the **Checklist item** button to start a line with a box, or start the line yourself with `- [ ] `. The boxes are there for reading and printing. Ticking one saves nothing.
 
 A page can be up to 100,000 characters.
+
+### Start a quick-start plan
+
+The [ARES Plan](https://www.arrl.org/files/file/ARES%20Plan%20July%202025.pdf) asks each Emergency Coordinator for a basic quick-start plan for each scenario the community may face, such as a winter storm or a long power outage. **Start a quick-start plan** writes the first draft from records your team already has:
+
+1. Type the **Scenario**. It becomes the page's title.
+2. Choose the **Agencies** the plan covers. All of them are ticked to begin with.
+3. Choose a **Radio plan**. Only adopted plans are offered.
+4. Click **Start**. The draft opens, and from there it is a page like any other: **Edit** it, then [adopt it](#adopt-a-page-or-file).
+
+The page has the five parts the ARES Plan names:
+
+- **Agencies we serve** - What the team does for each agency, who may activate the team, who may accept, and who you report to, from [Served agencies](/docs/team-leads/served-agencies/).
+- **Frequencies** - The channels of the [radio plan](/docs/team-leads/radio-plan/) in order, with when to change to each. What each is used for is yours to fill in.
+- **How each is used** - A column beside each channel, left blank.
+- **Liaisons** - A line for each agency, with the names left blank.
+- **Stations** - Every place your team supports, from [Locations](/docs/team-leads/locations/). Put them in the order you would staff them.
+
+Anything your records don't say is a blank to fill in. The page is a copy: a later change to an agency or radio plan doesn't change it. Phone numbers are left out, so look them up on the agency's own record.
 
 ### Pin a shared reference
 

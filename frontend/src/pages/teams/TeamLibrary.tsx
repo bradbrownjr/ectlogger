@@ -8,10 +8,12 @@ import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LinkIcon from '@mui/icons-material/Link';
+import PostAddIcon from '@mui/icons-material/PostAdd';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import CardActionButton from '../../components/CardActionButton';
 import BackArrow from '../../components/teams/BackArrow';
 import LibraryItemDialog from '../../components/teams/library/LibraryItemDialog';
+import QuickStartDialog from '../../components/teams/library/QuickStartDialog';
 import LibraryItemRow from '../../components/teams/library/LibraryItemRow';
 import ReplaceFileDialog from '../../components/teams/library/ReplaceFileDialog';
 import { ReferenceEntry } from '../../components/teams/library/ReferenceList';
@@ -30,6 +32,7 @@ const panelPadding = { p: { xs: 2, sm: 3 } };
 
 type Dialog =
   | { type: 'add'; kind: TeamLibraryItemKind }
+  | { type: 'quick-start' }
   | { type: 'edit'; item: TeamLibraryItem }
   | { type: 'replace'; item: TeamLibraryItem }
   | { type: 'remove'; item: TeamLibraryItem };
@@ -151,6 +154,7 @@ function LibraryPage({ teamId }: { teamId: number }) {
           <MenuItem onClick={() => pick('file')} sx={{ minHeight: 44 }}><ListItemIcon><UploadFileIcon /></ListItemIcon><ListItemText>Upload a file</ListItemText></MenuItem>
           <MenuItem onClick={() => pick('link')} sx={{ minHeight: 44 }}><ListItemIcon><LinkIcon /></ListItemIcon><ListItemText>Add a link</ListItemText></MenuItem>
           <MenuItem onClick={() => pick('page')} sx={{ minHeight: 44 }}><ListItemIcon><ArticleOutlinedIcon /></ListItemIcon><ListItemText>Write a page</ListItemText></MenuItem>
+          <MenuItem onClick={() => { setMenu(null); setDialog({ type: 'quick-start' }); }} sx={{ minHeight: 44 }}><ListItemIcon><PostAddIcon /></ListItemIcon><ListItemText>Start a quick-start plan</ListItemText></MenuItem>
           <MenuItem onClick={() => pick('reference')} sx={{ minHeight: 44 }}><ListItemIcon><BookmarkBorderIcon /></ListItemIcon><ListItemText>Pin a shared reference</ListItemText></MenuItem>
         </Menu>
       </>}
@@ -158,6 +162,7 @@ function LibraryPage({ teamId }: { teamId: number }) {
       {/* ========== DIALOGS ========== */}
       {dialog?.type === 'add' && <LibraryItemDialog teamId={teamId} kind={dialog.kind} items={items} references={references ?? []}
         canPickPeople={Boolean(team?.actions.see_directory)} onClose={closeDialog} onSaved={loadLibrary} />}
+      {dialog?.type === 'quick-start' && <QuickStartDialog teamId={teamId} onClose={closeDialog} />}
       {dialog?.type === 'edit' && <LibraryItemDialog teamId={teamId} kind={dialog.item.kind} item={dialog.item} items={items} references={references ?? []}
         canPickPeople={Boolean(team?.actions.see_directory)} onClose={closeDialog} onSaved={loadLibrary} />}
       {dialog?.type === 'replace' && <ReplaceFileDialog teamId={teamId} item={dialog.item} onClose={closeDialog} onSaved={loadLibrary} />}

@@ -70,8 +70,8 @@ Package IDs are stable and go in commit messages. A prompt for one carries the s
 | # | Package | Model | Think | Reads |
 |---|---|---|---|---|
 | M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
+| M1B-4 | A draft SOP to export from the team's recorded policy decisions, naming its sources and claiming compliance with none of them (the quick-start plan half is built) | Sonnet | think | 5.20, 5.18 |
 | M4-7 | Maine annual CERT report: the July 31 report MEMA's CERT Guidebook (January 2025) asks of a county team (past 12 months' exercises and deployments, training completed and planned, roster with certifications, unit and duties), built from M4 activity, training records and the roster; the guidebook's definition covers CERT, ARES, RACES and CART teams. Date of birth is not kept, so the export leaves that column for the coordinator | Sonnet | think | 5.5; [MEMA CERT Guidebook](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc) |
-| M1B-4 | A quick-start plan for each scenario, filled in from the team's agency and radio plan records, and a draft SOP to export. Filling it in is not adopting it | Sonnet | think | 5.20, 5.14, 5.18 |
 | M4-4 | NH timecard export, rounded only in the file, and columns matched to what an agency's own attendance sheet asks for | Sonnet | think | 5.5, 5.19 |
 
 M1C-6 waits for the Section Emergency Coordinator's own check sheet.
