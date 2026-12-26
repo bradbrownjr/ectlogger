@@ -131,14 +131,14 @@ export default function TeamHome() {
           </Box>
         </Stack>
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          {/* First steps come before other work. Only team administrators of an open team may work through setup. */}
+          {isAuthenticated && team.actions.manage_grants && <GettingStarted teamId={team.id} userId={user?.id}
+            setupUnfinished={Boolean(team.setup_unfinished)} />}
           {/* Attention is personal, and leaves the space free for viewers with nothing due. */}
           {isAuthenticated && <NeedsAttention teamId={team.id} />}
           <RecentRecords teamId={team.id} boards={boards} />
         </Stack>
       </Box>
-      {/* Only team administrators of an open team may work through setup. */}
-      {isAuthenticated && team.actions.manage_grants && <GettingStarted teamId={team.id} userId={user?.id}
-        setupUnfinished={Boolean(team.setup_unfinished)} />}
       {share && readsShare && <SectionSummary share={share} />}
       {links && readsLinks && <SectionLinks links={links} />}
       {starting && <StartPlanned team={team.id} plan={starting} dismiss={() => setStarting(undefined)} go={(started) => {

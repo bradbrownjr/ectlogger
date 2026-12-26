@@ -707,7 +707,7 @@ The team bar uses the same measured row for navigation. Overview and the section
 
 ## Page Width
 
-The team dashboard, team title and team bar use the full width, as the net view does. The dashboard has a two-thirds column for Open now, Coming up and Team nets, and a one-third column for Needs attention and recent records. The panels stack on a phone, with Open now first. When there is nothing in the right column, the left fills the row.
+The team dashboard, team title and team bar use the full width, as the net view does. The dashboard has a two-thirds column for Open now, Coming up and Team nets, and a one-third column for Getting started, Needs attention and recent records, in that order. The panels stack on a phone, with Open now first. When there is nothing in the right column, the left fills the row.
 
 Other pages use one of two `Container` widths.
 
