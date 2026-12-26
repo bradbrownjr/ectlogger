@@ -4,7 +4,7 @@ summary: Adding a station, sorting the list, editing a row in place, fixing a mi
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/logging-check-ins/
@@ -33,6 +33,21 @@ On a phone or a narrow window, NCS and Logger also get a collapsible **New Check
 When you type a callsign into the check-in form and move on to the next field, ECTLogger fills in that station's Name, Location, and Spotter # from their profile. Anything their profile leaves blank, or everything if they have no account, comes from what net control entered for them last time. A station using location awareness gets the town its GPS position is in, such as `Waterboro, ME`, instead of a grid square; hover over the location in the check-in list to see the grid. If you correct the callsign, the new station's details replace the ones filled in for the old one, but anything you typed yourself is left alone. Only fields this net shows are ever filled. A field the net has turned off is never filled in or sent, so a profile field you can't see can't stop you saving the check-in.
 
 On a net with [sites](/docs/net-managers/sites/), the form has a **Site** box ahead of Location for where the station is tonight: a shelter, Home, Field Deployed, or Traveling. [Stations at sites](/docs/net-control/stations-at-sites/) covers it, and what happens when a station checks in from somewhere new.
+
+## When the connection drops
+
+Keep logging. A check-in that can't reach ECTLogger is saved on your device, the form clears for the next caller, and a chip in the title row (or beside **Add** in a detached list) counts what's **waiting to send**. Click it to see them. They send themselves, in order, when the connection returns, even if you reload the page or have moved to another one. Each is logged at the time you typed it, and the activity log says how long it waited.
+
+If somebody else logged the same station in the meantime, it stays one check-in, with the earlier of the two times. Your entry fills in anything the log had blank. A station on another frequency, at another site, or that had checked out in between gets a check-in of its own, as it would with a connection.
+
+The chip turns red and says **to review** when an entry needs a look:
+
+| In the list | What happened | What to do |
+|---|---|---|
+| **Not logged** | The net refused it, and the reason is shown: the net has closed, say, or net control blocked the station. | **Retry** once that's fixed, or **Discard** it. |
+| **Already logged, with other details** | The station was in the log with a different name, location, or other detail. The log kept what it had. | Edit the check-in if yours is right, then click **Done**. |
+
+This covers check-ins, one at a time or from [Speed entry](/docs/net-control/speed-entry/). Status changes, check-outs, edits, and chat still need a connection. So does opening the net page: keep the tab open. Entries stay in the browser you typed them in, and only your account can see or send them, so sign in there again if you've been signed out.
 
 ## Spotting new check-ins
 

@@ -52,7 +52,10 @@ const WaitingCheckInsChip: React.FC<WaitingCheckInsChipProps> = ({ netId, fieldD
     };
   }, [read, netId]);
 
-  if (entries.length === 0) return null;
+  // Nothing left to list: closed, so the next entry doesn't open it by itself
+  const empty = entries.length === 0;
+  useEffect(() => { if (empty) setOpen(false); }, [empty]);
+  if (empty) return null;
 
   const waiting = entries.filter((entry) => entry.state === 'waiting');
   const refused = entries.filter((entry) => entry.state === 'refused');
@@ -113,7 +116,7 @@ const WaitingCheckInsChip: React.FC<WaitingCheckInsChipProps> = ({ netId, fieldD
           )}
           {/* Shows when the server refused an entry */}
           {refused.length > 0 && section(
-            'Not logged', 'The net refused these.',
+            'Not logged', 'The reason is with each one.',
             refused.map((entry) => row(
               entry,
               <Typography variant="body2" color="error">{entry.reason}</Typography>,

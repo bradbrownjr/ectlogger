@@ -12,7 +12,7 @@ permalink: /docs/ROADMAP/
 
 # Roadmap
 
-*Last updated: 2026-12-24*  
+*Last updated: 2026-12-26*  
 *Compiled from user feedback: AA1GM, KC1UIX, W1BKW, W1MTW, N1GSK, N1KWG, NA1T, KC1JMH*
 
 ## At a glance
@@ -23,7 +23,6 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 |---|---|---|---|
 | [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, deployments, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. A Section Emergency Coordinator sees every county's sheet, calendar and monthly report in one place. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Team binder additions](#team-binder-additions) | Put your library's PDF files in the team binder, along with your own stations and training. | Planned | — |
-| [Check-ins without a connection](#check-ins-without-a-connection) | Keep logging check-ins when your connection drops. They wait on your device and send when it comes back. | Designing | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
@@ -291,28 +290,6 @@ The **Binder** page makes one PDF of the team's records and says which pages hav
 - [ ] Antenna systems and training status, for the team's leaders
 - [ ] A pocket notebook: the radio plan, signal reports, the phonetic alphabet and ruled log pages (hub section 5.21)
 - [ ] An A4 choice for teams outside the US and Canada
-
-### Check-ins Without a Connection
-
-**✨ Keep logging check-ins when the connection drops, and send them when it returns** *(KC1JMH, 2026-12-05)*
-**Model:** Opus for the client id and the conflict rule; Sonnet for the queue and the review list once those are settled.
-**Think:** think hard. Sending the same check-in twice must never log it twice, and two operators logging the same station during an outage must not lose either entry.
-**Docs:** net-control (running the net: the waiting badge, and what to do with a check-in that could not be sent), reference (the badge and its states).
-
-This is the first stage of the [Offline-Capable Web Client](#offline-capable-web-client-pwa) further down, split out because it is the part net control needs most. The common failure is not opening the app with no internet. It is the link dropping for ten minutes mid-net with the page already open.
-
-**What the app does today.** When the connection returns, the net page reconnects, shows "Reconnected - catching up on anything missed." and reloads what other people logged meanwhile (`useNetWebSocket.ts`, DEVELOPMENT.md "Reconnect and resync"). That covers receiving. Nothing covers sending: `services/api.ts` has no queue, so a check-in entered with no connection fails and has to be typed again.
-
-NCLog (nclog.org), compared on 2026-12-05, ships a queue like this: entries wait on the device with a badge showing the count, then send in order, once each, when the connection returns. That is the scope here.
-
-- [ ] Client-generated id on each check-in, honored by `create_check_in`, so a resend after a lost response returns the row already logged instead of logging a second one (prerequisite 1 of the offline item)
-- [ ] Queue in IndexedDB that survives a reload or a closed tab, sent in the order entered (prerequisite 2)
-- [ ] Badge on the net page with the number of check-ins waiting to send
-- [ ] Conflict rule for "already checked in" (prerequisite 3), decided before the queue is built. A queued check-in for a station someone else logged during the outage is refused today, and retrying makes that worse
-- [ ] A list of anything the server refused, with the reason, and Retry or Discard on each (prerequisite 4). A toast is gone before anyone looks
-- [ ] Status changes and check-outs can use the same queue once check-ins work
-
-**Open question:** the conflict rule. Two candidates: a queued check-in for a station already live at the same place returns the existing row and logs nothing new, or it is logged as a recheck at the time it was entered.
 
 ### Public Service Event Support
 
@@ -928,7 +905,7 @@ Plan: one branch targeting v9, worked in v6, v7, v9 order with the codemods firs
 **✨ Keep logging a net when connectivity drops, and sync on reconnect** *(KC1JMH)*  
 **Model:** Opus for the sync and conflict design — this is a distributed-state problem, and the conflict rule below has a real data-loss failure mode. Sonnet for implementation once the design is settled.
 
-**Stage one is now its own item.** Client ids, the queue, the conflict rule and the review list (prerequisites 1 to 4 below) are built as [Check-ins Without a Connection](#check-ins-without-a-connection). What stays here is the service worker (opening the app with no network, surviving a reload mid-outage) and the offline-presence signal.
+**Stage one has shipped:** check-ins typed while the connection is down wait on the device and send themselves (DEVELOPMENT.md "Check-ins without a connection"), which covers prerequisites 1 to 4 below for check-ins. What stays here is status changes and check-outs through the same queue, the service worker (opening the app with no network, surviving a reload mid-outage) and the offline-presence signal.
 
 An NCS running a net from a field site, an EOC on generator, or a rural home should be able to keep logging check-ins through a connectivity outage, with queued changes replayed when the link returns. Other participants should see that the NCS has gone offline and that net updates will resume once connectivity is restored, rather than silently watching a frozen net.
 

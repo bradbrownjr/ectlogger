@@ -4,7 +4,7 @@ summary: What to set up before you leave the house, what's different on a small 
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-26
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/in-the-field/
@@ -12,7 +12,7 @@ permalink: /docs/operators/in-the-field/
 
 # On a phone in the field
 
-ECTLogger is a website, not an installable app. There's no offline mode and nothing to download ahead of time, so do the setup below *before* you lose signal.
+ECTLogger is a website, not an installable app. There's nothing to download ahead of time and it can't open without a connection, so do the setup below *before* you lose signal.
 
 ## Before you leave the house
 
@@ -41,6 +41,7 @@ If you check in to another net, call on a statewide talkgroup, or send a Winlink
 A weak or intermittent signal doesn't break the app outright, but a few things get rougher:
 
 - **The live connection can drop and go stale without warning.** ECTLogger watches for this and reconnects after a couple of missed heartbeats, but for a few seconds you may look offline to everyone else, or their updates may lag behind what you see.
+- **A check-in sent with no signal waits on your device.** If the net page is already open, check in as usual. A **waiting to send** chip appears in the title row, and the check-in sends itself when the signal returns, with the time you entered it. See [When the connection drops](/docs/net-control/logging-check-ins/#when-the-connection-drops).
 - **Pasted images in chat may fail to upload** on a very slow link, even when plain text messages go through.
 - **GPS accuracy varies** with how good a fix your phone can get, as with any GPS use; a weak fix gives a less precise grid square.
 

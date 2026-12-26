@@ -3334,6 +3334,34 @@ Response:
 There is no WebSocket message for it: the popover refetches when the 10 s stats poll
 (`useNetData.ts`) updates `netStats` while it is open.
 
+### Check-ins without a connection
+
+`frontend/src/utils/checkInQueue.ts`, `backend/app/services/queued_check_ins.py`, revision
+`0067`. The net page's check-in forms and Speed entry log through `sendOrQueue` (via
+`checkInActions.ts::submitCheckIn`), never `checkInApi.create` directly.
+
+- **Every check-in carries a `client_id`** made on the device (`CheckIn.client_id`, unique
+  per net). `create_check_in` returns the row already logged when the same account sends an
+  id again, before any other rule, so a lost answer never logs a station twice.
+- **When it can't be reached** (no answer, 10 seconds, or 502 to 504 from the proxy) the
+  entry goes to `localStorage`, one key per entry (`checkInQueue_<id>`), so two windows
+  never overwrite each other. While one waits for a net, later ones queue behind it.
+- **`CheckInQueueSender`** is mounted above the routes and sends on `online`, `netResync`,
+  and every 15 s, from any page, one window at a time (Web Locks). Its requests are
+  background requests. It sends only entries of the account that typed them.
+- **Time.** The device sends `queued_seconds`, how long ago it was typed, never its clock
+  time. An age from before the net was created is ignored and the arrival time used.
+- **Placement.** The entry is judged against the station's rows as they were when it was
+  typed (`station_at`): the usual rule then says duplicate, recheck, or move. A duplicate
+  joins the row already there (`merge_into`): the earlier time, blanks filled, nothing
+  overwritten, and `differences` in the response. It needs `may_edit_check_in`; anyone else
+  gets the usual "already checked in". On a sent log it is a numbered correction.
+- **A row of its own is checked out** when the station is known to have left since (`left_at`).
+- `create_check_in` takes `lock_sent_log` before it reads the station's rows: when a link
+  returns, several devices send the same station at once. The in-memory test database has one
+  connection and can't show this; `test_queued_check_ins.py::race` uses a file.
+- An entry for a held log (`paperLog`) sends no age: its time is the one on the paper.
+
 ### Reconnect and resync
 
 Broadcasts are fire-and-forget. `ConnectionManager` sends to whoever is connected at
