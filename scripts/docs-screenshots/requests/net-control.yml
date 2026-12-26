@@ -298,7 +298,7 @@ shots:
     element: 'li:has-text("Copy, listening on the repeater")'
     pad: 10
     annotate:
-      - selector: 'svg[data-testid="VolumeOffIcon"]'
+      - selector: 'button[aria-label^="Mute this station"]'
         style: box
     alt: >
       A chat message from KC1HILL with a hover toolbar showing reaction,
@@ -315,7 +315,7 @@ shots:
     wait_for: 'table:visible tbody tr'
     steps:
       - hover: 'li:has-text("Copy, listening on the repeater")'
-      - click: 'svg[data-testid="VolumeOffIcon"]'
+      - click: 'button[aria-label^="Mute this station"]'
       - wait_for: 'text=Manage'
       - click: 'button:has-text("Manage")'
       - wait_for: '.MuiDialog-paper:visible'
@@ -572,7 +572,7 @@ shots:
       - 'table:visible tr:has-text("N2OAKS") td:nth-child(4)'
     pad: 8
     annotate:
-      - selector: 'tr:has-text("K1CAMP") button:has(svg[data-testid="LockOpenIcon"])'
+      - selector: 'tr:has-text("K1CAMP") span[aria-label^="Identity not verified"] button'
         style: box
     alt: >
       The check-in list of an authenticated net. Each callsign has a padlock
@@ -590,7 +590,7 @@ shots:
     as: W1PINE
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'tr:has-text("K1CAMP") button:has(svg[data-testid="LockOpenIcon"])'
+      - click: 'tr:has-text("K1CAMP") span[aria-label^="Identity not verified"] button'
       - wait_for: '.MuiDialog-paper:visible'
     element: '.MuiDialog-paper'
     pad: 16
