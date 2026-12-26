@@ -260,7 +260,9 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
   const sectionTitle = (title: string, hint: string) => (
     <>
       <Typography variant="subtitle2">{title}</Typography>
-      <Typography variant="body2" color="text.secondary">{hint}</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{hint}</Typography>
     </>
   );
 
@@ -272,141 +274,147 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
 
   return (
     <>
-    <Dialog open={source !== null} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Merge {source ? describe(source) : ''} into another account</DialogTitle>
-      <DialogContent>
-        <DialogContentText sx={{ mb: 2 }}>
-          Use this when one operator has two accounts. Pick the account to keep: its password, two-factor setup, role
-          and early access stay as they are. Everything else is merged into it. Below, choose which email and callsign
-          are primary, and which profile details to keep.
-        </DialogContentText>
-        <Autocomplete
-          options={candidates}
-          value={target}
-          onChange={(_, value) => setTarget(value)}
-          getOptionLabel={(u) => [u.callsign, u.name, publicMode ? '' : u.email].filter(Boolean).join(' · ') || `Account ${u.id}`}
-          isOptionEqualToValue={(a, b) => a.id === b.id}
-          renderInput={(params) => <TextField {...params} label="Account to keep" autoFocus />}
-          sx={{ mb: 2 }}
-        />
+      <Dialog open={source !== null} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
+        <DialogTitle>Merge {source ? describe(source) : ''} into another account</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Use this when one operator has two accounts. Pick the account to keep: its password, two-factor setup, role
+            and early access stay as they are. Everything else is merged into it. Below, choose which email and callsign
+            are primary, and which profile details to keep.
+          </DialogContentText>
+          <Autocomplete
+            options={candidates}
+            value={target}
+            onChange={(_, value) => setTarget(value)}
+            getOptionLabel={(u) => [u.callsign, u.name, publicMode ? '' : u.email].filter(Boolean).join(' · ') || `Account ${u.id}`}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            renderInput={(params) => <TextField {...params} label="Account to keep" autoFocus />}
+            sx={{ mb: 2 }}
+          />
 
-        {loading && <CircularProgress size={20} />}
+          {loading && <CircularProgress size={20} />}
 
-        {/* Shows once an account to keep is picked */}
-        {preview && (
-          <>
-            {/* ========== THE TWO ACCOUNTS ========== */}
-            {comparison(preview, (
-              <>
-                <TableRow>
-                  <TableCell component="th" scope="row">Account</TableCell>
-                  <TableCell><Typography variant="body2" color="primary.main">Kept</Typography></TableCell>
-                  <TableCell><Typography variant="body2" color="text.secondary">Deleted after the merge</Typography></TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell component="th" scope="row">Created</TableCell>
-                  <TableCell>{when(preview.target.created_at)}</TableCell>
-                  <TableCell>{when(preview.source.created_at)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell component="th" scope="row">Last active</TableCell>
-                  <TableCell>{when(preview.target.last_active)}</TableCell>
-                  <TableCell>{when(preview.source.last_active)}</TableCell>
-                </TableRow>
-              </>
-            ))}
+          {/* Shows once an account to keep is picked */}
+          {preview && (
+            <>
+              {/* ========== THE TWO ACCOUNTS ========== */}
+              {comparison(preview, (
+                <>
+                  <TableRow>
+                    <TableCell component="th" scope="row">Account</TableCell>
+                    <TableCell><Typography variant="body2" sx={{
+                      color: "primary.main"
+                    }}>Kept</Typography></TableCell>
+                    <TableCell><Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>Deleted after the merge</Typography></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell component="th" scope="row">Created</TableCell>
+                    <TableCell>{when(preview.target.created_at)}</TableCell>
+                    <TableCell>{when(preview.source.created_at)}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell component="th" scope="row">Last active</TableCell>
+                    <TableCell>{when(preview.target.last_active)}</TableCell>
+                    <TableCell>{when(preview.source.last_active)}</TableCell>
+                  </TableRow>
+                </>
+              ))}
 
-            {/* ========== BOTH KEPT: PICK THE PRIMARY ========== */}
-            {sectionTitle('Email and callsign', 'Both are kept. Tap the one to make primary.')}
-            {comparison(preview, PAIRED.filter(({ field }) => valueOf(preview.target, field) || valueOf(preview.source, field))
-              .map(({ field, label, other }) => (
-                <TableRow key={field}>
-                  <TableCell component="th" scope="row">{label}</TableCell>
-                  {valueCell(preview, field, 'target', 'Primary', other)}
-                  {valueCell(preview, field, 'source', 'Primary', other)}
-                </TableRow>
-              )))}
-
-            {/* ========== ONE KEPT: PICK WHICH ========== */}
-            {/* Shows when the accounts have different values for a profile field */}
-            {profileChoices.length > 0 && (
-              <>
-                {sectionTitle('Profile', "Only one is kept. Tap the one to keep. Details only one account has, or both share, are kept as they are.")}
-                {comparison(preview, profileChoices.map(({ field, label }) => (
+              {/* ========== BOTH KEPT: PICK THE PRIMARY ========== */}
+              {sectionTitle('Email and callsign', 'Both are kept. Tap the one to make primary.')}
+              {comparison(preview, PAIRED.filter(({ field }) => valueOf(preview.target, field) || valueOf(preview.source, field))
+                .map(({ field, label, other }) => (
                   <TableRow key={field}>
                     <TableCell component="th" scope="row">{label}</TableCell>
-                    {valueCell(preview, field, 'target', 'Kept', 'Dropped')}
-                    {valueCell(preview, field, 'source', 'Kept', 'Dropped')}
+                    {valueCell(preview, field, 'target', 'Primary', other)}
+                    {valueCell(preview, field, 'source', 'Primary', other)}
                   </TableRow>
                 )))}
-              </>
-            )}
 
-            <Typography variant="subtitle2" gutterBottom>What moves to the kept account</Typography>
-            <Box component="ul" sx={{ mt: 0, mb: 0, pl: 3 }}>
-              {preview.moves.map((m) => (
-                <li key={m.label}><Typography variant="body2">{m.label}: {m.count}</Typography></li>
-              ))}
-            </Box>
-          </>
-        )}
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-        {source?.id === currentUserId && <Alert severity="info" sx={{ mt: 2 }}>You can't merge away your own account.</Alert>}
-      </DialogContent>
-      <DialogActions disableSpacing sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, px: 3, pb: 2 }}>
-        <Button variant="outlined" color="inherit" onClick={onClose} disabled={busy}>
-          Cancel
-        </Button>
-        <Button
-          variant="contained"
-          color="error"
-          onClick={openConfirm}
-          disabled={!preview || busy}
-        >
-          Merge accounts
-        </Button>
-      </DialogActions>
-    </Dialog>
+              {/* ========== ONE KEPT: PICK WHICH ========== */}
+              {/* Shows when the accounts have different values for a profile field */}
+              {profileChoices.length > 0 && (
+                <>
+                  {sectionTitle('Profile', "Only one is kept. Tap the one to keep. Details only one account has, or both share, are kept as they are.")}
+                  {comparison(preview, profileChoices.map(({ field, label }) => (
+                    <TableRow key={field}>
+                      <TableCell component="th" scope="row">{label}</TableCell>
+                      {valueCell(preview, field, 'target', 'Kept', 'Dropped')}
+                      {valueCell(preview, field, 'source', 'Kept', 'Dropped')}
+                    </TableRow>
+                  )))}
+                </>
+              )}
 
-    {/* ========== TWO-FACTOR PROMPT ========== */}
-    {/* Opens on top when Merge accounts is clicked; the merge runs from here */}
-    <Dialog open={confirming && preview !== null} onClose={busy ? undefined : () => setConfirming(false)} maxWidth="xs" fullWidth>
-      <DialogTitle>Confirm the merge</DialogTitle>
-      <DialogContent>
-        {preview && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            <Sensitive kind="email" value={primaryEmail} /> will be the primary address and <Sensitive kind="email" value={backupEmail} /> a backup sign-in address, so either
-            signs in. Where both accounts have the same thing, the kept account's stays. The other account is then
-            deleted, and this can't be undone. Both addresses are told.
-          </Alert>
-        )}
-        <TextField
-          label="Your two-factor code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && code.trim() && !busy) handleMerge(); }}
-          fullWidth
-          autoFocus
-          autoComplete="one-time-code"
-          inputProps={{ inputMode: 'numeric', maxLength: 8 }}
-        />
-        {confirmError && <Alert severity="error" sx={{ mt: 2 }}>{confirmError}</Alert>}
-      </DialogContent>
-      <DialogActions disableSpacing sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, px: 3, pb: 2 }}>
-        <Button variant="outlined" color="inherit" onClick={() => setConfirming(false)} disabled={busy}>
-          Cancel
-        </Button>
-        <Button
-          variant="contained"
-          color="error"
-          onClick={handleMerge}
-          disabled={busy || !code.trim()}
-          startIcon={busy ? <CircularProgress size={20} color="inherit" /> : undefined}
-        >
-          Merge accounts
-        </Button>
-      </DialogActions>
-    </Dialog>
+              <Typography variant="subtitle2" gutterBottom>What moves to the kept account</Typography>
+              <Box component="ul" sx={{ mt: 0, mb: 0, pl: 3 }}>
+                {preview.moves.map((m) => (
+                  <li key={m.label}><Typography variant="body2">{m.label}: {m.count}</Typography></li>
+                ))}
+              </Box>
+            </>
+          )}
+          {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+          {source?.id === currentUserId && <Alert severity="info" sx={{ mt: 2 }}>You can't merge away your own account.</Alert>}
+        </DialogContent>
+        <DialogActions disableSpacing sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, px: 3, pb: 2 }}>
+          <Button variant="outlined" color="inherit" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={openConfirm}
+            disabled={!preview || busy}
+          >
+            Merge accounts
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* ========== TWO-FACTOR PROMPT ========== */}
+      {/* Opens on top when Merge accounts is clicked; the merge runs from here */}
+      <Dialog open={confirming && preview !== null} onClose={busy ? undefined : () => setConfirming(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Confirm the merge</DialogTitle>
+        <DialogContent>
+          {preview && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              <Sensitive kind="email" value={primaryEmail} /> will be the primary address and <Sensitive kind="email" value={backupEmail} /> a backup sign-in address, so either
+              signs in. Where both accounts have the same thing, the kept account's stays. The other account is then
+              deleted, and this can't be undone. Both addresses are told.
+            </Alert>
+          )}
+          <TextField
+            label="Your two-factor code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && code.trim() && !busy) handleMerge(); }}
+            fullWidth
+            autoFocus
+            autoComplete="one-time-code"
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', maxLength: 8 }
+            }}
+          />
+          {confirmError && <Alert severity="error" sx={{ mt: 2 }}>{confirmError}</Alert>}
+        </DialogContent>
+        <DialogActions disableSpacing sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, px: 3, pb: 2 }}>
+          <Button variant="outlined" color="inherit" onClick={() => setConfirming(false)} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleMerge}
+            disabled={busy || !code.trim()}
+            startIcon={busy ? <CircularProgress size={20} color="inherit" /> : undefined}
+          >
+            Merge accounts
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

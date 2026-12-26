@@ -69,15 +69,28 @@ export default function ChangeRequestsPanel({ teamId, requests, nameFor, version
       {error && <TeamError message={error} onReload={reload} sx={{ mb: 1 }} />}
       <Stack spacing={1.5} divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
         {requests.map((request) => (
-          <Stack key={request.id} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
+          <Stack
+            key={request.id}
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{
+              alignItems: { sm: 'center' },
+              justifyContent: "space-between"
+            }}>
             <Box sx={{ overflowWrap: 'anywhere' }}>
               <Typography><TitleLink to={`/teams/${teamId}/members/${request.membership_id}`}>{nameFor(request.membership_id)}</TitleLink></Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {CHANGE_FIELD_LABELS[request.field as keyof typeof CHANGE_FIELD_LABELS] ?? request.field}: {proposedChangeLabel(request)}
               </Typography>
-              {request.note && <Typography variant="body2" color="text.secondary">Note: {request.note}</Typography>}
+              {request.note && <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Note: {request.note}</Typography>}
             </Box>
-            <Stack direction="row" spacing={1} flexShrink={0}>
+            <Stack direction="row" spacing={1} sx={{
+              flexShrink: 0
+            }}>
               <Button variant="outlined" color="inherit" disabled={busyId !== null} onClick={() => setDeclining(request)} sx={{ minHeight: 44 }}>Decline</Button>
               <Button variant="contained" disabled={busyId !== null} onClick={() => approve(request)} sx={{ minHeight: 44 }}>Approve</Button>
             </Stack>

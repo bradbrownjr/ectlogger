@@ -63,35 +63,52 @@ export function BackupStep({ teamId, state, members, grants, hints, onSaved, onD
 
   // ---------- After the save: permissions, asked on their own ----------
   if (asking) {
-    return <Stack spacing={2}>
-      <Alert severity="success">{memberName(asking)} is the backup leader.</Alert>
-      {error && <Alert severity="error">{error}</Alert>}
-      <Typography>Being the backup gives no permissions. Also make {memberName(asking)} a team administrator? Administrators can change settings, permissions and every record.</Typography>
-      <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="flex-end" spacing={1}>
-        <ManagementButton variant="outlined" busy={busy === 'grant'} disabled={Boolean(busy)} onClick={giveAdmin}>Make administrator</ManagementButton>
-        <ManagementButton variant="contained" disabled={Boolean(busy)} onClick={() => void run('done', 'Could not continue.', onDone)}>No, continue</ManagementButton>
+    return (
+      <Stack spacing={2}>
+        <Alert severity="success">{memberName(asking)} is the backup leader.</Alert>
+        {error && <Alert severity="error">{error}</Alert>}
+        <Typography>Being the backup gives no permissions. Also make {memberName(asking)} a team administrator? Administrators can change settings, permissions and every record.</Typography>
+        <Stack
+          direction="row"
+          useFlexGap
+          spacing={1}
+          sx={{
+            flexWrap: "wrap",
+            justifyContent: "flex-end"
+          }}>
+          <ManagementButton variant="outlined" busy={busy === 'grant'} disabled={Boolean(busy)} onClick={giveAdmin}>Make administrator</ManagementButton>
+          <ManagementButton variant="contained" disabled={Boolean(busy)} onClick={() => void run('done', 'Could not continue.', onDone)}>No, continue</ManagementButton>
+        </Stack>
       </Stack>
-    </Stack>;
+    );
   }
 
-  return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={!dirty && current === null}
-    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
-    <Typography>Who takes over when you&apos;re away?</Typography>
-    {/* A new team has only its founder on the roster. */}
-    {!others.length
-      ? <Box>
-        <Typography color="text.secondary" sx={{ mb: 1 }}>Nobody else is on the roster yet. Add someone, then come back to this step.</Typography>
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          <Button component={RouterLink} to={`/teams/${teamId}/roster`} variant="outlined" sx={{ minHeight: 44 }}>Open the roster</Button>
-          <Button component={RouterLink} to={`/teams/${teamId}/roster/import`} variant="outlined" sx={{ minHeight: 44 }}>Import a roster</Button>
-        </Stack>
-      </Box>
-      : <Autocomplete options={others} value={others.find((member) => member.id === chosen) ?? null} disabled={Boolean(busy)}
-        getOptionLabel={memberName} isOptionEqualToValue={(a, b) => a.id === b.id} getOptionKey={(member) => member.id}
-        onChange={(_, member) => setChosen(member?.id ?? null)}
-        renderInput={(params) => <TextField {...params} label="Backup leader" helperText="Shown as a title on their record. It gives no permissions." />} />}
-    <HintNote hint={hintFor(hints, 'backup_leader')} />
-  </StepFrame>;
+  return (
+    <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={!dirty && current === null}
+      onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
+      <Typography>Who takes over when you&apos;re away?</Typography>
+      {/* A new team has only its founder on the roster. */}
+      {!others.length
+        ? <Box>
+          <Typography
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>Nobody else is on the roster yet. Add someone, then come back to this step.</Typography>
+          <Stack direction="row" useFlexGap spacing={1} sx={{
+            flexWrap: "wrap"
+          }}>
+            <Button component={RouterLink} to={`/teams/${teamId}/roster`} variant="outlined" sx={{ minHeight: 44 }}>Open the roster</Button>
+            <Button component={RouterLink} to={`/teams/${teamId}/roster/import`} variant="outlined" sx={{ minHeight: 44 }}>Import a roster</Button>
+          </Stack>
+        </Box>
+        : <Autocomplete options={others} value={others.find((member) => member.id === chosen) ?? null} disabled={Boolean(busy)}
+          getOptionLabel={memberName} isOptionEqualToValue={(a, b) => a.id === b.id} getOptionKey={(member) => member.id}
+          onChange={(_, member) => setChosen(member?.id ?? null)}
+          renderInput={(params) => <TextField {...params} label="Backup leader" helperText="Shown as a title on their record. It gives no permissions." />} />}
+      <HintNote hint={hintFor(hints, 'backup_leader')} />
+    </StepFrame>
+  );
 }
 
 // ========== YOUR APPOINTMENT ==========
@@ -122,23 +139,30 @@ export function AppointmentStep({ team, state, me, hints, today, onSaved, onDone
     await onDone();
   });
 
-  return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={dirty ? !title.trim() : !held.length}
-    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
-    <Typography>ECTLogger records an appointment. It doesn&apos;t make one or change what you can do here.</Typography>
-    {/* Titles already on the record; they are ended on the member's own page. */}
-    {held.length > 0 && <Box>
-      {held.map((item) => <Typography key={item.id}><strong>{item.title}</strong>
-        {item.appointed_by && `, appointed by ${item.appointed_by}`}{item.starts_on && `, from ${recordDate(item.starts_on)}`}</Typography>)}
-      <Button component={RouterLink} to={`/teams/${team.id}/members/${me.id}`} sx={{ minHeight: 44, px: 0 }}>Your record</Button>
-    </Box>}
-    <Autocomplete freeSolo options={titleSuggestions(team.kind, team.programs)} inputValue={title} disabled={Boolean(busy)}
-      onInputChange={(_, value) => setTitle(value)}
-      renderInput={(params) => <TextField {...params} label={held.length ? 'Another title' : 'Title'} required={dirty}
-        inputProps={{ ...params.inputProps, maxLength: 60 }} />} />
-    <TextField label="Appointed by" value={by} disabled={Boolean(busy)} inputProps={{ maxLength: 200 }} onChange={(event) => setBy(event.target.value)} />
-    <MemberDateField label="Effective date" value={starts} disabled={Boolean(busy)} onChange={(event) => setStarts(event.target.value)} />
-    <HintNote hint={hintFor(hints, 'appointment')} />
-  </StepFrame>;
+  return (
+    <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={dirty ? !title.trim() : !held.length}
+      onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
+      <Typography>ECTLogger records an appointment. It doesn&apos;t make one or change what you can do here.</Typography>
+      {/* Titles already on the record; they are ended on the member's own page. */}
+      {held.length > 0 && <Box>
+        {held.map((item) => <Typography key={item.id}><strong>{item.title}</strong>
+          {item.appointed_by && `, appointed by ${item.appointed_by}`}{item.starts_on && `, from ${recordDate(item.starts_on)}`}</Typography>)}
+        <Button component={RouterLink} to={`/teams/${team.id}/members/${me.id}`} sx={{ minHeight: 44, px: 0 }}>Your record</Button>
+      </Box>}
+      <Autocomplete freeSolo options={titleSuggestions(team.kind, team.programs)} inputValue={title} disabled={Boolean(busy)}
+        onInputChange={(_, value) => setTitle(value)}
+        renderInput={(params) => <TextField {...params} label={held.length ? 'Another title' : 'Title'} required={dirty}
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, maxLength: 60 }
+          }} />} />
+      <TextField label="Appointed by" value={by} disabled={Boolean(busy)} onChange={(event) => setBy(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <MemberDateField label="Effective date" value={starts} disabled={Boolean(busy)} onChange={(event) => setStarts(event.target.value)} />
+      <HintNote hint={hintFor(hints, 'appointment')} />
+    </StepFrame>
+  );
 }
 
 // ========== PROGRAMS AND COUNTRY ==========
@@ -162,10 +186,14 @@ export function ProgramsStep({ team, hints, onSaved, onReload, onDone, onSkip, o
     try { await onDone(); } finally { onSaved(data); }
   });
 
-  return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load the team.', onReload)} dirty={dirty} onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
-    <TeamProgramsField programs={draft.programs} disabled={Boolean(busy)} onChange={(programs) => setDraft({ ...draft, programs })} />
-    <CountryRegionFields country={draft.country} region={draft.region} disabled={Boolean(busy)} onChange={(next) => setDraft({ ...draft, ...next })} />
-    <Typography variant="body2" color="text.secondary">These decide which hints you see. With no program chosen there are none.</Typography>
-    <HintNote hint={hintFor(hints, 'programs')} />
-  </StepFrame>;
+  return (
+    <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load the team.', onReload)} dirty={dirty} onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
+      <TeamProgramsField programs={draft.programs} disabled={Boolean(busy)} onChange={(programs) => setDraft({ ...draft, programs })} />
+      <CountryRegionFields country={draft.country} region={draft.region} disabled={Boolean(busy)} onChange={(next) => setDraft({ ...draft, ...next })} />
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>These decide which hints you see. With no program chosen there are none.</Typography>
+      <HintNote hint={hintFor(hints, 'programs')} />
+    </StepFrame>
+  );
 }

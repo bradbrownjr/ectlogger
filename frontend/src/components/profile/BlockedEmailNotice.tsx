@@ -79,7 +79,7 @@ function Notice({ preferUtc }: { preferUtc: boolean }) {
             Send test
           </Button>
           {result && (
-            <Typography role="status" variant="body2" color={result.delivered ? 'success.main' : 'error.main'} sx={{ mt: 1 }}>
+            <Typography role="status" variant="body2" color={result.delivered ? 'success' : 'error'} sx={{ mt: 1 }}>
               <SensitiveText text={result.message} />
             </Typography>
           )}

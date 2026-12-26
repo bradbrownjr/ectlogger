@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Grid, MenuItem, TextField, Tooltip, IconButton } from '@mui/material';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import { FormDefinition, FormDefinitionField } from '../../hooks/useFormDefinitions';
 
 // ========== FormRenderer ==========
@@ -33,7 +33,7 @@ const FormRenderer: React.FC<FormRendererProps> = ({ definition, values, onChang
       error: Boolean(error),
       helperText: error || field.description || undefined,
       onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(field.name, e.target.value),
-      inputProps: field.max_length ? { maxLength: field.max_length } : undefined,
+      slotProps: field.max_length ? { htmlInput: { maxLength: field.max_length } } : undefined,
     };
 
     let control: React.ReactNode;
@@ -60,7 +60,12 @@ const FormRenderer: React.FC<FormRendererProps> = ({ definition, values, onChang
     }
 
     return (
-      <Grid item xs={12} sm={field.field_type === 'textarea' ? 12 : 6} key={field.name}>
+      <Grid
+        key={field.name}
+        size={{
+          xs: 12,
+          sm: field.field_type === 'textarea' ? 12 : 6
+        }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
           <Box sx={{ flexGrow: 1 }}>{control}</Box>
           {field.help_text && (

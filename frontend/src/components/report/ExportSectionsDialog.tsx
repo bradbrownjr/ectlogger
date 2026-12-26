@@ -54,7 +54,12 @@ const ExportSectionsDialog: React.FC<ExportSectionsDialogProps> = ({ open, forma
     <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth fullScreen={fullScreen}>
       <DialogTitle>Choose sections</DialogTitle>
       <DialogContent dividers>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           {format === 'png'
             ? 'Sections for the images. This export only; the report page stays as it is.'
             : 'Sections for the PDF. This export only; the report page stays as it is.'}

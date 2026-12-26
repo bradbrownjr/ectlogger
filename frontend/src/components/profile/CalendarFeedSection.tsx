@@ -101,14 +101,24 @@ const CalendarFeedSection: React.FC<Props> = ({ preferUtc }) => {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {/* Shows when the feed would be empty: no active subscribed schedule */}
       {feed && feed.subscribed_schedules === 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Your feed will be empty until you subscribe to a schedule on the <Link component={RouterLink} to="/scheduler">Schedule page</Link>.
         </Typography>
       )}
       {/* An off feed offers creation; an enabled feed shows its link and controls. */}
       {feed && !feed.enabled && (
         <>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Keep the nets from your subscribed schedules up to date in your calendar app.
           </Typography>
           <Button variant="contained" onClick={create} disabled={busy} sx={{ minHeight: 44 }}
@@ -123,8 +133,10 @@ const CalendarFeedSection: React.FC<Props> = ({ preferUtc }) => {
           {feed.url ? (
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
               <TextField label="Calendar link" value={feed.url} size="small"
-                onFocus={(event) => event.target.select()} InputProps={{ readOnly: true }}
-                sx={{ flex: '1 1 240px' }} />
+                onFocus={(event) => event.target.select()} sx={{ flex: '1 1 240px' }}
+                slotProps={{
+                  input: { readOnly: true }
+                }} />
               <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={copy} sx={{ minHeight: 44 }}>
                 Copy
               </Button>
@@ -132,7 +144,12 @@ const CalendarFeedSection: React.FC<Props> = ({ preferUtc }) => {
           ) : (
             <Alert severity="warning" sx={{ mb: 2 }}>Your calendar link can't be shown. Create a new link to copy it.</Alert>
           )}
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             {feed.last_fetched_at
               ? `Last fetched ${formatDateTime(new Date(feed.last_fetched_at).toISOString(), preferUtc)}`
               : 'No calendar has fetched this feed yet.'}
@@ -155,7 +172,12 @@ const CalendarFeedSection: React.FC<Props> = ({ preferUtc }) => {
         </>
       )}
       {feed && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 2
+          }}>
           Calendar apps refresh on their own schedule, so changes can take hours to appear.
         </Typography>
       )}

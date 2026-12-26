@@ -36,17 +36,23 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
         placeholder="Search traffic..."
         value={filters.q}
         onChange={(e) => update({ q: e.target.value })}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon fontSize="small" />
-            </InputAdornment>
-          ),
-        }}
         sx={{ mb: 1.5 }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+          }
+        }}
       />
       <Grid container spacing={1.5}>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <TextField
             select
             size="small"
@@ -61,7 +67,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
             ))}
           </TextField>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <TextField
             select
             size="small"
@@ -76,7 +86,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
             ))}
           </TextField>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <FormControlLabel
             control={
               <Checkbox
@@ -87,7 +101,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
             label="Mine"
           />
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <FormControlLabel
             control={
               <Checkbox

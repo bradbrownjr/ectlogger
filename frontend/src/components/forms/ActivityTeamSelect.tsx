@@ -24,18 +24,28 @@ export default function ActivityTeamSelect({ current, choice, onChange, kind }: 
   }, []);
 
   const selected = choice === undefined ? current?.id : choice;
-  return <>
-    {error && <Alert severity="error">Could not load team choices.</Alert>}
-    {/* An existing team stays visible even when the editor can only clear it. */}
-    {(teams.length > 0 || current) && <TextField select fullWidth label="Team" margin="normal"
-      value={selected ?? ''} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
-      onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
-      helperText={kind === 'net' ? "Counts this net toward the team's reports. Gives no one access to the net."
-        : "Nets made from this schedule count toward the team's reports. Gives no one access to them."}>
-      <MenuItem value="">None</MenuItem>
-      {current && !teams.some((team) => team.id === current.id) &&
-        <MenuItem disabled value={current.id}>{current.name}</MenuItem>}
-      {teams.map((team) => <MenuItem key={team.id} value={team.id}>{team.name}</MenuItem>)}
-    </TextField>}
-  </>;
+  return (
+    <>
+      {error && <Alert severity="error">Could not load team choices.</Alert>}
+      {/* An existing team stays visible even when the editor can only clear it. */}
+      {(teams.length > 0 || current) && <TextField
+        select
+        fullWidth
+        label="Team"
+        margin="normal"
+        value={selected ?? ''}
+        onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
+        helperText={kind === 'net' ? "Counts this net toward the team's reports. Gives no one access to the net."
+          : "Nets made from this schedule count toward the team's reports. Gives no one access to them."}
+        slotProps={{
+          select: { displayEmpty: true },
+          inputLabel: { shrink: true }
+        }}>
+        <MenuItem value="">None</MenuItem>
+        {current && !teams.some((team) => team.id === current.id) &&
+          <MenuItem disabled value={current.id}>{current.name}</MenuItem>}
+        {teams.map((team) => <MenuItem key={team.id} value={team.id}>{team.name}</MenuItem>)}
+      </TextField>}
+    </>
+  );
 }

@@ -116,23 +116,27 @@ function Pair({ code, notice, paired, onCancel, onPaired }: {
       setBusy(false);
     }
   };
-  return <Paper component="form" onSubmit={pair} sx={{ p: { xs: 2, sm: 4 }, width: '100%', maxWidth: 560, mx: 'auto', my: 'auto' }}>
-    <Stack spacing={2.5}>
-      <Typography variant="h4" component="h1">Sign-in tablet</Typography>
-      {notice && <Alert severity="warning">{notice}</Alert>}
-      {paired
-        ? <Typography>This device is already paired. Pairing it again replaces that.</Typography>
-        : <Typography>A team administrator gets a code from Manage, Sign-in tablets on the team's page.</Typography>}
-      {/* Somebody's account is open in this browser. */}
-      {signedIn && <Alert severity="info">Someone is signed in to ECTLogger in this browser. Pairing signs them out.</Alert>}
-      <TextField label="Pairing code" value={text} onChange={event => setText(event.target.value)} fullWidth
-        autoComplete="off" inputProps={{ maxLength: 40, autoCapitalize: 'characters', autoCorrect: 'off', spellCheck: false, style: { fontFamily: 'monospace', fontSize: 28 } }} />
-      {error && <Alert severity="error">{error}</Alert>}
-      <Button type="submit" variant="contained" size="large" disabled={busy || !text.trim()} sx={{ minHeight: 64, fontSize: 20 }}
-        startIcon={busy ? <CircularProgress size={22} color="inherit" /> : undefined}>Pair this device</Button>
-      {paired && <Button size="large" onClick={onCancel} disabled={busy} sx={{ minHeight: 56 }}>Cancel</Button>}
-    </Stack>
-  </Paper>;
+  return (
+    <Paper component="form" onSubmit={pair} sx={{ p: { xs: 2, sm: 4 }, width: '100%', maxWidth: 560, mx: 'auto', my: 'auto' }}>
+      <Stack spacing={2.5}>
+        <Typography variant="h4" component="h1">Sign-in tablet</Typography>
+        {notice && <Alert severity="warning">{notice}</Alert>}
+        {paired
+          ? <Typography>This device is already paired. Pairing it again replaces that.</Typography>
+          : <Typography>A team administrator gets a code from Manage, Sign-in tablets on the team's page.</Typography>}
+        {/* Somebody's account is open in this browser. */}
+        {signedIn && <Alert severity="info">Someone is signed in to ECTLogger in this browser. Pairing signs them out.</Alert>}
+        <TextField label="Pairing code" value={text} onChange={event => setText(event.target.value)} fullWidth
+          autoComplete="off" slotProps={{
+          htmlInput: { maxLength: 40, autoCapitalize: 'characters', autoCorrect: 'off', spellCheck: false, style: { fontFamily: 'monospace', fontSize: 28 } }
+        }} />
+        {error && <Alert severity="error">{error}</Alert>}
+        <Button type="submit" variant="contained" size="large" disabled={busy || !text.trim()} sx={{ minHeight: 64, fontSize: 20 }}
+          startIcon={busy ? <CircularProgress size={22} color="inherit" /> : undefined}>Pair this device</Button>
+        {paired && <Button size="large" onClick={onCancel} disabled={busy} sx={{ minHeight: 56 }}>Cancel</Button>}
+      </Stack>
+    </Paper>
+  );
 }
 
 // ========== THE SCREEN BY THE DOOR ==========
@@ -163,50 +167,73 @@ function Door({ tabletKeyValue, onUnpaired }: { tabletKeyValue: string; onUnpair
   }, [load, onUnpaired]);
 
   const meeting = state?.meeting;
-  return <>
-    {offline && <Alert severity="error" variant="filled" sx={{ fontSize: 18 }}>No connection. Trying again…</Alert>}
-    {!state && !offline && !busyNotice && <CircularProgress sx={{ m: 'auto' }} aria-label="Loading" />}
-    {!state && busyNotice && <Alert severity="warning">{busyNotice}</Alert>}
-    {state && <Box component="header">
-      <Typography variant="subtitle1" color="text.secondary" component="p">{state.team} · {state.device}</Typography>
-      {meeting && <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.6rem', sm: '2.1rem' } }}>{meeting.name}</Typography>}
-      {meeting?.place && <Typography variant="h6" component="p">{meeting.place}</Typography>}
-    </Box>}
-    {/* Several are open, and the tablet never guesses which one it is standing at. */}
-    {state?.choose && <Box sx={{ m: 'auto', textAlign: 'center' }}>
-      <Typography variant="h4" component="h1">More than one meeting is open</Typography>
-      <Typography variant="h6" component="p" color="text.secondary" sx={{ mt: 1 }}>Ask whoever is running yours to choose it for this tablet.</Typography>
-    </Box>}
-    {/* Also when a drill or an activation is open: the server says nothing about it. */}
-    {state && !meeting && !state.choose && <Box sx={{ m: 'auto', textAlign: 'center' }}>
-      <Typography variant="h4" component="h1">No meeting is open</Typography>
-      <Typography variant="h6" component="p" color="text.secondary" sx={{ mt: 1 }}>Names appear here once one starts.</Typography>
-    </Box>}
-    {meeting && <Meeting key={meeting.code_image} meeting={meeting} tabletKeyValue={tabletKeyValue} offline={offline} onFailure={failed} />}
-  </>;
+  return (
+    <>
+      {offline && <Alert severity="error" variant="filled" sx={{ fontSize: 18 }}>No connection. Trying again…</Alert>}
+      {!state && !offline && !busyNotice && <CircularProgress sx={{ m: 'auto' }} aria-label="Loading" />}
+      {!state && busyNotice && <Alert severity="warning">{busyNotice}</Alert>}
+      {state && <Box component="header">
+        <Typography variant="subtitle1" component="p" sx={{
+          color: "text.secondary"
+        }}>{state.team} · {state.device}</Typography>
+        {meeting && <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.6rem', sm: '2.1rem' } }}>{meeting.name}</Typography>}
+        {meeting?.place && <Typography variant="h6" component="p">{meeting.place}</Typography>}
+      </Box>}
+      {/* Several are open, and the tablet never guesses which one it is standing at. */}
+      {state?.choose && <Box sx={{ m: 'auto', textAlign: 'center' }}>
+        <Typography variant="h4" component="h1">More than one meeting is open</Typography>
+        <Typography
+          variant="h6"
+          component="p"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>Ask whoever is running yours to choose it for this tablet.</Typography>
+      </Box>}
+      {/* Also when a drill or an activation is open: the server says nothing about it. */}
+      {state && !meeting && !state.choose && <Box sx={{ m: 'auto', textAlign: 'center' }}>
+        <Typography variant="h4" component="h1">No meeting is open</Typography>
+        <Typography
+          variant="h6"
+          component="p"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>Names appear here once one starts.</Typography>
+      </Box>}
+      {meeting && <Meeting key={meeting.code_image} meeting={meeting} tabletKeyValue={tabletKeyValue} offline={offline} onFailure={failed} />}
+    </>
+  );
 }
 
 // ========== A MEETING IS OPEN ==========
 function Meeting({ meeting, tabletKeyValue, offline, onFailure }: {
   meeting: TabletMeeting; tabletKeyValue: string; offline: boolean; onFailure: (failure: Failure) => void;
 }) {
-  return <Box sx={{
-    display: 'grid', gap: { xs: 2, sm: 3 }, alignItems: 'start',
-    // Side by side on a tablet on its side, the code underneath when it stands up.
-    gridTemplateColumns: meeting.search ? { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 300px' } : 'minmax(0, 1fr)',
-    '@media (orientation: landscape) and (min-width: 800px)': meeting.search ? { gridTemplateColumns: 'minmax(0, 1fr) 300px' } : {},
-    '@media (orientation: portrait)': { gridTemplateColumns: 'minmax(0, 1fr)' },
-  }}>
-    {/* Off while the team keeps its directory from members. */}
-    {meeting.search && <Search tabletKeyValue={tabletKeyValue} offline={offline} onFailure={onFailure} />}
-    <Stack spacing={1} alignItems="center" sx={{ textAlign: 'center' }}>
-      <Typography variant="h6" component="h2">{meeting.search ? 'Or use your phone' : 'Use your phone'}</Typography>
-      <Box component="img" src={meeting.code_image} alt="QR code that opens this meeting"
-        sx={{ width: '100%', maxWidth: meeting.search ? 260 : 420, display: 'block', borderRadius: 1 }} />
-      <Typography sx={{ fontSize: 18 }}>Scan, sign in, then tap Tag me in.</Typography>
-      {!meeting.search && <Typography>No phone? See whoever is running the meeting.</Typography>}
-    </Stack>
-  </Box>;
+  return (
+    <Box sx={{
+      display: 'grid', gap: { xs: 2, sm: 3 }, alignItems: 'start',
+      // Side by side on a tablet on its side, the code underneath when it stands up.
+      gridTemplateColumns: meeting.search ? { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 300px' } : 'minmax(0, 1fr)',
+      '@media (orientation: landscape) and (min-width: 800px)': meeting.search ? { gridTemplateColumns: 'minmax(0, 1fr) 300px' } : {},
+      '@media (orientation: portrait)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+    }}>
+      {/* Off while the team keeps its directory from members. */}
+      {meeting.search && <Search tabletKeyValue={tabletKeyValue} offline={offline} onFailure={onFailure} />}
+      <Stack
+        spacing={1}
+        sx={{
+          alignItems: "center",
+          textAlign: 'center'
+        }}>
+        <Typography variant="h6" component="h2">{meeting.search ? 'Or use your phone' : 'Use your phone'}</Typography>
+        <Box component="img" src={meeting.code_image} alt="QR code that opens this meeting"
+          sx={{ width: '100%', maxWidth: meeting.search ? 260 : 420, display: 'block', borderRadius: 1 }} />
+        <Typography sx={{ fontSize: 18 }}>Scan, sign in, then tap Tag me in.</Typography>
+        {!meeting.search && <Typography>No phone? See whoever is running the meeting.</Typography>}
+      </Stack>
+    </Box>
+  );
 }
 
 // ========== FIND A NAME, CONFIRM, DONE ==========
@@ -292,31 +319,46 @@ function Search({ tabletKeyValue, offline, onFailure }: {
     </Box>
   </Panel>;
 
-  return <Box onPointerDown={() => setTouched(count => count + 1)}><Panel>
-    <TextField label="Your name or callsign" value={text} onChange={event => { setText(event.target.value); setProblem(''); }} fullWidth
-      autoComplete="off" disabled={offline} InputLabelProps={{ sx: { fontSize: 22 } }}
-      inputProps={{ maxLength: 100, autoCorrect: 'off', autoCapitalize: 'words', spellCheck: false, style: { fontSize: 28 } }}
-      // The gap in the outline is sized from this; without it the line runs through the bigger label.
-      InputProps={{ sx: { fontSize: 22 }, endAdornment: text ? <InputAdornment position="end">
-        <IconButton onClick={clear} aria-label="Clear" sx={{ width: 48, height: 48 }}><ClearIcon /></IconButton>
-      </InputAdornment> : undefined }} />
-    {problem && <Alert severity="warning" sx={{ fontSize: 18 }}>{problem}</Alert>}
-    {/* One big target for each person, with what a tap would do. */}
-    {found?.people.map(person => <ButtonBase key={person.person} disabled={offline} onClick={() => setStep({ kind: 'confirm', person })} sx={{
-      minHeight: 72, px: 2, py: 1, gap: 2, justifyContent: 'space-between', textAlign: 'left', borderRadius: 1,
-      border: 1, borderColor: 'divider', '&:hover, &.Mui-focusVisible': { bgcolor: 'action.hover' },
-    }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography component="span" sx={{ display: 'block', fontSize: 24, lineHeight: 1.25 }}>{person.name ?? person.callsign}</Typography>
-        {person.name && person.callsign && <Typography component="span" color="text.secondary" sx={{ fontSize: 18 }}>{person.callsign}</Typography>}
-      </Box>
-      <Typography component="span" color="primary" sx={{ fontSize: 20, fontWeight: 600, flexShrink: 0 }}>Tag {person.action}</Typography>
-    </ButtonBase>)}
-    <Typography role="status" sx={{ fontSize: 18 }}>
-      {found?.more && 'Keep typing to see more names.'}
-      {found && !found.people.length && noMatch(found.keeper_callsign)}
-    </Typography>
-  </Panel></Box>;
+  return (
+    <Box onPointerDown={() => setTouched(count => count + 1)}><Panel>
+        <TextField
+          label="Your name or callsign"
+          value={text}
+          onChange={event => { setText(event.target.value); setProblem(''); }}
+          fullWidth
+          autoComplete="off"
+          disabled={offline}
+          slotProps={{
+            input: { sx: { fontSize: 22 }, endAdornment: text ? <InputAdornment position="end">
+              <IconButton onClick={clear} aria-label="Clear" sx={{ width: 48, height: 48 }}><ClearIcon /></IconButton>
+            </InputAdornment> : undefined },
+
+            htmlInput: { maxLength: 100, autoCorrect: 'off', autoCapitalize: 'words', spellCheck: false, style: { fontSize: 28 } },
+            inputLabel: { sx: { fontSize: 22 } }
+          }} />
+        {problem && <Alert severity="warning" sx={{ fontSize: 18 }}>{problem}</Alert>}
+        {/* One big target for each person, with what a tap would do. */}
+        {found?.people.map(person => <ButtonBase key={person.person} disabled={offline} onClick={() => setStep({ kind: 'confirm', person })} sx={{
+          minHeight: 72, px: 2, py: 1, gap: 2, justifyContent: 'space-between', textAlign: 'left', borderRadius: 1,
+          border: 1, borderColor: 'divider', '&:hover, &.Mui-focusVisible': { bgcolor: 'action.hover' },
+        }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="span" sx={{ display: 'block', fontSize: 24, lineHeight: 1.25 }}>{person.name ?? person.callsign}</Typography>
+            {person.name && person.callsign && <Typography
+              component="span"
+              sx={{
+                color: "text.secondary",
+                fontSize: 18
+              }}>{person.callsign}</Typography>}
+          </Box>
+          <Typography component="span" color="primary" sx={{ fontSize: 20, fontWeight: 600, flexShrink: 0 }}>Tag {person.action}</Typography>
+        </ButtonBase>)}
+        <Typography role="status" sx={{ fontSize: 18 }}>
+          {found?.more && 'Keep typing to see more names.'}
+          {found && !found.people.length && noMatch(found.keeper_callsign)}
+        </Typography>
+      </Panel></Box>
+  );
 }
 
 function Panel({ children }: { children: ReactNode }) {

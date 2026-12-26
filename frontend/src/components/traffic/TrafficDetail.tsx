@@ -5,7 +5,7 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import SendIcon from '@mui/icons-material/Send';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LabelOutlinedIcon from '@mui/icons-material/LabelOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { useSnackbar } from 'notistack';
 import { trafficApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
@@ -274,8 +274,15 @@ const TrafficDetail: React.FC<TrafficDetailProps> = ({ formId, onDeleted }) => {
 
       <Grid container spacing={2} sx={{ mb: 2 }}>
         {form.definition.fields.map((field) => (
-          <Grid item xs={12} sm={field.field_type === 'textarea' ? 12 : 6} key={field.name}>
-            <Typography variant="caption" color="text.secondary">{field.label}</Typography>
+          <Grid
+            key={field.name}
+            size={{
+              xs: 12,
+              sm: field.field_type === 'textarea' ? 12 : 6
+            }}>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>{field.label}</Typography>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
               {form.field_values[field.name] || '—'}
             </Typography>
@@ -285,7 +292,9 @@ const TrafficDetail: React.FC<TrafficDetailProps> = ({ formId, onDeleted }) => {
 
       {rawStripText && (
         <Box sx={{ mb: 2 }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             Exported text (as saved to a text file)
           </Typography>
           <Box sx={{ position: 'relative' }}>

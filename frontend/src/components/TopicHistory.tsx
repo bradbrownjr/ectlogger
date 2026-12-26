@@ -267,7 +267,9 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
             may_edit_net only. */}
         {netTopicEnabled && (
         <Box sx={{ mb: 2, p: 2, bgcolor: 'background.default', borderRadius: 1 }}>
-          <Typography variant="subtitle2" color="text.secondary">
+          <Typography variant="subtitle2" sx={{
+            color: "text.secondary"
+          }}>
             This net's topic
           </Typography>
           {showNetTopicForm && canSetNetTopic ? (
@@ -293,7 +295,7 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
               </Box>
             </>
           ) : (
-            <Typography variant="body1" color={netTopic ? 'text.primary' : 'text.secondary'} sx={{ mt: 0.5 }}>
+            <Typography variant="body1" color={netTopic ? 'textPrimary' : 'textSecondary'} sx={{ mt: 0.5 }}>
               {netTopic || 'Not set'}
             </Typography>
           )}
@@ -321,8 +323,10 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
               label="Date Used"
               value={newTopicDate}
               onChange={(e) => setNewTopicDate(e.target.value)}
-              InputLabelProps={{ shrink: true }}
               sx={{ mb: 2 }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
@@ -352,12 +356,14 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ mb: 2 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              }
             }}
           />
         )}
@@ -371,16 +377,25 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
           <Alert severity="error">{error}</Alert>
         ) : topics.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>
-            <Typography color="text.secondary">
+            <Typography sx={{
+              color: "text.secondary"
+            }}>
               No topics have been used for this net yet.
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 1
+              }}>
               Topics are logged as soon as NCS sets one for a net with "Topic of the Week" enabled, or you can add one below for a future date to plan it ahead of time.
             </Typography>
           </Box>
         ) : filtered.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>
-            <Typography color="text.secondary">
+            <Typography sx={{
+              color: "text.secondary"
+            }}>
               No topics match "{search}".
             </Typography>
           </Box>
@@ -399,8 +414,10 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
                       size="small"
                       value={editDate}
                       onChange={(e) => setEditDate(e.target.value)}
-                      InputLabelProps={{ shrink: true }}
                       sx={{ flexShrink: 0, width: 160 }}
+                      slotProps={{
+                        inputLabel: { shrink: true }
+                      }}
                     />
                     <TextField
                       fullWidth
@@ -438,9 +455,12 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
                     {/* Date stamp — fixed width so topic column aligns */}
                     <Typography
                       variant="body2"
-                      color="text.secondary"
-                      sx={{ flexShrink: 0, width: { xs: 'auto', sm: 100 }, alignSelf: { xs: 'center', sm: 'baseline' } }}
-                    >
+                      sx={{
+                        color: "text.secondary",
+                        flexShrink: 0,
+                        width: { xs: 'auto', sm: 100 },
+                        alignSelf: { xs: 'center', sm: 'baseline' }
+                      }}>
                       {formatDate(topic.used_date)}
                     </Typography>
                     <Typography variant="body1" sx={{ flex: { xs: '1 1 100%', sm: 1 }, order: { xs: 2, sm: 0 } }}>
@@ -502,7 +522,9 @@ const TopicHistory: React.FC<TopicHistoryProps> = ({
         ) : (
           // Result count when no pagination needed
           !loading && !error && filtered.length > 0 ? (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {filtered.length} {filtered.length === 1 ? 'topic' : 'topics'}
               {search ? ` matching "${search}"` : ''}
             </Typography>

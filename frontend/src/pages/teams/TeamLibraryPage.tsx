@@ -84,19 +84,23 @@ function AdoptedDialog({ teamId, itemId, version, onClose }: {
     return () => { active = false; };
   }, [teamId, itemId, version.version_id]);
 
-  return <Dialog open fullWidth maxWidth="md" onClose={onClose} aria-labelledby="library-adopted-title">
-    <DialogTitle id="library-adopted-title">Version {version.number}</DialogTitle>
-    <DialogContent>
-      <Stack spacing={1.5}>
-        <Alert severity="warning">This is an earlier version. It is no longer in force.</Alert>
-        <Typography variant="body2" color="text.secondary">{earlierFacts(version, user?.prefer_utc)}</Typography>
-        {error && <Alert severity="error">{error}</Alert>}
-        {body === undefined && !error && <CircularProgress aria-label="Loading the version" />}
-        {body !== undefined && <MarkdownRender content={body} emptyText="This version is empty." variant="colored" sx={{ overflowWrap: 'anywhere', ...taskListSx }} imagesAsText />}
-      </Stack>
-    </DialogContent>
-    <DialogActions><Button variant="outlined" color="inherit" onClick={onClose} sx={{ minHeight: 44 }}>Close</Button></DialogActions>
-  </Dialog>;
+  return (
+    <Dialog open fullWidth maxWidth="md" onClose={onClose} aria-labelledby="library-adopted-title">
+      <DialogTitle id="library-adopted-title">Version {version.number}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={1.5}>
+          <Alert severity="warning">This is an earlier version. It is no longer in force.</Alert>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{earlierFacts(version, user?.prefer_utc)}</Typography>
+          {error && <Alert severity="error">{error}</Alert>}
+          {body === undefined && !error && <CircularProgress aria-label="Loading the version" />}
+          {body !== undefined && <MarkdownRender content={body} emptyText="This version is empty." variant="colored" sx={{ overflowWrap: 'anywhere', ...taskListSx }} imagesAsText />}
+        </Stack>
+      </DialogContent>
+      <DialogActions><Button variant="outlined" color="inherit" onClick={onClose} sx={{ minHeight: 44 }}>Close</Button></DialogActions>
+    </Dialog>
+  );
 }
 
 // ========== ADOPT ==========
@@ -119,15 +123,19 @@ function AdoptDialog({ teamId, item, onClose, onSaved, onReload }: {
     onSaved(data);
   });
   const readers = item.visibility === 'staff' ? 'Team staff' : item.visibility === 'public' ? 'Anyone who can see the team' : 'Members';
-  return <MemberDialog title={`Adopt ${item.title}?`} action="Adopt" color="success" busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit} onReload={onReload}>
-    <Typography>{readers} will read this version.{item.adoption ? ` Version ${item.adoption.number} moves to Earlier adopted versions.` : ''}</Typography>
-    <TextField label="Approved by" value={approvedBy} fullWidth autoFocus disabled={Boolean(busy)} placeholder="Name and agency" inputProps={{ maxLength: 200 }}
-      helperText="Members see this. Optional." onChange={(event) => setApprovedBy(event.target.value)} />
-    <MemberDateField label="Effective date" value={effective} disabled={Boolean(busy)} onChange={(event) => setEffective(event.target.value)} />
-    {/* Only for an item that asks members to confirm: whether what they said of the last version still counts. */}
-    {item.confirm_requested && <FormControlLabel label="Ask everyone to confirm again" sx={{ minHeight: 44 }}
-      control={<Checkbox checked={askAgain} disabled={Boolean(busy)} onChange={(event) => setAskAgain(event.target.checked)} />} />}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={`Adopt ${item.title}?`} action="Adopt" color="success" busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit} onReload={onReload}>
+      <Typography>{readers} will read this version.{item.adoption ? ` Version ${item.adoption.number} moves to Earlier adopted versions.` : ''}</Typography>
+      <TextField label="Approved by" value={approvedBy} fullWidth autoFocus disabled={Boolean(busy)} placeholder="Name and agency" helperText="Members see this. Optional."
+        onChange={(event) => setApprovedBy(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 200 }
+      }} />
+      <MemberDateField label="Effective date" value={effective} disabled={Boolean(busy)} onChange={(event) => setEffective(event.target.value)} />
+      {/* Only for an item that asks members to confirm: whether what they said of the last version still counts. */}
+      {item.confirm_requested && <FormControlLabel label="Ask everyone to confirm again" sx={{ minHeight: 44 }}
+        control={<Checkbox checked={askAgain} disabled={Boolean(busy)} onChange={(event) => setAskAgain(event.target.checked)} />} />}
+    </MemberDialog>
+  );
 }
 
 // ========== LIBRARY PAGE ==========
@@ -206,105 +214,120 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
     ...printedDetails(beside ? { ...item, effective_on: null } : item), ownerLine(item)].filter(Boolean) : [];
   const button = { minHeight: 44 };
 
-  return <Stack spacing={2}>
-    {/* ========== TITLE ROW: back to the library ========== */}
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}/library`} label="Back to the library" />
-      {item?.title ?? 'Library page'}
-    </Typography>
-    {error && <Alert severity="error">{error}</Alert>}
-    {files.error && <Alert severity="error" onClose={files.clearError}>{files.error}</Alert>}
-    {!item && !error && <CircularProgress aria-label="Loading the page" />}
-    <GuideKits team={teamId} kits={item?.guide_kits} />
-    {item && !versioned && <Alert severity="info">This item is not a page. <Link component={RouterLink} to={`/teams/${teamId}/library`}>Back to the library</Link></Alert>}
-    {item && versioned && <>
-      {/* ========== DRAFT OR IN FORCE: library editors only, since nobody else is sent a draft ========== */}
-      {/* The draft beside a version in force. */}
-      {beside && <Alert severity="warning" action={<Button color="inherit" onClick={() => show(false)} sx={button}>View adopted</Button>}>
-        {DRAFT_WORDS}. Version {item.adoption?.number} stays in force until this is adopted.
-      </Alert>}
-      {/* Never adopted, or taken back to draft. */}
-      {item.status === 'draft' && <Alert severity="warning">{DRAFT_WORDS}. Members can&apos;t see it until it is adopted.</Alert>}
-      {/* The version in force, while a draft waits. */}
-      {item.draft && !beside && <Alert severity="info" action={<Button color="inherit" onClick={() => show(true)} sx={button}>View draft</Button>}>
-        A newer draft has been started. This version stays in force until the draft is adopted.
-      </Alert>}
-      <Paper component="article" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack spacing={1.5}>
-          {/* ---------- Status and facts ---------- */}
-          <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5} alignItems="center">
-            {/* A draft is named by the notice above. */}
-            {status && item.status !== 'draft' && (replacement
-              ? <Chip size="small" color="warning" label={status} component={RouterLink} to={`/teams/${teamId}/library/${replacement.id}`} clickable />
-              : <Chip size="small" color="warning" label={status} />)}
-            {item.actions.edit && <Chip size="small" variant="outlined" label={visibilityLabel(item.visibility)} />}
-            {reviewDue(item.review_on) && <Chip size="small" color="warning" variant="outlined" label="Review due" />}
+  return (
+    <Stack spacing={2}>
+      {/* ========== TITLE ROW: back to the library ========== */}
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        <BackArrow to={`/teams/${teamId}/library`} label="Back to the library" />
+        {item?.title ?? 'Library page'}
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {files.error && <Alert severity="error" onClose={files.clearError}>{files.error}</Alert>}
+      {!item && !error && <CircularProgress aria-label="Loading the page" />}
+      <GuideKits team={teamId} kits={item?.guide_kits} />
+      {item && !versioned && <Alert severity="info">This item is not a page. <Link component={RouterLink} to={`/teams/${teamId}/library`}>Back to the library</Link></Alert>}
+      {item && versioned && <>
+        {/* ========== DRAFT OR IN FORCE: library editors only, since nobody else is sent a draft ========== */}
+        {/* The draft beside a version in force. */}
+        {beside && <Alert severity="warning" action={<Button color="inherit" onClick={() => show(false)} sx={button}>View adopted</Button>}>
+          {DRAFT_WORDS}. Version {item.adoption?.number} stays in force until this is adopted.
+        </Alert>}
+        {/* Never adopted, or taken back to draft. */}
+        {item.status === 'draft' && <Alert severity="warning">{DRAFT_WORDS}. Members can&apos;t see it until it is adopted.</Alert>}
+        {/* The version in force, while a draft waits. */}
+        {item.draft && !beside && <Alert severity="info" action={<Button color="inherit" onClick={() => show(true)} sx={button}>View draft</Button>}>
+          A newer draft has been started. This version stays in force until the draft is adopted.
+        </Alert>}
+        <Paper component="article" sx={{ p: { xs: 2, sm: 3 } }}>
+          <Stack spacing={1.5}>
+            {/* ---------- Status and facts ---------- */}
+            <Stack
+              direction="row"
+              useFlexGap
+              spacing={0.5}
+              sx={{
+                flexWrap: "wrap",
+                alignItems: "center"
+              }}>
+              {/* A draft is named by the notice above. */}
+              {status && item.status !== 'draft' && (replacement
+                ? <Chip size="small" color="warning" label={status} component={RouterLink} to={`/teams/${teamId}/library/${replacement.id}`} clickable />
+                : <Chip size="small" color="warning" label={status} />)}
+              {item.actions.edit && <Chip size="small" variant="outlined" label={visibilityLabel(item.visibility)} />}
+              {reviewDue(item.review_on) && <Chip size="small" color="warning" variant="outlined" label="Review due" />}
+            </Stack>
+            {details.length > 0 && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{details.join(' · ')}</Typography>}
+            {beside && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
+              Draft saved {formatShortDateTime(beside.updated_at, user?.prefer_utc)}{beside.updated_by ? ` by ${beside.updated_by}` : ''}
+            </Typography>}
+            {item.description && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.description}</Typography>}
+            {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.file_name} ({formatFileSize(file.size)})</Typography>}
+            {/* ---------- Buttons ---------- */}
+            <Stack direction="row" useFlexGap spacing={1} sx={{
+              flexWrap: "wrap"
+            }}>
+              {item.kind === 'page' && <Button variant="outlined" color="inherit" startIcon={exporting ? <CircularProgress size={20} /> : <PictureAsPdfIcon />} disabled={exporting || !body?.trim()}
+                onClick={() => void downloadPdf()} sx={button}>Download PDF</Button>}
+              {file && <Button variant="outlined" color="inherit" startIcon={files.busyId === file.id ? <CircularProgress size={20} /> : <DownloadIcon />} disabled={files.busyId !== null}
+                onClick={() => void files.download(itemId, file)} sx={button}>Download</Button>}
+              {item.actions.replace_file && <Button variant="outlined" startIcon={<SwapHorizIcon />} onClick={() => setDialog('replace')} sx={button}>Replace file</Button>}
+              {item.actions.edit && <Button variant={isDraft ? 'outlined' : 'contained'} color="primary" startIcon={<EditOutlinedIcon />} onClick={() => setDialog('edit')} sx={button}>Edit</Button>}
+              {/* On the draft only, so whoever adopts it has it in front of them. */}
+              {item.actions.adopt && beside && <Button variant="outlined" color="error" onClick={() => { removal.clearError(); setDialog('discard'); }} sx={button}>Discard draft</Button>}
+              {item.actions.adopt && isDraft && <Button variant="contained" color="success" onClick={() => setDialog('adopt')} sx={button}>Adopt</Button>}
+            </Stack>
+            {exportError && <Alert severity="error">{exportError}</Alert>}
           </Stack>
-          {details.length > 0 && <Typography variant="body2" color="text.secondary">{details.join(' · ')}</Typography>}
-          {beside && <Typography variant="body2" color="text.secondary">
-            Draft saved {formatShortDateTime(beside.updated_at, user?.prefer_utc)}{beside.updated_by ? ` by ${beside.updated_by}` : ''}
-          </Typography>}
-          {item.description && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.description}</Typography>}
-          {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.file_name} ({formatFileSize(file.size)})</Typography>}
-          {/* ---------- Buttons ---------- */}
-          <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-            {item.kind === 'page' && <Button variant="outlined" color="inherit" startIcon={exporting ? <CircularProgress size={20} /> : <PictureAsPdfIcon />} disabled={exporting || !body?.trim()}
-              onClick={() => void downloadPdf()} sx={button}>Download PDF</Button>}
-            {file && <Button variant="outlined" color="inherit" startIcon={files.busyId === file.id ? <CircularProgress size={20} /> : <DownloadIcon />} disabled={files.busyId !== null}
-              onClick={() => void files.download(itemId, file)} sx={button}>Download</Button>}
-            {item.actions.replace_file && <Button variant="outlined" startIcon={<SwapHorizIcon />} onClick={() => setDialog('replace')} sx={button}>Replace file</Button>}
-            {item.actions.edit && <Button variant={isDraft ? 'outlined' : 'contained'} color="primary" startIcon={<EditOutlinedIcon />} onClick={() => setDialog('edit')} sx={button}>Edit</Button>}
-            {/* On the draft only, so whoever adopts it has it in front of them. */}
-            {item.actions.adopt && beside && <Button variant="outlined" color="error" onClick={() => { removal.clearError(); setDialog('discard'); }} sx={button}>Discard draft</Button>}
-            {item.actions.adopt && isDraft && <Button variant="contained" color="success" onClick={() => setDialog('adopt')} sx={button}>Adopt</Button>}
-          </Stack>
-          {exportError && <Alert severity="error">{exportError}</Alert>}
-        </Stack>
-      </Paper>
-      {/* ========== THE PAGE ========== */}
-      {item.kind === 'page' && <Paper component="section" aria-label={item.title} sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>
-        <MarkdownRender content={body ?? ''} emptyText="This page is empty." variant="colored" sx={taskListSx} imagesAsText />
-      </Paper>}
-      {/* ========== READ AND UNDERSTOOD: about the version in force, so not beside a draft ========== */}
-      {!isDraft && <ReadAndUnderstood teamId={teamId} item={item} onChanged={setItem} onReload={load} />}
-      {/* ========== EARLIER ADOPTED VERSIONS: library editors only ========== */}
-      {item.earlier && item.earlier.length > 0 && <Paper component="section" aria-labelledby="earlier-adopted" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Typography id="earlier-adopted" variant="h6" component="h2" sx={{ mb: 1 }}>Earlier adopted versions</Typography>
-        <List disablePadding>
-          {item.earlier.map((row, index) => <ListItem key={row.version_id} disablePadding divider={index < item.earlier!.length - 1}>
-            <ListItemButton disabled={item.kind === 'file' && !row.file} sx={{ minHeight: 48 }}
-              onClick={() => (item.kind === 'page' ? setAdoptedView(row) : row.file && void files.download(itemId, row.file))}>
-              <ListItemText primary={`Version ${row.number}`} secondary={[earlierFacts(row, user?.prefer_utc), row.file?.file_name].filter(Boolean).join(' · ')}
-                sx={{ overflowWrap: 'anywhere' }} />
-            </ListItemButton>
-          </ListItem>)}
-        </List>
-      </Paper>}
-      {/* ========== SAVED TEXTS: library editors only ========== */}
-      {item.actions.see_history && item.page_versions && item.page_versions.length > 0 && <Paper component="section" aria-labelledby="earlier-versions" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Typography id="earlier-versions" variant="h6" component="h2" sx={{ mb: 1 }}>{item.earlier?.length ? 'Saved texts' : 'Earlier versions'}</Typography>
-        <List disablePadding>
-          {item.page_versions.map((version, index) => <ListItem key={version.id} disablePadding divider={index < item.page_versions!.length - 1}>
-            <ListItemButton onClick={() => setViewing(version)} sx={{ minHeight: 48 }}>
-              <ListItemText primary={formatShortDateTime(version.saved_at, user?.prefer_utc)} secondary={version.saved_by ?? undefined} />
-              {version.is_current && <Box component="span"><Chip size="small" variant="outlined" label="Current" /></Box>}
-            </ListItemButton>
-          </ListItem>)}
-        </List>
-      </Paper>}
-      {/* ========== DIALOGS ========== */}
-      {viewing && <VersionDialog teamId={teamId} itemId={itemId} version={viewing} onClose={() => setViewing(undefined)} />}
-      {adoptedView && <AdoptedDialog teamId={teamId} itemId={itemId} version={adoptedView} onClose={() => setAdoptedView(undefined)} />}
-      {dialog === 'edit' && <LibraryItemDialog teamId={teamId} kind={item.kind} item={item} items={others} references={[]} canPickPeople={Boolean(team?.actions.see_directory)}
-        onClose={() => setDialog(undefined)} onSaved={load} />}
-      {dialog === 'replace' && <ReplaceFileDialog teamId={teamId} item={item} onClose={() => setDialog(undefined)} onSaved={load} />}
-      {dialog === 'adopt' && <AdoptDialog teamId={teamId} item={item} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
-      {dialog === 'discard' && <MemberDialog title="Discard this draft?" action="Discard" color="error" busy={Boolean(removal.busy)} error={removal.error}
-        onClose={() => setDialog(undefined)} onSubmit={discard} onReload={reload}>
-        <Typography>The draft is deleted. Version {item.adoption?.number} stays in force.</Typography>
-      </MemberDialog>}
-    </>}
-  </Stack>;
+        </Paper>
+        {/* ========== THE PAGE ========== */}
+        {item.kind === 'page' && <Paper component="section" aria-label={item.title} sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>
+          <MarkdownRender content={body ?? ''} emptyText="This page is empty." variant="colored" sx={taskListSx} imagesAsText />
+        </Paper>}
+        {/* ========== READ AND UNDERSTOOD: about the version in force, so not beside a draft ========== */}
+        {!isDraft && <ReadAndUnderstood teamId={teamId} item={item} onChanged={setItem} onReload={load} />}
+        {/* ========== EARLIER ADOPTED VERSIONS: library editors only ========== */}
+        {item.earlier && item.earlier.length > 0 && <Paper component="section" aria-labelledby="earlier-adopted" sx={{ p: { xs: 2, sm: 3 } }}>
+          <Typography id="earlier-adopted" variant="h6" component="h2" sx={{ mb: 1 }}>Earlier adopted versions</Typography>
+          <List disablePadding>
+            {item.earlier.map((row, index) => <ListItem key={row.version_id} disablePadding divider={index < item.earlier!.length - 1}>
+              <ListItemButton disabled={item.kind === 'file' && !row.file} sx={{ minHeight: 48 }}
+                onClick={() => (item.kind === 'page' ? setAdoptedView(row) : row.file && void files.download(itemId, row.file))}>
+                <ListItemText primary={`Version ${row.number}`} secondary={[earlierFacts(row, user?.prefer_utc), row.file?.file_name].filter(Boolean).join(' · ')}
+                  sx={{ overflowWrap: 'anywhere' }} />
+              </ListItemButton>
+            </ListItem>)}
+          </List>
+        </Paper>}
+        {/* ========== SAVED TEXTS: library editors only ========== */}
+        {item.actions.see_history && item.page_versions && item.page_versions.length > 0 && <Paper component="section" aria-labelledby="earlier-versions" sx={{ p: { xs: 2, sm: 3 } }}>
+          <Typography id="earlier-versions" variant="h6" component="h2" sx={{ mb: 1 }}>{item.earlier?.length ? 'Saved texts' : 'Earlier versions'}</Typography>
+          <List disablePadding>
+            {item.page_versions.map((version, index) => <ListItem key={version.id} disablePadding divider={index < item.page_versions!.length - 1}>
+              <ListItemButton onClick={() => setViewing(version)} sx={{ minHeight: 48 }}>
+                <ListItemText primary={formatShortDateTime(version.saved_at, user?.prefer_utc)} secondary={version.saved_by ?? undefined} />
+                {version.is_current && <Box component="span"><Chip size="small" variant="outlined" label="Current" /></Box>}
+              </ListItemButton>
+            </ListItem>)}
+          </List>
+        </Paper>}
+        {/* ========== DIALOGS ========== */}
+        {viewing && <VersionDialog teamId={teamId} itemId={itemId} version={viewing} onClose={() => setViewing(undefined)} />}
+        {adoptedView && <AdoptedDialog teamId={teamId} itemId={itemId} version={adoptedView} onClose={() => setAdoptedView(undefined)} />}
+        {dialog === 'edit' && <LibraryItemDialog teamId={teamId} kind={item.kind} item={item} items={others} references={[]} canPickPeople={Boolean(team?.actions.see_directory)}
+          onClose={() => setDialog(undefined)} onSaved={load} />}
+        {dialog === 'replace' && <ReplaceFileDialog teamId={teamId} item={item} onClose={() => setDialog(undefined)} onSaved={load} />}
+        {dialog === 'adopt' && <AdoptDialog teamId={teamId} item={item} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
+        {dialog === 'discard' && <MemberDialog title="Discard this draft?" action="Discard" color="error" busy={Boolean(removal.busy)} error={removal.error}
+          onClose={() => setDialog(undefined)} onSubmit={discard} onReload={reload}>
+          <Typography>The draft is deleted. Version {item.adoption?.number} stays in force.</Typography>
+        </MemberDialog>}
+      </>}
+    </Stack>
+  );
 }
 
 export default function TeamLibraryPage() {

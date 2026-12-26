@@ -35,16 +35,20 @@ export default function MoreMenu({ items, label = 'More', describedAs, disabled,
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const shown = items.filter((item): item is MoreMenuItem => Boolean(item));
   if (!shown.length) return null;
-  return <>
-    <Button id={`${id}-button`} variant="outlined" size={size} disabled={disabled} endIcon={<ExpandMoreIcon />} sx={{ minHeight: 44 }} {...button}
-      aria-label={describedAs} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
-      onClick={(event) => setAnchor(event.currentTarget)}>{label}</Button>
-    <Menu id={`${id}-menu`} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}
-      sx={areaMenu ? { displayPrint: 'none' } : undefined}
-      MenuListProps={{ 'aria-labelledby': `${id}-button` }}>
-      {moreMenuRows(shown, () => setAnchor(null), areaMenu)}
-    </Menu>
-  </>;
+  return (
+    <>
+      <Button id={`${id}-button`} variant="outlined" size={size} disabled={disabled} endIcon={<ExpandMoreIcon />} sx={{ minHeight: 44 }} {...button}
+        aria-label={describedAs} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
+        onClick={(event) => setAnchor(event.currentTarget)}>{label}</Button>
+      <Menu id={`${id}-menu`} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}
+        sx={areaMenu ? { displayPrint: 'none' } : undefined}
+        slotProps={{
+          list: { 'aria-labelledby': `${id}-button` }
+        }}>
+        {moreMenuRows(shown, () => setAnchor(null), areaMenu)}
+      </Menu>
+    </>
+  );
 }
 
 // Both the dropdown and the expanded team bar use these rows.
@@ -57,10 +61,13 @@ export function moreMenuRows(items: readonly MoreMenuItem[], close: () => void, 
         ...(areaMenu && { px: 1.25, py: columns ? 0 : undefined, gap: 0.75, whiteSpace: 'normal' }) }}
       onClick={() => { close(); item.onClick?.(); }}>
       {item.icon && <ListItemIcon sx={areaMenu ? { color: 'primary.main', '&&': { minWidth: 24 } } : { color: item.danger ? 'error.main' : undefined }}>{item.icon}</ListItemIcon>}
-      <ListItemText secondary={item.status}
+      <ListItemText
+        secondary={item.status}
         sx={areaMenu ? (columns ? { my: 0, minWidth: 0 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }) : undefined}
-        primaryTypographyProps={areaMenu ? { variant: 'body2' } : undefined}
-        secondaryTypographyProps={areaMenu ? { variant: 'body2', noWrap: columns, title: columns ? item.status : undefined } : undefined}>
+        slotProps={{
+          primary: areaMenu ? { variant: 'body2' } : undefined,
+          secondary: areaMenu ? { variant: 'body2', noWrap: columns, title: columns ? item.status : undefined } : undefined
+        }}>
         {item.label}
       </ListItemText>
     </MenuItem>,

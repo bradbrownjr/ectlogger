@@ -86,7 +86,9 @@ const WaitingCheckInsChip: React.FC<WaitingCheckInsChipProps> = ({ netId, fieldD
   const section = (title: string, note: string, rows: React.ReactNode) => (
     <Box component="section" sx={{ mb: 2 }}>
       <Typography variant="subtitle2" component="h3">{title}</Typography>
-      <Typography variant="body2" color="text.secondary">{note}</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{note}</Typography>
       <Stack divider={<Divider flexItem />}>{rows}</Stack>
     </Box>
   );

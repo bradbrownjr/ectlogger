@@ -37,24 +37,38 @@ export default function MatchSitesDialog({ teamId, nets, locations, onClose, onS
     onClose();
   });
 
-  return <MemberDialog title="Match a net's sites" action="Save" busy={Boolean(busy)} error={error || problem} disabled={!net || !matches.length || Boolean(problem)}
-    onClose={onClose} onSubmit={submit} maxWidth="sm">
-    {/* No net to match: say what makes one appear. */}
-    {!net && <Typography>None of this team&apos;s nets has sites yet. Choose this team on the net&apos;s Edit page, closed nets included, and it is listed here.</Typography>}
-    {net && <>
-      <TextField select label="Net" value={net.id} onChange={(e) => pick(Number(e.target.value))} fullWidth>
-        {nets.map((n) => <MenuItem key={n.id} value={n.id}>{n.name}, {coverageDay(n.date)}</MenuItem>)}
-      </TextField>
-      <Typography variant="body2" color="text.secondary">Choose which of the team&apos;s locations each site is. The net itself stays as it is.</Typography>
-      {blank.length > 1 && <Box><Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => setChoices((c) => ({ ...c, ...Object.fromEntries(blank.map((s) => [s.id, 'add'])) }))}>
-        Add {blank.length} as new locations</Button></Box>}
-      {net.sites.map((site) => <TextField key={site.id} select size="small" fullWidth label={site.name} value={choices[site.id] ?? ''}
-        InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }} helperText={site.location || undefined}
-        onChange={(e) => setChoices((c) => ({ ...c, [site.id]: e.target.value === '' || e.target.value === 'add' ? e.target.value : Number(e.target.value) }))}>
-        <MenuItem value=""><em>Not matched</em></MenuItem>
-        <MenuItem value="add">Add as a new location</MenuItem>
-        {locations.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
-      </TextField>)}
-    </>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title="Match a net's sites" action="Save" busy={Boolean(busy)} error={error || problem} disabled={!net || !matches.length || Boolean(problem)}
+      onClose={onClose} onSubmit={submit} maxWidth="sm">
+      {/* No net to match: say what makes one appear. */}
+      {!net && <Typography>None of this team&apos;s nets has sites yet. Choose this team on the net&apos;s Edit page, closed nets included, and it is listed here.</Typography>}
+      {net && <>
+        <TextField select label="Net" value={net.id} onChange={(e) => pick(Number(e.target.value))} fullWidth>
+          {nets.map((n) => <MenuItem key={n.id} value={n.id}>{n.name}, {coverageDay(n.date)}</MenuItem>)}
+        </TextField>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Choose which of the team&apos;s locations each site is. The net itself stays as it is.</Typography>
+        {blank.length > 1 && <Box><Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => setChoices((c) => ({ ...c, ...Object.fromEntries(blank.map((s) => [s.id, 'add'])) }))}>
+          Add {blank.length} as new locations</Button></Box>}
+        {net.sites.map((site) => <TextField
+          key={site.id}
+          select
+          size="small"
+          fullWidth
+          label={site.name}
+          value={choices[site.id] ?? ''}
+          helperText={site.location || undefined}
+          onChange={(e) => setChoices((c) => ({ ...c, [site.id]: e.target.value === '' || e.target.value === 'add' ? e.target.value : Number(e.target.value) }))}
+          slotProps={{
+            select: { displayEmpty: true },
+            inputLabel: { shrink: true }
+          }}>
+          <MenuItem value=""><em>Not matched</em></MenuItem>
+          <MenuItem value="add">Add as a new location</MenuItem>
+          {locations.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
+        </TextField>)}
+      </>}
+    </MemberDialog>
+  );
 }

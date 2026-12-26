@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import SearchIcon from '@mui/icons-material/Search';
@@ -123,7 +123,13 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
   return (
     <Box>
       <Typography variant="subtitle2">Sites</Typography>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 1
+        }}>
         The places stations deploy to, such as shelters, offices or aid stations. Net control picks one in the
         Site box when checking a station in, and the Sites board shows who is at each.
         {coverage && ' For coverage logging, also add the repeaters and nodes teams try, and star the offices every other site should reach.'}
@@ -142,9 +148,10 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
               value={query}
               onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }}
               sx={{ flex: '1 1 200px' }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
-              inputProps={{ 'aria-label': 'Search sites' }}
-            />
+              slotProps={{
+                input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> },
+                htmlInput: { 'aria-label': 'Search sites' }
+              }} />
             <FormControl size="small" sx={{ minWidth: 160 }}>
               <InputLabel id="site-type-filter">Type</InputLabel>
               <Select labelId="site-type-filter" label="Type" value={typeFilter}
@@ -170,7 +177,13 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
         )}
       </Box>
       {named.length > 0 && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 1
+          }}>
           {named.length} {named.length === 1 ? 'site' : 'sites'}, {supportedCount} supported
           {filtering && `; ${matching.filter((s) => s.line.trim()).length} match`}
         </Typography>
@@ -195,15 +208,16 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                 value={site.line}
                 disabled={disabled}
                 onChange={(e) => update(site.key, { line: e.target.value })}
-                inputProps={{ maxLength: 360 }}
                 sx={{ flex: '1 1 300px', minWidth: 0 }}
                 helperText={parsed
                   ? parsed.location
                     ? `${parsed.name} · ${parsed.location}`
                     : `${parsed.name} · no place found: add a comma before the town, or a grid square`
                   : ' '}
-                FormHelperTextProps={{ sx: { color: parsed && !parsed.location ? 'warning.main' : undefined } }}
-              />
+                slotProps={{
+                  htmlInput: { maxLength: 360 },
+                  formHelperText: { sx: { color: parsed && !parsed.location ? 'warning.main' : undefined } }
+                }} />
               <FormControl size="small" sx={{ flex: '0 1 250px', minWidth: 130 }}>
                 <InputLabel id={`site-type-${site.key}`}>Type</InputLabel>
                 <Select
@@ -226,7 +240,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
               {infrastructure ? (
                 <FormControl size="small" sx={{ minWidth: { xs: 110, sm: 140 } }}>
                   <InputLabel id={`site-freq-${site.key}`}>Frequency</InputLabel>
-                  <Select
+                  <Select<number | ''>
                     labelId={`site-freq-${site.key}`}
                     label="Frequency"
                     value={site.frequency_id ?? ''}
@@ -245,7 +259,6 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                   {(coverage || site.is_primary) && (
                   <FormControlLabel
                     sx={{ mr: 0, ml: 0 }}
-                    componentsProps={{ typography: { variant: 'body2' } }}
                     control={
                       <Checkbox
                         sx={{ p: 0.75 }}
@@ -257,11 +270,11 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                       />
                     }
                     label="Primary"
+                    slotProps={{ typography: { variant: 'body2' } }}
                   />
                   )}
                   <FormControlLabel
                     sx={{ mr: 0, ml: 0 }}
-                    componentsProps={{ typography: { variant: 'body2' } }}
                     control={
                       <Checkbox
                         sx={{ p: 0.75 }}
@@ -271,6 +284,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                       />
                     }
                     label="Supported"
+                    slotProps={{ typography: { variant: 'body2' } }}
                   />
                 </>
               )}
@@ -299,21 +313,29 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr' }, gap: 1, mt: 1, pl: { sm: 2 } }}>
                 <SensitiveTextField kind="address" size="small" label="Address" value={site.address} disabled={disabled}
                   onChange={(e) => update(site.key, { address: e.target.value })}
-                  inputProps={{ maxLength: 255 }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
+                  slotProps={{ htmlInput: { maxLength: 255 } }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
                 <TextField size="small" label="Latitude" value={site.latitude} disabled={disabled}
-                  onChange={(e) => update(site.key, { latitude: e.target.value })} inputProps={{ inputMode: 'decimal' }} />
+                  onChange={(e) => update(site.key, { latitude: e.target.value })} slotProps={{
+                  htmlInput: { inputMode: 'decimal' }
+                }} />
                 <TextField size="small" label="Longitude" value={site.longitude} disabled={disabled}
-                  onChange={(e) => update(site.key, { longitude: e.target.value })} inputProps={{ inputMode: 'decimal' }} />
+                  onChange={(e) => update(site.key, { longitude: e.target.value })} slotProps={{
+                  htmlInput: { inputMode: 'decimal' }
+                }} />
                 <TextField size="small" label="Notes" placeholder="Point of contact, access, keys" value={site.notes}
                   disabled={disabled} multiline minRows={2} onChange={(e) => update(site.key, { notes: e.target.value })}
-                  inputProps={{ maxLength: 4000 }} sx={{ gridColumn: '1 / -1' }} />
+                  sx={{ gridColumn: '1 / -1' }} slotProps={{
+                  htmlInput: { maxLength: 4000 }
+                }} />
               </Box>
               {/* Shows for a site imported with columns beyond the mapped ones */}
               {site.details && (
                 <Box component="dl" sx={{ m: 0, mt: 1, pl: { sm: 2 }, display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', columnGap: 1.5, rowGap: 0.25 }}>
                   {Object.entries(site.details).map(([label, value]) => (
                     <React.Fragment key={label}>
-                      <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
+                      <Typography component="dt" variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>{label}</Typography>
                       <Typography component="dd" variant="caption" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
                     </React.Fragment>
                   ))}
@@ -330,7 +352,12 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
         </Button>
       )}
       {filtering && matching.length === 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>No sites match.</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>No sites match.</Typography>
       )}
       <Button
         startIcon={<AddIcon />}

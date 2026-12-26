@@ -51,7 +51,14 @@ describe('combinations', () => {
 });
 
 describe('readiness and tests', () => {
-  const ready = (state: string, extra = {}) => ({ state, worked_on: '2026-03-04', reviewed: false, last_tested_on: '2026-03-09', changed: [], ...extra }) as never;
+  const ready = (state: string, extra = {}) => (({
+    state,
+    worked_on: '2026-03-04',
+    reviewed: false,
+    last_tested_on: '2026-03-09',
+    changed: [],
+    ...extra
+  }) as never);
   it('names each state', () => {
     expect(readinessChip(ready('worked'), date)).toEqual({ label: 'Worked on 2026-03-04', color: 'success' });
     expect(readinessChip(ready('partial'), date)).toEqual({ label: 'Partly worked on 2026-03-09', color: 'warning' });
@@ -101,12 +108,25 @@ describe('the station search', () => {
     expect(searchFromCanDoParams(params('kinds=vehicle&bands=11m'))?.lines).toEqual([{ ...emptyRequirement(), kinds: ['vehicle'] }]);
   });
 
-  const line = (result: 'match' | 'confirm' | 'no', extra = {}) => ({
-    result, stations: result === 'no' ? [] : [{ id: 1, name: 'Go kit', kind: 'portable', combination_ids: [] }],
-    missing: [], unstated: [], no_combination: false, lists_only: false, from_lists: false, test: null, changed: [], ...extra,
-  }) as TeamStationSearchMember['lines'][number];
+  const line = (result: 'match' | 'confirm' | 'no', extra = {}) => (({
+    result,
+    stations: result === 'no' ? [] : [{ id: 1, name: 'Go kit', kind: 'portable', combination_ids: [] }],
+    missing: [],
+    unstated: [],
+    no_combination: false,
+    lists_only: false,
+    from_lists: false,
+    test: null,
+    changed: [],
+    ...extra
+  }) as TeamStationSearchMember['lines'][number]);
   const member = (group: TeamStationSearchMember['group'], lines: TeamStationSearchMember['lines'], training = null) =>
-    ({ membership_id: 1, group, lines, training }) as TeamStationSearchMember;
+    (({
+      membership_id: 1,
+      group,
+      lines,
+      training
+    }) as TeamStationSearchMember);
 
   it('says why a member is in their group', () => {
     expect(memberReason(member('matches', [line('match')]))).toBe('Go kit (portable)');

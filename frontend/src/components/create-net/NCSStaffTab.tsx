@@ -157,7 +157,12 @@ const NCSStaffTab: React.FC = () => {
   return (
     <>
       <Typography variant="h6" gutterBottom>Net Staff</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 3
+        }}>
         {scheduleManaged
           ? "Who runs this net comes from its schedule. To change it, open the schedule's staff; a swap on the schedule's Schedule tab changes who runs this night."
           : isEditMode
@@ -174,7 +179,9 @@ const NCSStaffTab: React.FC = () => {
 
       {/* Current manager always has full access */}
       <Box sx={{ mb: 3 }}>
-        <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+        <Typography variant="subtitle2" gutterBottom sx={{
+          color: "text.secondary"
+        }}>
           Net Manager (always has full access)
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
@@ -190,11 +197,15 @@ const NCSStaffTab: React.FC = () => {
       {/* Net from a schedule: its staff, read-only */}
       {scheduleManaged && (
         <Box sx={{ mb: 3 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+          <Typography variant="subtitle2" gutterBottom sx={{
+            color: "text.secondary"
+          }}>
             Schedule staff (can start this net and take NCS or Logger by checking in)
           </Typography>
           {scheduleStaff.length === 0 ? (
-            <Typography color="text.secondary" variant="body2">The schedule has no staff.</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>The schedule has no staff.</Typography>
           ) : (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {scheduleStaff.map((person) => (
@@ -219,7 +230,9 @@ const NCSStaffTab: React.FC = () => {
 
       {/* Net from a schedule: who holds NCS on this net right now */}
       {scheduleManaged && (
-        <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+        <Typography variant="subtitle2" gutterBottom sx={{
+          color: "text.secondary"
+        }}>
           Net Control for this net
         </Typography>
       )}
@@ -251,7 +264,12 @@ const NCSStaffTab: React.FC = () => {
       {/* NCS list */}
       {isEditMode ? (
         existingNCSRoles.length === 0 ? (
-          <Typography color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+          <Typography
+            sx={{
+              color: "text.secondary",
+              textAlign: 'center',
+              py: 2
+            }}>
             {scheduleManaged ? 'Nobody is assigned as NCS for this net yet.' : 'No additional NCS assigned yet.'}
           </Typography>
         ) : (
@@ -282,7 +300,12 @@ const NCSStaffTab: React.FC = () => {
         )
       ) : (
         pendingNCSUsers.length === 0 ? (
-          <Typography color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+          <Typography
+            sx={{
+              color: "text.secondary",
+              textAlign: 'center',
+              py: 2
+            }}>
             No additional NCS assigned yet. The manager will serve as NCS by default.
           </Typography>
         ) : (

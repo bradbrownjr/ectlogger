@@ -58,7 +58,12 @@ const SwatchButton: React.FC<{
       {!colors && <BrightnessAutoIcon fontSize="small" />}
       {selected && colors && <CheckIcon sx={{ fontSize: 18, color: '#fff', filter: 'drop-shadow(0 0 1px rgba(0,0,0,0.6))' }} />}
     </Box>
-    <Typography variant="caption" color="text.secondary" textAlign="center">
+    <Typography
+      variant="caption"
+      sx={{
+        color: "text.secondary",
+        textAlign: "center"
+      }}>
       {label}
     </Typography>
   </ButtonBase>

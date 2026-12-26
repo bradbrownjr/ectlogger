@@ -77,10 +77,17 @@ const ProfileSetupDialog: React.FC = () => {
   const nameIsSpammy = looksLikeEmailOrUrl(formData.name);
 
   return (
-    <Dialog open={open} maxWidth="sm" fullWidth disableEscapeKeyDown PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={open} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>{reason === 'spammy_name' ? "Let's Fix Your Name" : 'Complete Your Profile'}</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 3
+          }}>
           {reason === 'spammy_name'
             ? "Your Name field has an email address or a link in it. That's shown to everyone on the check-in list, and a long link there can force Net Control to scroll sideways to read it. Please enter your first name below — and if you'd like to share a link, there's a new Website field for that instead."
             : 'Welcome! Please provide your name and call sign to continue. This information will be displayed to other users during net operations.'}
@@ -108,7 +115,9 @@ const ProfileSetupDialog: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, callsign: e.target.value.toUpperCase() })}
               margin="normal"
               helperText="Your primary Amateur Radio or GMRS call sign (optional). Additional call signs can be added later in your profile."
-              inputProps={{ style: { textTransform: 'uppercase' } }}
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }}
             />
           )}
 

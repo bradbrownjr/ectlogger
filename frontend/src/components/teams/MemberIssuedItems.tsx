@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import AssignmentReturnOutlinedIcon from '@mui/icons-material/AssignmentReturnOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { teamApi, type TeamIssuedItem, type TeamIssuedItemKind, type TeamMemberResponse } from '../../services/api';
 import {
   emptyIssuedItemDraft, ISSUED_KIND_LABELS, issuedItemBody, issuedItemDraft, issuedItemLine, issuedItemProblem, NUMBERED_KINDS,
@@ -25,10 +25,14 @@ const line = (item: TeamIssuedItem) => issuedItemLine(item, recordDate);
 // ========== ONE ITEM'S TEXT ==========
 // The one line, and under it the staff note when the API sent one (staff over the record only).
 function ItemText({ item, onOpen }: { item: TeamIssuedItem; onOpen?: () => void }) {
-  return <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-    <Typography color={item.returned_on ? 'text.secondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
-    {item.note && <Typography variant="body2" color="text.secondary">{item.note}</Typography>}
-  </Box>;
+  return (
+    <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
+      <Typography color={item.returned_on ? 'textSecondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
+      {item.note && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{item.note}</Typography>}
+    </Box>
+  );
 }
 
 // ========== READ-ONLY LIST ==========
@@ -54,33 +58,44 @@ function ItemDialog({ item, busy, error, onSubmit, onClose, onReload }: {
   const problem = issuedItemProblem(draft);
   const sized = kind !== '' && SIZED_KINDS.includes(kind);
   const numbered = kind !== '' && NUMBERED_KINDS.includes(kind);
-  return <MemberDialog title={item ? `Edit ${ISSUED_KIND_LABELS[item.kind]}` : 'Add an issued item'} action={item ? 'Save' : 'Add item'}
-    busy={busy} error={error} onReload={onReload} disabled={problem != null} onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {!item && <TextField select required label="Item" fullWidth value={kind} disabled={busy}
-      onChange={(event) => set('kind', event.target.value)}>
-      {(Object.keys(ISSUED_KIND_LABELS) as TeamIssuedItemKind[]).map((value) => <MenuItem key={value} value={value}>{ISSUED_KIND_LABELS[value]}</MenuItem>)}
-    </TextField>}
-    {kind !== '' && <>
-      <TextField label={kind === 'other' ? 'What it is' : 'Label'} required={kind === 'other'} fullWidth value={draft.name} disabled={busy}
-        inputProps={{ maxLength: 60 }} helperText={kind === 'door_access' ? 'Such as EOC side door.' : undefined}
-        onChange={(event) => set('name', event.target.value)} />
-      {/* A size from the list, or any other short size the team uses. */}
-      {sized && <Autocomplete freeSolo options={SIZES} value={draft.size} disabled={busy}
-        onInputChange={(_event, value) => set('size', value)}
-        renderInput={(params) => <TextField {...params} label="Size" inputProps={{ ...params.inputProps, maxLength: 20 }} />} />}
-      {numbered && <TextField label={kind === 'id_badge' ? 'Badge number' : 'Card or key number'} fullWidth value={draft.number} disabled={busy}
-        inputProps={{ maxLength: 40 }} helperText="Never a door code." onChange={(event) => set('number', event.target.value)} />}
-      <MemberDateField label="Date issued" value={draft.issued_on} disabled={busy}
-        helperText="Leave blank if you don't know." onChange={(event) => set('issued_on', event.target.value)} />
-      {/* Only an item already on the record has a return date to change; a new one is marked returned later. */}
-      {item && <MemberDateField label="Date returned" value={draft.returned_on} disabled={busy}
-        error={problem === 'The return date is before the issue date.'}
-        helperText={problem === 'The return date is before the issue date.' ? problem : undefined}
-        onChange={(event) => set('returned_on', event.target.value)} />}
-      <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
-        helperText="Only team staff can read this." onChange={(event) => set('note', event.target.value)} />
-    </>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={item ? `Edit ${ISSUED_KIND_LABELS[item.kind]}` : 'Add an issued item'} action={item ? 'Save' : 'Add item'}
+      busy={busy} error={error} onReload={onReload} disabled={problem != null} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {!item && <TextField select required label="Item" fullWidth value={kind} disabled={busy}
+        onChange={(event) => set('kind', event.target.value)}>
+        {(Object.keys(ISSUED_KIND_LABELS) as TeamIssuedItemKind[]).map((value) => <MenuItem key={value} value={value}>{ISSUED_KIND_LABELS[value]}</MenuItem>)}
+      </TextField>}
+      {kind !== '' && <>
+        <TextField label={kind === 'other' ? 'What it is' : 'Label'} required={kind === 'other'} fullWidth value={draft.name} disabled={busy}
+          helperText={kind === 'door_access' ? 'Such as EOC side door.' : undefined} onChange={(event) => set('name', event.target.value)}
+          slotProps={{
+            htmlInput: { maxLength: 60 }
+          }} />
+        {/* A size from the list, or any other short size the team uses. */}
+        {sized && <Autocomplete freeSolo options={SIZES} value={draft.size} disabled={busy}
+          onInputChange={(_event, value) => set('size', value)}
+          renderInput={(params) => <TextField {...params} label="Size" slotProps={{
+            ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, maxLength: 20 }
+          }} />} />}
+        {numbered && <TextField label={kind === 'id_badge' ? 'Badge number' : 'Card or key number'} fullWidth value={draft.number} disabled={busy}
+          helperText="Never a door code." onChange={(event) => set('number', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 40 }
+        }} />}
+        <MemberDateField label="Date issued" value={draft.issued_on} disabled={busy}
+          helperText="Leave blank if you don't know." onChange={(event) => set('issued_on', event.target.value)} />
+        {/* Only an item already on the record has a return date to change; a new one is marked returned later. */}
+        {item && <MemberDateField label="Date returned" value={draft.returned_on} disabled={busy}
+          error={problem === 'The return date is before the issue date.'}
+          helperText={problem === 'The return date is before the issue date.' ? problem : undefined}
+          onChange={(event) => set('returned_on', event.target.value)} />}
+        <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} helperText="Only team staff can read this."
+          onChange={(event) => set('note', event.target.value)} slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} />
+      </>}
+    </MemberDialog>
+  );
 }
 
 function ReturnDialog({ item, busy, error, onSubmit, onClose, onReload }: {
@@ -135,33 +150,48 @@ export default function MemberIssuedItems({ teamId, member, onChanged }: {
   // One line per item, its actions as icon buttons at the end of the line (as on the equipment list).
   const iconAction = (item: TeamIssuedItem, label: string, icon: JSX.Element, onClick: () => void, color?: 'error') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${line(item)}`} color={color} disabled={busy} onClick={onClick}>{icon}</IconButton></span></Tooltip>;
-  return <Stack spacing={1}>
-    {items.length ? items.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-      <ItemText item={item} onOpen={() => open({ kind: 'edit', item })} />
-      <Stack direction="row" flexShrink={0}>
-        {iconAction(item, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', item }))}
-        {/* Only an item still out can be marked returned. */}
-        {!item.returned_on && iconAction(item, 'Mark returned', <AssignmentReturnOutlinedIcon />, () => open({ kind: 'return', item }))}
-        {iconAction(item, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', item }), 'error')}
-      </Stack>
-    </Stack>) : <Typography color="text.secondary">No items recorded.</Typography>}
-    <Box><Button {...action} onClick={() => open({ kind: 'add' })}>Add an item</Button></Box>
+  return (
+    <Stack spacing={1}>
+      {items.length ? items.map((item) => <Stack
+        key={item.id}
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between"
+        }}>
+        <ItemText item={item} onOpen={() => open({ kind: 'edit', item })} />
+        <Stack direction="row" sx={{
+          flexShrink: 0
+        }}>
+          {iconAction(item, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', item }))}
+          {/* Only an item still out can be marked returned. */}
+          {!item.returned_on && iconAction(item, 'Mark returned', <AssignmentReturnOutlinedIcon />, () => open({ kind: 'return', item }))}
+          {iconAction(item, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', item }), 'error')}
+        </Stack>
+      </Stack>) : <Typography sx={{
+        color: "text.secondary"
+      }}>No items recorded.</Typography>}
+      <Box><Button {...action} onClick={() => open({ kind: 'add' })}>Add an item</Button></Box>
 
-    {dialog?.kind === 'add' && <ItemDialog {...dialogProps}
-      onSubmit={(draft) => submit(() => teamApi.addIssuedItem(teamId, member.id, {
-        version, kind: draft.kind as TeamIssuedItemKind, ...issuedItemBody(draft),
-      }), 'Could not add the item.')} />}
-    {dialog?.kind === 'edit' && <ItemDialog item={dialog.item} {...dialogProps}
-      onSubmit={(draft) => submit(() => teamApi.updateIssuedItem(teamId, member.id, dialog.item.id, { version, ...issuedItemBody(draft) }),
-        'Could not save the item.')} />}
-    {dialog?.kind === 'return' && <ReturnDialog item={dialog.item} {...dialogProps}
-      onSubmit={(on) => submit(() => teamApi.returnIssuedItem(teamId, member.id, dialog.item.id, { version, returned_on: on }),
-        'Could not mark the item returned.')} />}
-    {dialog?.kind === 'remove' && <MemberDialog title="Remove this item?" action="Remove" color="error" {...dialogProps}
-      onSubmit={() => submit(() => teamApi.removeIssuedItem(teamId, member.id, dialog.item.id, version), 'Could not remove the item.')}>
-      <Typography>{line(dialog.item)}</Typography>
-      <Typography variant="body2" color="text.secondary">Remove an item recorded by mistake. When an item comes back, mark it returned instead.</Typography>
-    </MemberDialog>}
-    {error && !dialog && <TeamError message={error} onReload={reload} />}
-  </Stack>;
+      {dialog?.kind === 'add' && <ItemDialog {...dialogProps}
+        onSubmit={(draft) => submit(() => teamApi.addIssuedItem(teamId, member.id, {
+          version, kind: draft.kind as TeamIssuedItemKind, ...issuedItemBody(draft),
+        }), 'Could not add the item.')} />}
+      {dialog?.kind === 'edit' && <ItemDialog item={dialog.item} {...dialogProps}
+        onSubmit={(draft) => submit(() => teamApi.updateIssuedItem(teamId, member.id, dialog.item.id, { version, ...issuedItemBody(draft) }),
+          'Could not save the item.')} />}
+      {dialog?.kind === 'return' && <ReturnDialog item={dialog.item} {...dialogProps}
+        onSubmit={(on) => submit(() => teamApi.returnIssuedItem(teamId, member.id, dialog.item.id, { version, returned_on: on }),
+          'Could not mark the item returned.')} />}
+      {dialog?.kind === 'remove' && <MemberDialog title="Remove this item?" action="Remove" color="error" {...dialogProps}
+        onSubmit={() => submit(() => teamApi.removeIssuedItem(teamId, member.id, dialog.item.id, version), 'Could not remove the item.')}>
+        <Typography>{line(dialog.item)}</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Remove an item recorded by mistake. When an item comes back, mark it returned instead.</Typography>
+      </MemberDialog>}
+      {error && !dialog && <TeamError message={error} onReload={reload} />}
+    </Stack>
+  );
 }

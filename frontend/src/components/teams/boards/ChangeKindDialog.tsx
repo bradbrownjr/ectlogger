@@ -28,19 +28,23 @@ export default function ChangeKindDialog({ team, board, locations, dismiss, done
       setBusy(false);
     }
   };
-  return <MemberDialog title="Change kind" action="Save" busy={busy} error={error} disabled={!kind || kind === board.kind} onClose={dismiss} onSubmit={submit}>
-    <RadioGroup aria-label="Kind" value={kind ?? ''} onChange={(_, value) => setKind(value as ActivityKind)}>
-      {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]}
-        disabled={crosses(value) && !board.actions.change_line} />)}
-    </RadioGroup>
-    {/* Shows once somebody is listed, or it has closed. */}
-    {!board.actions.change_line && <Typography variant="body2" color="text.secondary">
-      {board.is_meeting ? "Once someone is tagged in or it closes, a meeting or work session can't become a drill or activation."
-        : "Once someone is tagged in or it closes, it can't become a meeting or work session."}
-    </Typography>}
-    {/* Crossing between sign-in styles resets the activity's purposes. */}
-    {kind && crosses(kind) && board.training_session &&
-      <Alert severity="info">Saving will remove the training courses and trainers from this activity.</Alert>}
-    {needsPlace && <PlaceChoice value={place} onChange={setPlace} locations={locations} />}
-  </MemberDialog>;
+  return (
+    <MemberDialog title="Change kind" action="Save" busy={busy} error={error} disabled={!kind || kind === board.kind} onClose={dismiss} onSubmit={submit}>
+      <RadioGroup aria-label="Kind" value={kind ?? ''} onChange={(_, value) => setKind(value as ActivityKind)}>
+        {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]}
+          disabled={crosses(value) && !board.actions.change_line} />)}
+      </RadioGroup>
+      {/* Shows once somebody is listed, or it has closed. */}
+      {!board.actions.change_line && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        {board.is_meeting ? "Once someone is tagged in or it closes, a meeting or work session can't become a drill or activation."
+          : "Once someone is tagged in or it closes, it can't become a meeting or work session."}
+      </Typography>}
+      {/* Crossing between sign-in styles resets the activity's purposes. */}
+      {kind && crosses(kind) && board.training_session &&
+        <Alert severity="info">Saving will remove the training courses and trainers from this activity.</Alert>}
+      {needsPlace && <PlaceChoice value={place} onChange={setPlace} locations={locations} />}
+    </MemberDialog>
+  );
 }

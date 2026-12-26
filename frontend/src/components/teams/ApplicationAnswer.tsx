@@ -8,11 +8,17 @@ import Sensitive from '../shared/Sensitive';
 
 // ========== SECTION PREVIEW AND REVIEW ==========
 export default function ApplicationAnswer({ id, section }: { id: ApplicationSectionId; section?: TeamAnswerSection }) {
-  const empty = <Typography variant="body2" color="text.secondary">Nothing entered yet.</Typography>;
+  const empty = <Typography variant="body2" sx={{
+    color: "text.secondary"
+  }}>Nothing entered yet.</Typography>;
   // A skipped or private section never displays its values.
   if (!section) return empty;
   if (section.state !== 'answered') {
-    return <Typography variant="body2" color="text.secondary">{APPLICATION_STATE_LABELS[section.state]}</Typography>;
+    return (
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{APPLICATION_STATE_LABELS[section.state]}</Typography>
+    );
   }
 
   const values = section.values ?? {};

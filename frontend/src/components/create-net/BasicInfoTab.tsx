@@ -152,7 +152,12 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
   return (
     <>
       <Typography variant="h6" gutterBottom>Net Information</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 3
+        }}>
         Enter the basic information about this net.
       </Typography>
 
@@ -207,8 +212,10 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
         fullWidth label="Scheduled Start Time" type="datetime-local"
         value={scheduledStartTime}
         onChange={(e: any) => setScheduledStartTime(e.target.value)}
-        margin="normal" InputLabelProps={{ shrink: true }}
-        helperText="Optional. If set, a countdown timer will be displayed before the net starts."
+        margin="normal" helperText="Optional. If set, a countdown timer will be displayed before the net starts."
+        slotProps={{
+          inputLabel: { shrink: true }
+        }}
       />
 
       {/* Actual Start/End Time — correction, only once the net has actually
@@ -218,7 +225,13 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
       {!!startedAt && (
         <Box sx={{ mt: 2, p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 1 }}>
           <Typography variant="subtitle2" gutterBottom>Actual Net Times</Typography>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 1
+            }}>
             Correct the recorded start/end times if the net was started or closed late (or early).
             This affects the official log, not the countdown timer above.
           </Typography>
@@ -227,15 +240,19 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
               label="Actual Start Time" type="datetime-local"
               value={startedAt}
               onChange={(e: any) => setStartedAt(e.target.value)}
-              InputLabelProps={{ shrink: true }}
               sx={{ flex: '1 1 220px' }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <TextField
               label="Actual End Time" type="datetime-local"
               value={closedAt}
               onChange={(e: any) => setClosedAt(e.target.value)}
-              InputLabelProps={{ shrink: true }}
               sx={{ flex: '1 1 220px' }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <Button variant="outlined" onClick={onSaveTimes}>Save Times</Button>
           </Box>
@@ -271,7 +288,13 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
           isEditMode && netId ? (
             <Box sx={{ mt: 2 }}>
               <Typography variant="subtitle2">Drill plan</Typography>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 1
+                }}>
                 For an exercise: the scenario, objectives, and schedule of events, with prepared ICS-213s for the
                 sites that send them, and a printed packet for each site.
               </Typography>

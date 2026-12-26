@@ -31,22 +31,28 @@ export default function GiveToTeamDialog({ teamId, memberId, item, onClose, onGi
     onGiven();
   });
 
-  return <MemberDialog title={`Give ${item.make_model} to the team?`} action="Give to the team" busy={Boolean(busy)} error={error}
-    disabled={ownerId == null || !confirmed} onClose={onClose} onSubmit={submit} onReload={onReload}>
-    <Typography variant="body2">
-      It becomes a team item, recorded as a donation from this member, received today. It leaves the member's own equipment list. This cannot be undone from here.
-    </Typography>
-    {/* Shows when a station uses the item. */}
-    {stations.length > 0 && <Typography variant="body2" color="warning.main">
-      {stations.join(', ')} {stations.length === 1 ? 'uses' : 'use'} this item. It is taken out of {stations.length === 1 ? 'that station' : 'those stations'}.
-    </Typography>}
-    {owners && owners.length === 0 && <Typography variant="body2" color="text.secondary">
-      The team has no owners yet. A team administrator or equipment manager adds them on the Owners page.
-    </Typography>}
-    <TextField select label="Who owns it" value={ownerId ?? ''} required fullWidth disabled={!owners?.length}
-      onChange={(e) => setOwnerId(e.target.value === '' ? null : Number(e.target.value))}>
-      {(owners ?? []).map((o) => <MenuItem key={o.id} value={o.id}>{o.name}</MenuItem>)}
-    </TextField>
-    <FormControlLabel label={`I am giving ${itemLine(item)} to the team`} control={<Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={`Give ${item.make_model} to the team?`} action="Give to the team" busy={Boolean(busy)} error={error}
+      disabled={ownerId == null || !confirmed} onClose={onClose} onSubmit={submit} onReload={onReload}>
+      <Typography variant="body2">
+        It becomes a team item, recorded as a donation from this member, received today. It leaves the member's own equipment list. This cannot be undone from here.
+      </Typography>
+      {/* Shows when a station uses the item. */}
+      {stations.length > 0 && <Typography variant="body2" sx={{
+        color: "warning.main"
+      }}>
+        {stations.join(', ')} {stations.length === 1 ? 'uses' : 'use'} this item. It is taken out of {stations.length === 1 ? 'that station' : 'those stations'}.
+      </Typography>}
+      {owners && owners.length === 0 && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        The team has no owners yet. A team administrator or equipment manager adds them on the Owners page.
+      </Typography>}
+      <TextField select label="Who owns it" value={ownerId ?? ''} required fullWidth disabled={!owners?.length}
+        onChange={(e) => setOwnerId(e.target.value === '' ? null : Number(e.target.value))}>
+        {(owners ?? []).map((o) => <MenuItem key={o.id} value={o.id}>{o.name}</MenuItem>)}
+      </TextField>
+      <FormControlLabel label={`I am giving ${itemLine(item)} to the team`} control={<Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />} />
+    </MemberDialog>
+  );
 }

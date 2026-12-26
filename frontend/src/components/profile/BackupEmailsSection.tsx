@@ -125,7 +125,12 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
       <Typography variant="h6" gutterBottom>
         Backup emails
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         These also sign you in, so losing one mailbox doesn't lock you out. Email from us still goes to your
         sign-in email. You can have up to {maxBackups}.
       </Typography>
@@ -183,9 +188,11 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
             label="Two-factor code"
             value={addCode}
             onChange={(e) => setAddCode(e.target.value)}
-            inputProps={{ inputMode: 'numeric', autoComplete: 'one-time-code' }}
             required
             sx={{ flex: '0 1 180px' }}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code' }
+            }}
           />
         )}
         <Button type="submit" variant="contained" disabled={locked || atLimit || addBusy || !newEmail.trim()} sx={{ minHeight: 56 }}>
@@ -208,9 +215,11 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
               label="Two-factor code"
               value={actionCode}
               onChange={(e) => setActionCode(e.target.value)}
-              inputProps={{ inputMode: 'numeric', autoComplete: 'one-time-code' }}
               autoFocus
               fullWidth
+              slotProps={{
+                htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code' }
+              }}
             />
           )}
           {actionError && <Alert severity="error" sx={{ mt: 2 }}>{actionError}</Alert>}

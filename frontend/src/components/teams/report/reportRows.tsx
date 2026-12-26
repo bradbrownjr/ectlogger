@@ -35,21 +35,25 @@ export function Label({ open, controls, onToggle, children }: {
 // An empty value is one nobody gave: a dash, never 0.
 export function Value({ shown, label }: { shown: string; label: string }) {
   return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-    <Typography sx={valueSx} color={shown ? 'text.primary' : 'text.secondary'}>{shown || '-'}</Typography>
+    <Typography sx={valueSx} color={shown ? 'textPrimary' : 'textSecondary'}>{shown || '-'}</Typography>
     <CopyButton text={shown} label={label} />
   </Box>;
 }
 
 // ========== AN ITEM THAT IS ONE TEXT ==========
 export function TextRow({ item, label, value }: { item: string; label: string; value: string }) {
-  return <Box sx={{ ...textColumns, ...rowSx }}>
-    <Typography {...number}>{item}</Typography>
-    <Box>
-      <Typography variant="body2" color="text.secondary">{label}</Typography>
-      <Typography sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+  return (
+    <Box sx={{ ...textColumns, ...rowSx }}>
+      <Typography {...number}>{item}</Typography>
+      <Box>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{label}</Typography>
+        <Typography sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+      </Box>
+      <CopyButton text={value} label={label.toLowerCase()} />
     </Box>
-    <CopyButton text={value} label={label.toLowerCase()} />
-  </Box>;
+  );
 }
 
 // ========== A BLOCK OF TEXT ==========
@@ -67,30 +71,36 @@ export function TextBlock({ entry, label, edit, busy, maxLength, save }: {
   const send = async (value: string | null) => {
     if (await save(value)) setEditing(false);
   };
-  return <Box sx={{ ...rowSx, py: 1 }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-      <Typography component="h3">{label}</Typography>
-      <CopyButton text={entry.value} label={label.toLowerCase()} />
-    </Box>
-    {editing ? <Stack spacing={1}>
-      <TextField multiline minRows={3} maxRows={14} fullWidth size="small" value={text} autoFocus
-        inputProps={{ maxLength, 'aria-label': label }} onChange={(event) => setText(event.target.value)} />
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <ManagementButton variant="outlined" busy={busy} onClick={() => void send(typedText(text, entry.drafted))}>Save</ManagementButton>
-        <ManagementButton onClick={() => setEditing(false)}>Cancel</ManagementButton>
-        {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void send(null)}>Use the drafted text</ManagementButton>}
+  return (
+    <Box sx={{ ...rowSx, py: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Typography component="h3">{label}</Typography>
+        <CopyButton text={entry.value} label={label.toLowerCase()} />
       </Box>
-    </Stack> : <>
-      <Typography variant="body2" color={entry.value ? 'text.primary' : 'text.secondary'} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-        {entry.value || 'Nothing to list.'}
-      </Typography>
-      {/* Shows when the text was edited and the records would now draft something else. */}
-      {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="body2" color="warning.main" component="p">
-        Edited. The drafted text is {entry.drafted ? 'different' : 'empty'}.
-      </Typography>}
-      {edit && <ManagementButton sx={{ ml: -1 }} onClick={() => { setText(entry.value); setEditing(true); }}>
-        Edit
-      </ManagementButton>}
-    </>}
-  </Box>;
+      {editing ? <Stack spacing={1}>
+        <TextField multiline minRows={3} maxRows={14} fullWidth size="small" value={text} autoFocus
+          onChange={(event) => setText(event.target.value)} slotProps={{
+          htmlInput: { maxLength, 'aria-label': label }
+        }} />
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <ManagementButton variant="outlined" busy={busy} onClick={() => void send(typedText(text, entry.drafted))}>Save</ManagementButton>
+          <ManagementButton onClick={() => setEditing(false)}>Cancel</ManagementButton>
+          {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void send(null)}>Use the drafted text</ManagementButton>}
+        </Box>
+      </Stack> : <>
+        <Typography variant="body2" color={entry.value ? 'textPrimary' : 'textSecondary'} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {entry.value || 'Nothing to list.'}
+        </Typography>
+        {/* Shows when the text was edited and the records would now draft something else. */}
+        {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="body2" component="p" sx={{
+          color: "warning.main"
+        }}>
+          Edited. The drafted text is {entry.drafted ? 'different' : 'empty'}.
+        </Typography>}
+        {edit && <ManagementButton sx={{ ml: -1 }} onClick={() => { setText(entry.value); setEditing(true); }}>
+          Edit
+        </ManagementButton>}
+      </>}
+    </Box>
+  );
 }

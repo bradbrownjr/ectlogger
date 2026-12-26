@@ -644,7 +644,12 @@ const CreateNet: React.FC = () => {
                 <Typography variant="h6" gutterBottom>
                   Announcements{scheduleName ? ` (every net from ${scheduleName})` : ''}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 2
+                  }}>
                   {canEditSchedule
                     ? 'Saved to the schedule, so every net from it and the Schedule page show the same text.'
                     : 'Set on the schedule. Only its managers and staff can change it.'}
@@ -669,7 +674,12 @@ const CreateNet: React.FC = () => {
             <Typography variant="h6" gutterBottom>
               {templateId ? 'Notes for this net only' : 'Notes'}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Anything specific to this one net. Everyone viewing the net sees them under Notes.
             </Typography>
             <AnnouncementsPanel
@@ -683,7 +693,12 @@ const CreateNet: React.FC = () => {
           {/* ========== TAB 5: CHECK-IN FIELDS ========== */}
           <TabPanel value={activeTab} index={5}>
             <Typography variant="h6" gutterBottom>Check-In Fields</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 3
+              }}>
               Configure which fields are available during check-in. Callsign is always required.
               Check "Enabled" to show the field, and "Required" to make it mandatory.
             </Typography>

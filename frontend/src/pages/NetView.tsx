@@ -2047,7 +2047,14 @@ const NetView: React.FC = () => {
             )}
             {/* Check-in list - hide Grid if detached or popped to a real window */}
             {!checkInListDetached && !checkInsPopout.isOpen && (
-            <Grid item xs={12} md={columnWidths.center} data-pane-key="center" style={centerColumnStyle} sx={{ pr: { md: 0.25 }, display: 'flex', flexDirection: 'column', minHeight: { xs: 'auto', md: 0 }, height: { xs: 'auto', md: '100%' }, mb: { xs: 2, md: 0 } }}>
+            <Grid
+              data-pane-key="center"
+              style={centerColumnStyle}
+              sx={{ pr: { md: 0.25 }, display: 'flex', flexDirection: 'column', minHeight: { xs: 'auto', md: 0 }, height: { xs: 'auto', md: '100%' }, mb: { xs: 2, md: 0 } }}
+              size={{
+                xs: 12,
+                md: columnWidths.center
+              }}>
               <FloatingWindow
                 title="Check-in List"
                 isDetached={false}
@@ -2172,7 +2179,11 @@ const NetView: React.FC = () => {
                 <Grid container spacing={2}>
                   {/* Poll Results */}
                   {net.poll_enabled && pollResults.question && pollResults.results.length > 0 && (
-                    <Grid item xs={12} md={net.topic_of_week_enabled ? 6 : 12}>
+                    <Grid
+                      size={{
+                        xs: 12,
+                        md: net.topic_of_week_enabled ? 6 : 12
+                      }}>
                       <Typography variant="subtitle2" gutterBottom>📊 Poll Results: {pollResults.question}</Typography>
                       <Box sx={{ mt: 1 }}>
                         {pollResults.results.map((result, idx) => {
@@ -2182,7 +2193,9 @@ const NetView: React.FC = () => {
                             <Box key={idx} sx={{ mb: 1 }}>
                               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                                 <Typography variant="body2">{result.response}</Typography>
-                                <Typography variant="body2" color="text.secondary">{result.count} ({percentage.toFixed(0)}%)</Typography>
+                                <Typography variant="body2" sx={{
+                                  color: "text.secondary"
+                                }}>{result.count} ({percentage.toFixed(0)}%)</Typography>
                               </Box>
                               <Box sx={{ width: '100%', backgroundColor: 'action.hover', borderRadius: 1, height: 8 }}>
                                 <Box sx={{ width: `${percentage}%`, backgroundColor: 'primary.main', borderRadius: 1, height: '100%' }} />
@@ -2196,7 +2209,11 @@ const NetView: React.FC = () => {
                   
                   {/* Topic Responses */}
                   {net.topic_of_week_enabled && topicResponses.prompt && topicResponses.responses.length > 0 && (
-                    <Grid item xs={12} md={net.poll_enabled ? 6 : 12}>
+                    <Grid
+                      size={{
+                        xs: 12,
+                        md: net.poll_enabled ? 6 : 12
+                      }}>
                       <Typography variant="subtitle2" gutterBottom>💬 Topic of the Week: {topicResponses.prompt}</Typography>
                       <List dense sx={{ maxHeight: 200, overflow: 'auto' }}>
                         {topicResponses.responses.map((resp, idx) => (
@@ -2235,7 +2252,7 @@ const NetView: React.FC = () => {
                           onChange={(held_time) => setCheckInForm({ ...checkInForm, held_time })}
                           preferUtc={user?.prefer_utc || false}
                           onEnter={handleCheckIn}
-                          textFieldProps={{ fullWidth: true, inputProps: { style: { fontSize: '0.875rem' } } }}
+                          textFieldProps={{ fullWidth: true, slotProps: { htmlInput: { style: { fontSize: '0.875rem' } } } }}
                         />
                       </TableCell>
                     )}
@@ -2253,9 +2270,11 @@ const NetView: React.FC = () => {
                           }
                         }}
                         placeholder="Callsign"
-                        inputProps={{ style: { textTransform: 'uppercase', fontSize: '0.875rem' } }}
                         fullWidth
                         required
+                        slotProps={{
+                          htmlInput: { style: { textTransform: 'uppercase', fontSize: '0.875rem' } }
+                        }}
                       />
                     </TableCell>
                     {net?.field_config?.name?.enabled && (
@@ -2272,9 +2291,11 @@ const NetView: React.FC = () => {
                           }}
                           placeholder={labelOf('name')}
                           autoComplete="off"
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           required={net.field_config.name.required}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2288,7 +2309,7 @@ const NetView: React.FC = () => {
                           setForm={setCheckInForm}
                           savedTown={lookupFilledRef.current.location}
                           compact
-                          textFieldProps={{ size: 'small', placeholder: 'Site', inputProps: { style: { fontSize: '0.875rem' } }, fullWidth: true }}
+                          textFieldProps={{ size: 'small', placeholder: 'Site', slotProps: { htmlInput: { style: { fontSize: '0.875rem' } } }, fullWidth: true }}
                         />
                       </TableCell>
                     )}
@@ -2305,9 +2326,11 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf('location')}
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           required={net.field_config.location.required}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2325,9 +2348,11 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf(field)}
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           required={isFieldRequired(field)}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     ))}
@@ -2394,12 +2419,14 @@ const NetView: React.FC = () => {
                               }
                             }}
                             placeholder={field.placeholder || field.label}
-                            inputProps={{ style: { fontSize: '0.875rem' } }}
                             fullWidth
                             required={isFieldRequired(field.name)}
                             type={field.field_type === 'number' ? 'number' : 'text'}
                             multiline={field.field_type === 'textarea'}
                             rows={field.field_type === 'textarea' ? 2 : 1}
+                            slotProps={{
+                              htmlInput: { style: { fontSize: '0.875rem' } }
+                            }}
                           />
                         )}
                       </TableCell>
@@ -2421,10 +2448,12 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={net.topic_of_week_prompt || 'Topic response'}
-                          inputProps={{ style: { fontSize: '0.875rem' } }}
                           fullWidth
                           multiline
                           maxRows={2}
+                          slotProps={{
+                            htmlInput: { style: { fontSize: '0.875rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2444,7 +2473,10 @@ const NetView: React.FC = () => {
                             <TextField
                               {...params}
                               placeholder={net.poll_question || 'Poll answer'}
-                              inputProps={{ ...params.inputProps, style: { fontSize: '0.875rem' } }}
+                              slotProps={{
+                                ...params.slotProps,
+                                htmlInput: { ...params.slotProps.htmlInput, style: { fontSize: '0.875rem' } }
+                              }}
                             />
                           )}
                           sx={{ minWidth: 120 }}
@@ -2464,8 +2496,10 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf('relayed_by')}
-                          inputProps={{ style: { textTransform: 'uppercase', fontSize: '0.75rem' } }}
                           sx={{ width: 70 }}
+                          slotProps={{
+                            htmlInput: { style: { textTransform: 'uppercase', fontSize: '0.75rem' } }
+                          }}
                         />
                       </TableCell>
                     )}
@@ -2557,9 +2591,11 @@ const NetView: React.FC = () => {
                     onChange={(e) => setCheckInForm({ ...checkInForm, callsign: e.target.value.toUpperCase() })}
                     onBlur={(e) => handleCallsignLookup(e.target.value)}
                     placeholder="Callsign"
-                    inputProps={{ style: { textTransform: 'uppercase' } }}
                     fullWidth
                     required
+                    slotProps={{
+                      htmlInput: { style: { textTransform: 'uppercase' } }
+                    }}
                   />
                   
                   {/* Built-in fields based on net config */}
@@ -2634,9 +2670,11 @@ const NetView: React.FC = () => {
                       value={checkInForm.relayed_by}
                       onChange={(e) => setCheckInForm({ ...checkInForm, relayed_by: e.target.value.toUpperCase() })}
                       placeholder="Relay callsign"
-                      inputProps={{ style: { textTransform: 'uppercase' } }}
                       fullWidth
                       helperText="Callsign of station who relayed this check-in"
+                      slotProps={{
+                        htmlInput: { style: { textTransform: 'uppercase' } }
+                      }}
                     />
                   )}
                   
@@ -2875,9 +2913,11 @@ const NetView: React.FC = () => {
                       onBlur={(e) => handleCallsignLookup(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCheckIn(); } }}
                       placeholder="Callsign *"
-                      inputProps={{ style: { textTransform: 'uppercase' } }}
                       sx={{ width: 120 }}
                       required
+                      slotProps={{
+                        htmlInput: { style: { textTransform: 'uppercase' } }
+                      }}
                     />
                     {net?.field_config?.name?.enabled && (
                       <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
@@ -2942,8 +2982,10 @@ const NetView: React.FC = () => {
                         value={checkInForm.relayed_by}
                         onChange={(e) => setCheckInForm({ ...checkInForm, relayed_by: e.target.value.toUpperCase() })}
                         placeholder={labelOf('relayed_by')}
-                        inputProps={{ style: { textTransform: 'uppercase' } }}
                         sx={{ width: 100 }}
+                        slotProps={{
+                          htmlInput: { style: { textTransform: 'uppercase' } }
+                        }}
                       />
                     )}
                     <Button variant="contained" onClick={handleCheckIn} disabled={!checkInForm.callsign} size="small">
@@ -3049,7 +3091,6 @@ const NetView: React.FC = () => {
         onRemoveRole={handleRemoveRole}
         onShowProfile={setProfileUserId}
       />
-
 
       {/* Check-In Dialog for Regular Users */}
       <CheckInFormDialog
@@ -3210,7 +3251,6 @@ const NetView: React.FC = () => {
           onNetTopicSaved={fetchNet}
         />
       )}
-
 
       {/* ========== DELETE CHECK-IN PROMPT (with Remove and block) ========== */}
       {deletePrompt.dialog}

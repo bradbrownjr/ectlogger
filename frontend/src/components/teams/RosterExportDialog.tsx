@@ -60,44 +60,50 @@ export default function RosterExportDialog({ teamId, actions, onClose }: {
     }
   };
 
-  return <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : onClose} aria-labelledby="roster-export-title">
-    <DialogTitle id="roster-export-title">Export the roster</DialogTitle>
-    <DialogContent>
-      <Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
-        {error && <Alert severity="error">{error}</Alert>}
+  return (
+    <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : onClose} aria-labelledby="roster-export-title">
+      <DialogTitle id="roster-export-title">Export the roster</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
+          {error && <Alert severity="error">{error}</Alert>}
 
-        {/* ========== WHICH EXPORT ========== */}
-        {/* Only people who may download both see the choice. */}
-        {kinds.length > 1
-          ? <FormControl>
-            <FormLabel id="roster-export-kind">What to export</FormLabel>
-            <RadioGroup aria-labelledby="roster-export-kind" value={kind} onChange={(event) => setKind(event.target.value as RosterExportKind)}>
-              {kinds.map((item) => <FormControlLabel key={item} value={item} disabled={busy} control={<Radio />}
-                label={<><Typography component="span">{EXPORT_KIND_LABELS[item]}</Typography>
-                  <Typography variant="body2" color="text.secondary">{EXPORT_KIND_CAPTIONS[item]}</Typography></>} />)}
-            </RadioGroup>
-          </FormControl>
-          : <Typography color="text.secondary">{EXPORT_KIND_CAPTIONS[kind]}</Typography>}
+          {/* ========== WHICH EXPORT ========== */}
+          {/* Only people who may download both see the choice. */}
+          {kinds.length > 1
+            ? <FormControl>
+              <FormLabel id="roster-export-kind">What to export</FormLabel>
+              <RadioGroup aria-labelledby="roster-export-kind" value={kind} onChange={(event) => setKind(event.target.value as RosterExportKind)}>
+                {kinds.map((item) => <FormControlLabel key={item} value={item} disabled={busy} control={<Radio />}
+                  label={<><Typography component="span">{EXPORT_KIND_LABELS[item]}</Typography>
+                    <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>{EXPORT_KIND_CAPTIONS[item]}</Typography></>} />)}
+              </RadioGroup>
+            </FormControl>
+            : <Typography sx={{
+            color: "text.secondary"
+          }}>{EXPORT_KIND_CAPTIONS[kind]}</Typography>}
 
-        {!preview && !error && <CircularProgress size={24} aria-label="Loading columns" />}
+          {!preview && !error && <CircularProgress size={24} aria-label="Loading columns" />}
 
-        {/* ========== COLUMNS ========== */}
-        {preview && <>
-          <Typography aria-live="polite">{memberCountLabel(preview.rows)}</Typography>
-          {groupExportColumns(preview.available).map(({ group, label, columns }) => <FormControl key={group} component="fieldset" variant="standard">
-            <FormLabel component="legend">{label}</FormLabel>
-            <FormGroup>
-              {columns.map((column) => <FormControlLabel key={column.key} label={column.label} disabled={busy}
-                control={<Checkbox checked={selected.has(column.key)} onChange={(_, checked) => toggle(column.key, checked)} />} />)}
-            </FormGroup>
-          </FormControl>)}
-        </>}
-      </Stack>
-    </DialogContent>
-    <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
-      <Button variant="outlined" color="inherit" disabled={busy} onClick={onClose} sx={{ minHeight: 44 }}>Cancel</Button>
-      <Button variant="contained" color="primary" disabled={busy || !preview || !fields.length} onClick={() => void download()}
-        startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Download</Button>
-    </DialogActions>
-  </Dialog>;
+          {/* ========== COLUMNS ========== */}
+          {preview && <>
+            <Typography aria-live="polite">{memberCountLabel(preview.rows)}</Typography>
+            {groupExportColumns(preview.available).map(({ group, label, columns }) => <FormControl key={group} component="fieldset" variant="standard">
+              <FormLabel component="legend">{label}</FormLabel>
+              <FormGroup>
+                {columns.map((column) => <FormControlLabel key={column.key} label={column.label} disabled={busy}
+                  control={<Checkbox checked={selected.has(column.key)} onChange={(_, checked) => toggle(column.key, checked)} />} />)}
+              </FormGroup>
+            </FormControl>)}
+          </>}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="outlined" color="inherit" disabled={busy} onClick={onClose} sx={{ minHeight: 44 }}>Cancel</Button>
+        <Button variant="contained" color="primary" disabled={busy || !preview || !fields.length} onClick={() => void download()}
+          startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Download</Button>
+      </DialogActions>
+    </Dialog>
+  );
 }

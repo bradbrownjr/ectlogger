@@ -32,26 +32,32 @@ export function SaveViewDialog({ mode, initialName, others, definition, onSubmit
     if (failure) { setError(failure); setSaving(false); }
   };
 
-  return <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs" aria-labelledby="saved-view-title">
-    <form onSubmit={submit}>
-      <DialogTitle id="saved-view-title">{title}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          {error && <Alert severity="error">{error}</Alert>}
-          <TextField label="View name" autoFocus required value={name} disabled={saving}
-            onChange={(event) => { setName(event.target.value); setTouched(true); }}
-            error={touched && Boolean(problem)} inputProps={{ maxLength: SAVED_VIEW_NAME_MAX + 20 }}
-            helperText={touched && problem ? problem : `Up to ${SAVED_VIEW_NAME_MAX} characters. Everyone who manages this roster sees it.`} />
-          {definition && <Typography variant="body2" color="text.secondary">{mode === 'save' ? 'Saves: ' : 'Holds: '}{definition}</Typography>}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ flexWrap: 'wrap' }}>
-        <Button variant="outlined" color="inherit" onClick={onClose} disabled={saving} sx={{ minHeight: 44 }}>Cancel</Button>
-        <Button type="submit" variant="contained" disabled={saving || Boolean(problem)}
-          startIcon={saving ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Save</Button>
-      </DialogActions>
-    </form>
-  </Dialog>;
+  return (
+    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs" aria-labelledby="saved-view-title">
+      <form onSubmit={submit}>
+        <DialogTitle id="saved-view-title">{title}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {error && <Alert severity="error">{error}</Alert>}
+            <TextField label="View name" autoFocus required value={name} disabled={saving}
+              onChange={(event) => { setName(event.target.value); setTouched(true); }}
+              error={touched && Boolean(problem)} helperText={touched && problem ? problem : `Up to ${SAVED_VIEW_NAME_MAX} characters. Everyone who manages this roster sees it.`}
+              slotProps={{
+                htmlInput: { maxLength: SAVED_VIEW_NAME_MAX + 20 }
+              }} />
+            {definition && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{mode === 'save' ? 'Saves: ' : 'Holds: '}{definition}</Typography>}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ flexWrap: 'wrap' }}>
+          <Button variant="outlined" color="inherit" onClick={onClose} disabled={saving} sx={{ minHeight: 44 }}>Cancel</Button>
+          <Button type="submit" variant="contained" disabled={saving || Boolean(problem)}
+            startIcon={saving ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Save</Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
 }
 
 // ========== DELETE A VIEW ==========

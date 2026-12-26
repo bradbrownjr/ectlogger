@@ -72,7 +72,9 @@ const BrowseTab: React.FC<{ definitions: FormDefinition[]; onViewForm: (id: numb
         <>
           <TrafficTable items={items} currentUserId={user?.id} onRowClick={onViewForm} />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {total} {total === 1 ? 'item' : 'items'}
             </Typography>
             {pageCount > 1 && (

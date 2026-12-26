@@ -69,44 +69,48 @@ function InvitePage({ token }: { token: string }) {
     navigate(loginPath, { replace: true });
   };
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4 }}>
-    <Paper sx={{ p: { xs: 2, sm: 4 }, overflowWrap: 'anywhere' }}>
-      <Stack spacing={2}>
-        {/* ========== INVITE STATUS AND ACTIONS ========== */}
-        {!invite && !error && <CircularProgress size={24} aria-label="Loading invite" />}
-        {invite && <>
-          <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' } }}>{invite.team_name}</Typography>
-          {claim?.status === 'linked' && <>
-            <Alert severity="success">Your account is linked to {invite.team_name}.</Alert>
-            <Box><Button component={Link} to={`/teams/${invite.team_id}`} variant="contained" sx={touchTarget}>Go to the team</Button></Box>
+  return (
+    <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4 }}>
+      <Paper sx={{ p: { xs: 2, sm: 4 }, overflowWrap: 'anywhere' }}>
+        <Stack spacing={2}>
+          {/* ========== INVITE STATUS AND ACTIONS ========== */}
+          {!invite && !error && <CircularProgress size={24} aria-label="Loading invite" />}
+          {invite && <>
+            <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' } }}>{invite.team_name}</Typography>
+            {claim?.status === 'linked' && <>
+              <Alert severity="success">Your account is linked to {invite.team_name}.</Alert>
+              <Box><Button component={Link} to={`/teams/${invite.team_id}`} variant="contained" sx={touchTarget}>Go to the team</Button></Box>
+            </>}
+            {claim?.status === 'held' && <Alert severity="info">{claim.message}</Alert>}
+            {!claim && invite.status !== 'open' && <Typography>{inviteStatusMessage(invite.status)}</Typography>}
+            {open && !user && <>
+              <Typography>Sign in to link your account to {invite.team_name}.</Typography>
+              <Box><Button component={Link} to={loginPath} variant="contained" sx={touchTarget}>Sign in</Button></Box>
+            </>}
+            {/* An open lookup can omit the match result if the server did not recognize the session. */}
+            {open && user && invite.email_matches == null && <>
+              <Typography>Sign in again to link your account to {invite.team_name}.</Typography>
+              <Box><Button variant="outlined" onClick={switchAccount} sx={touchTarget}>Sign in with another account</Button></Box>
+            </>}
+            {open && user && invite.email_matches != null && <>
+              <Typography>Link your ECTLogger account to your record on {invite.team_name}.</Typography>
+              {invite.email_matches === false && <Alert severity="info">
+                You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first.
+              </Alert>}
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
+                <Button variant="contained" disabled={busy} onClick={linkAccount} sx={touchTarget}
+                  startIcon={busy ? <CircularProgress size={20} /> : undefined}>Link my account</Button>
+                {invite.email_matches === false && <Button variant="outlined" disabled={busy} onClick={switchAccount} sx={touchTarget}>
+                  Sign in with another account
+                </Button>}
+              </Stack>
+            </>}
           </>}
-          {claim?.status === 'held' && <Alert severity="info">{claim.message}</Alert>}
-          {!claim && invite.status !== 'open' && <Typography>{inviteStatusMessage(invite.status)}</Typography>}
-          {open && !user && <>
-            <Typography>Sign in to link your account to {invite.team_name}.</Typography>
-            <Box><Button component={Link} to={loginPath} variant="contained" sx={touchTarget}>Sign in</Button></Box>
-          </>}
-          {/* An open lookup can omit the match result if the server did not recognize the session. */}
-          {open && user && invite.email_matches == null && <>
-            <Typography>Sign in again to link your account to {invite.team_name}.</Typography>
-            <Box><Button variant="outlined" onClick={switchAccount} sx={touchTarget}>Sign in with another account</Button></Box>
-          </>}
-          {open && user && invite.email_matches != null && <>
-            <Typography>Link your ECTLogger account to your record on {invite.team_name}.</Typography>
-            {invite.email_matches === false && <Alert severity="info">
-              You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first.
-            </Alert>}
-            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-              <Button variant="contained" disabled={busy} onClick={linkAccount} sx={touchTarget}
-                startIcon={busy ? <CircularProgress size={20} /> : undefined}>Link my account</Button>
-              {invite.email_matches === false && <Button variant="outlined" disabled={busy} onClick={switchAccount} sx={touchTarget}>
-                Sign in with another account
-              </Button>}
-            </Stack>
-          </>}
-        </>}
-        {error && <Alert severity="error"><SensitiveText text={error} /></Alert>}
-      </Stack>
-    </Paper>
-  </Container>;
+          {error && <Alert severity="error"><SensitiveText text={error} /></Alert>}
+        </Stack>
+      </Paper>
+    </Container>
+  );
 }

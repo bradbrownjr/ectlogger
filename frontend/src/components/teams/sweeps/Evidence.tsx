@@ -54,7 +54,7 @@ function context(s: Sweep) {
 function Value({ reading }: { reading: Reading | null }) {
   if (!reading) return <>No reading</>;
   return (
-    <Typography variant="body2" color={reading.above_limit ? 'warning.main' : undefined}>
+    <Typography variant="body2" color={reading.above_limit ? 'warning' : undefined}>
       {reading.swr}
       {reading.upper_limit != null && ' (limit ' + reading.upper_limit + ')'}
       {reading.above_limit && ' · Above limit'}
@@ -125,9 +125,11 @@ export default function Evidence({
                     <Typography
                       component="dt"
                       variant="body2"
-                      color="text.secondary"
-                      sx={{ gridColumn: '1/-1', mt: 0.5 }}
-                    >
+                      sx={{
+                        color: "text.secondary",
+                        gridColumn: '1/-1',
+                        mt: 0.5
+                      }}>
                       {key}
                     </Typography>
                     <Typography component="dd" variant="body2">

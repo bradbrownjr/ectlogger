@@ -183,16 +183,22 @@ const CoverageMap: React.FC<CoverageMapProps> = ({ stations }) => {
   if (geocoding) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-        <Typography color="text.secondary">Mapping your coverage...</Typography>
+        <Typography sx={{
+          color: "text.secondary"
+        }}>Mapping your coverage...</Typography>
       </Box>
     );
   }
 
   if (mappedStations.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-        None of your confirmed stations have a mappable location yet.
-      </Typography>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          py: 2
+        }}>None of your confirmed stations have a mappable location yet.
+              </Typography>
     );
   }
 
@@ -256,7 +262,13 @@ const CoverageMap: React.FC<CoverageMapProps> = ({ stations }) => {
                         40m gets one line each, since the two bands are
                         different propagation data points. */}
                     {station.perBand.map((entry) => (
-                      <Typography key={entry.band ?? 'unknown'} variant="caption" color="text.secondary" display="block">
+                      <Typography
+                        key={entry.band ?? 'unknown'}
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          display: "block"
+                        }}>
                         {entry.band || 'Unknown band'}: confirmed on {entry.confirmation_count} net{entry.confirmation_count !== 1 ? 's' : ''}, last heard {formatLastHeard(entry.last_heard)}
                       </Typography>
                     ))}
@@ -273,20 +285,32 @@ const CoverageMap: React.FC<CoverageMapProps> = ({ stations }) => {
         {BAND_LEGEND.filter((entry) => tiersPresent.has(entry.tier)).map((entry) => (
           <Box key={entry.tier} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: entry.hex, flexShrink: 0 }} />
-            <Typography variant="caption" color="text.secondary">{entry.label}</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>{entry.label}</Typography>
           </Box>
         ))}
         {hasUnknown && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: BAND_UNKNOWN_HEX, flexShrink: 0 }} />
-            <Typography variant="caption" color="text.secondary">Unknown band</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Unknown band</Typography>
           </Box>
         )}
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" sx={{
+          color: "text.secondary"
+        }}>
           — a station heard on multiple bands blends their colors (e.g. HF + VHF shows as green)
         </Typography>
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: 'block',
+          mt: 1
+        }}>
         This map shows only stations you heard from a Home operating position, whether you recorded it yourself or Net Control, a Logger, or a Relay did it for you. It never includes what other stations heard, or nets you did not attend.
       </Typography>
     </Box>

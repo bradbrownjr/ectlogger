@@ -22,17 +22,19 @@ const CopyField: React.FC<{ label: string; value: string; helperText?: string }>
       label={label}
       value={value}
       helperText={helperText}
-      InputProps={{
-        readOnly: true,
-        endAdornment: (
-          <InputAdornment position="end">
-            <Tooltip title={copied ? 'Copied' : 'Copy'}>
-              <IconButton aria-label="Copy" onClick={copy} edge="end">
-                {copied ? <CheckIcon color="success" /> : <ContentCopyIcon />}
-              </IconButton>
-            </Tooltip>
-          </InputAdornment>
-        ),
+      slotProps={{
+        input: {
+          readOnly: true,
+          endAdornment: (
+            <InputAdornment position="end">
+              <Tooltip title={copied ? 'Copied' : 'Copy'}>
+                <IconButton aria-label="Copy" onClick={copy} edge="end">
+                  {copied ? <CheckIcon color="success" /> : <ContentCopyIcon />}
+                </IconButton>
+              </Tooltip>
+            </InputAdornment>
+          ),
+        }
       }}
     />
   );

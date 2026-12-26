@@ -93,69 +93,77 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
   const code = { team, id, planned: true, name: plan.name, kind: kindLabels[plan.kind],
     lines: [repeats ? `${repeats}, ${planTimes(plan)}` : planWhen(plan, new Date(0)), plan.place].filter((line): line is string => Boolean(line)) };
 
-  return <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
-    <Box sx={wrap}>
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-        <BackArrow to={activityPath(team)} label="Back to activities" />{plan.name}
-      </Typography>
-      {plan.cancelled ? <Chip size="small" color="warning" label="Cancelled" /> : waiting && <Chip size="small" label="Planned" />}
-    </Box>
-    {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
-    {/* ---------- A date that is over, cancelled or was never started ---------- */}
-    {over && <Alert severity="info" action={<Button color="inherit" onClick={() => go(plan.board_id!)}>See what happened</Button>}>This date is over.</Alert>}
-    {plan.past && !over && !plan.cancelled && <Alert severity="info" action={actions.record && <Button color="inherit" onClick={() => setDialog('record')}>Add to past</Button>}>
-      This date has passed, and it wasn't started in ECTLogger.
-    </Alert>}
-    {plan.next && <Alert severity="info" action={<Button color="inherit" onClick={() => navigate(plannedPath(team, plan.next!.id))}>Next date</Button>}>
-      The next one is {teamTime(plan.next.starts_at, plan.timezone)}.
-    </Alert>}
-    {/* Whoever scanned the code at the door before anyone pressed Start. */}
-    {waiting && isToday(plan) && <Alert severity="info">Not started yet. This page changes when it starts, and you can tag in then.</Alert>}
-
-    {/* ========== WHAT, WHEN AND WHERE ========== */}
-    <Paper component="section" aria-label="About this activity" sx={{ p: { xs: 2, sm: 3 } }}>
-      <Box sx={{ display: 'flex', gap: 3, justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-          <Typography fontWeight="bold">{planWhen(plan)}</Typography>
-          <Typography>{[kindLabels[plan.kind], plan.place].filter(Boolean).join(' · ')}</Typography>
-          {repeats && <Typography>{repeats}</Typography>}
-          <SessionDetails session={plan.training_session} />
-          {!!plan.purposes.length && <Typography variant="body2" color="text.secondary">{plan.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
-          <Typography variant="body2" color="text.secondary">{plan.planned_by && `Planned by ${plan.planned_by}. `}Times are in {zoneName(plan.timezone)}.</Typography>
-          {plan.details && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 1 }}>{plan.details}</Typography>}
-        </Stack>
-        {waiting && actions.code && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
+  return (
+    <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
+      <Box sx={wrap}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <BackArrow to={activityPath(team)} label="Back to activities" />{plan.name}
+        </Typography>
+        {plan.cancelled ? <Chip size="small" color="warning" label="Cancelled" /> : waiting && <Chip size="small" label="Planned" />}
       </Box>
-      {actions.answer && <Box sx={{ mt: 2 }}>
-        <Typography component="h2" variant="subtitle2" gutterBottom>Are you coming?</Typography>
-        <ComingAnswer team={team} plan={plan} done={setPlan} />
-      </Box>}
-      <Box sx={{ ...wrap, mt: 2 }}>
-        {/* It stands out on the day. */}
-        {actions.start && <Button variant={isToday(plan) ? 'contained' : 'outlined'} onClick={() => setDialog('start')}>Start</Button>}
-        {waiting && actions.code && <Box sx={{ display: { sm: 'none' } }}><BoardCode {...code} onBoard={false} /></Box>}
-        {waiting && <CalendarButton event={planEvent(team, plan, window.location.origin)} feed={false} />}
-        {actions.change && waiting && <Button variant="outlined" onClick={() => setDialog('change')}>Change</Button>}
-        {actions.restore && <Button variant="outlined" busy={busy} onClick={() => act(() => plannedApi(team).restore(plan.id, plan.version), () => void load())}>Put it back</Button>}
-        <MoreMenu items={[
-          actions.change && { label: 'Exercise details', onClick: () => setDialog('exercise') },
-          actions.change && plan.past && { label: 'Move to a new date', onClick: () => setDialog('change') },
-          actions.remove && { label: 'Remove from the list', danger: true, disabled: busy,
-            onClick: () => void act(() => plannedApi(team).remove(plan.id, plan.version), () => navigate(activityPath(team))) },
-          actions.cancel && { label: 'Cancel this activity', danger: true, onClick: () => setDialog('cancel') },
-        ]} />
-      </Box>
-    </Paper>
-    {waiting && <WhosComing plan={plan} />}
-    {/* ---------- Something to read before coming ---------- */}
-    {plan.last && plan.last.id !== plan.board_id && <Typography>
-      Last {kindLabel(plan.last.kind).toLowerCase()}: <Link component={RouterLink} to={activityPath(team, plan.last.id)}>{plan.last.name}</Link>, {sheetDate(plan.last.date)}
-    </Typography>}
+      {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
+      {/* ---------- A date that is over, cancelled or was never started ---------- */}
+      {over && <Alert severity="info" action={<Button color="inherit" onClick={() => go(plan.board_id!)}>See what happened</Button>}>This date is over.</Alert>}
+      {plan.past && !over && !plan.cancelled && <Alert severity="info" action={actions.record && <Button color="inherit" onClick={() => setDialog('record')}>Add to past</Button>}>
+        This date has passed, and it wasn't started in ECTLogger.
+      </Alert>}
+      {plan.next && <Alert severity="info" action={<Button color="inherit" onClick={() => navigate(plannedPath(team, plan.next!.id))}>Next date</Button>}>
+        The next one is {teamTime(plan.next.starts_at, plan.timezone)}.
+      </Alert>}
+      {/* Whoever scanned the code at the door before anyone pressed Start. */}
+      {waiting && isToday(plan) && <Alert severity="info">Not started yet. This page changes when it starts, and you can tag in then.</Alert>}
 
-    {dialog === 'start' && <StartPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} go={go} />}
-    {dialog === 'change' && <PlanDialog team={team} plan={plan} mayShare={plan.actions.share_on_section_calendar} locations={locations} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
-    {dialog === 'cancel' && <CancelPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
-    {dialog === 'exercise' && <ExerciseDialog team={team} kind="planned" id={plan.id} name={plan.name} dismiss={() => setDialog(undefined)} done={() => setDialog(undefined)} />}
-    {dialog === 'record' && <MeetingDialog team={team} mode="log" planned={plan} locations={locations} dismiss={() => setDialog(undefined)} done={result => go(result.id)} />}
-  </Stack>;
+      {/* ========== WHAT, WHEN AND WHERE ========== */}
+      <Paper component="section" aria-label="About this activity" sx={{ p: { xs: 2, sm: 3 } }}>
+        <Box sx={{ display: 'flex', gap: 3, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+            <Typography sx={{
+              fontWeight: "bold"
+            }}>{planWhen(plan)}</Typography>
+            <Typography>{[kindLabels[plan.kind], plan.place].filter(Boolean).join(' · ')}</Typography>
+            {repeats && <Typography>{repeats}</Typography>}
+            <SessionDetails session={plan.training_session} />
+            {!!plan.purposes.length && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{plan.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{plan.planned_by && `Planned by ${plan.planned_by}. `}Times are in {zoneName(plan.timezone)}.</Typography>
+            {plan.details && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 1 }}>{plan.details}</Typography>}
+          </Stack>
+          {waiting && actions.code && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
+        </Box>
+        {actions.answer && <Box sx={{ mt: 2 }}>
+          <Typography component="h2" variant="subtitle2" gutterBottom>Are you coming?</Typography>
+          <ComingAnswer team={team} plan={plan} done={setPlan} />
+        </Box>}
+        <Box sx={{ ...wrap, mt: 2 }}>
+          {/* It stands out on the day. */}
+          {actions.start && <Button variant={isToday(plan) ? 'contained' : 'outlined'} onClick={() => setDialog('start')}>Start</Button>}
+          {waiting && actions.code && <Box sx={{ display: { sm: 'none' } }}><BoardCode {...code} onBoard={false} /></Box>}
+          {waiting && <CalendarButton event={planEvent(team, plan, window.location.origin)} feed={false} />}
+          {actions.change && waiting && <Button variant="outlined" onClick={() => setDialog('change')}>Change</Button>}
+          {actions.restore && <Button variant="outlined" busy={busy} onClick={() => act(() => plannedApi(team).restore(plan.id, plan.version), () => void load())}>Put it back</Button>}
+          <MoreMenu items={[
+            actions.change && { label: 'Exercise details', onClick: () => setDialog('exercise') },
+            actions.change && plan.past && { label: 'Move to a new date', onClick: () => setDialog('change') },
+            actions.remove && { label: 'Remove from the list', danger: true, disabled: busy,
+              onClick: () => void act(() => plannedApi(team).remove(plan.id, plan.version), () => navigate(activityPath(team))) },
+            actions.cancel && { label: 'Cancel this activity', danger: true, onClick: () => setDialog('cancel') },
+          ]} />
+        </Box>
+      </Paper>
+      {waiting && <WhosComing plan={plan} />}
+      {/* ---------- Something to read before coming ---------- */}
+      {plan.last && plan.last.id !== plan.board_id && <Typography>
+        Last {kindLabel(plan.last.kind).toLowerCase()}: <Link component={RouterLink} to={activityPath(team, plan.last.id)}>{plan.last.name}</Link>, {sheetDate(plan.last.date)}
+      </Typography>}
+
+      {dialog === 'start' && <StartPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} go={go} />}
+      {dialog === 'change' && <PlanDialog team={team} plan={plan} mayShare={plan.actions.share_on_section_calendar} locations={locations} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
+      {dialog === 'cancel' && <CancelPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
+      {dialog === 'exercise' && <ExerciseDialog team={team} kind="planned" id={plan.id} name={plan.name} dismiss={() => setDialog(undefined)} done={() => setDialog(undefined)} />}
+      {dialog === 'record' && <MeetingDialog team={team} mode="log" planned={plan} locations={locations} dismiss={() => setDialog(undefined)} done={result => go(result.id)} />}
+    </Stack>
+  );
 }

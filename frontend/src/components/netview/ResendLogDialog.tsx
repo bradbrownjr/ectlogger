@@ -62,7 +62,12 @@ const ResendLogDialog: React.FC<ResendLogDialogProps> = ({ open, netId, hasDistr
     <Dialog open={open} onClose={sending ? undefined : onClose} maxWidth="xs" fullWidth>
       <DialogTitle>Email log again</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           Sends the net's log as it stands now.
         </Typography>
         <RadioGroup value={to} onChange={(e) => setTo(e.target.value as ResendLogAudience)}>

@@ -63,11 +63,13 @@ const BlockingAlert: React.FC<BlockingAlertProps> = ({
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderTop: 4,
-          borderColor: config.color,
-        },
+      slotProps={{
+        paper: {
+          sx: {
+            borderTop: 4,
+            borderColor: config.color,
+          },
+        }
       }}
     >
       <DialogContent>
@@ -77,7 +79,9 @@ const BlockingAlert: React.FC<BlockingAlertProps> = ({
             <Typography variant="h6" gutterBottom>
               {title || config.title}
             </Typography>
-            <Typography variant="body1" color="text.secondary">
+            <Typography variant="body1" sx={{
+              color: "text.secondary"
+            }}>
               {message}
             </Typography>
           </Box>

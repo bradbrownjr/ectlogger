@@ -77,21 +77,34 @@ const ReportsPanel: React.FC<ReportsPanelProps> = ({ reportSections, setReportSe
       {/* ========== CLOSING EMAIL: WHO GETS IT ========== */}
       {/* Recipients as services/net_closure.py::send_net_log builds them */}
       <Typography variant="h6" gutterBottom>Closing email</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 3
+        }}>
         Sent when the net closes to the net manager, the schedule's subscribers, and the net's NCS,
         Logger and Relay. Each gets it only with net close notifications turned on in their profile.
       </Typography>
 
       {/* ========== SECTIONS ========== */}
       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Sections</Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         The net's report page follows these switches too.
       </Typography>
 
       {/* Always in the email; shown so the list reads as the whole email */}
       <Box sx={{ mt: 1 }}>
         <FormControlLabel control={<Switch checked disabled />} label="Net summary and check-in log" />
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            ml: 4.5
+          }}>
           Always included.
         </Typography>
       </Box>
@@ -100,7 +113,9 @@ const ReportsPanel: React.FC<ReportsPanelProps> = ({ reportSections, setReportSe
       {!catalogue && !loadError && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2 }}>
           <CircularProgress size={18} />
-          <Typography variant="body2" color="text.secondary">Loading sections...</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Loading sections...</Typography>
         </Box>
       )}
       {/* Shows when the catalogue could not be loaded */}
@@ -138,7 +153,13 @@ const ReportsPanel: React.FC<ReportsPanelProps> = ({ reportSections, setReportSe
         </Button>
         {/* Create mode: nothing to render until the net or schedule exists */}
         {!previewTarget && (
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mt: 1
+            }}>
             Preview is available after saving.
           </Typography>
         )}
@@ -199,7 +220,9 @@ const ClosingEmailPreviewDialog: React.FC<ClosingEmailPreviewDialogProps> = ({ o
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth fullScreen={fullScreen}>
       <DialogTitle>Closing email preview</DialogTitle>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Uses the switches on this tab and the saved settings on the other tabs.
         </Typography>
 
@@ -207,7 +230,9 @@ const ClosingEmailPreviewDialog: React.FC<ClosingEmailPreviewDialogProps> = ({ o
         {!preview && !error && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 2 }}>
             <CircularProgress size={18} />
-            <Typography variant="body2" color="text.secondary">Building the preview...</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>Building the preview...</Typography>
           </Box>
         )}
         {error && <Alert severity="error">{error}</Alert>}

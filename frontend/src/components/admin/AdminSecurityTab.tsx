@@ -241,13 +241,20 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
             <ShieldIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
             Profile Photos
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 3
+            }}>
             Controls whether this instance uses Gravatar, a third-party service that supplies profile photos based on a hash of the user's email address.
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ pr: 2 }}>
               <Typography variant="body1">Use Gravatar</Typography>
-              <Typography variant="caption" color="text.secondary" component="div">
+              <Typography variant="caption" component="div" sx={{
+                color: "text.secondary"
+              }}>
                 When enabled, users without an uploaded photo get their Gravatar image if they have one, and their initials otherwise. Their browser fetches it directly from gravatar.com.
                 When disabled, no Gravatar address is ever sent to a browser, so nothing on this site contacts gravatar.com. That suits isolated or restricted networks. Uploaded profile photos are served by this server and keep working either way.
               </Typography>
@@ -314,18 +321,26 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 <>
                   <Box sx={{ display: 'flex', gap: 4, mt: 2, flexWrap: 'wrap' }}>
                     <Box>
-                      <Typography variant="h4" color="error.main">
+                      <Typography variant="h4" sx={{
+                        color: "error.main"
+                      }}>
                         {securityInfo.fail2ban.currently_banned}
                       </Typography>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         Currently Banned
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="h4" color="text.secondary">
+                      <Typography variant="h4" sx={{
+                        color: "text.secondary"
+                      }}>
                         {securityInfo.fail2ban.total_banned}
                       </Typography>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         Total Banned (All Time)
                       </Typography>
                     </Box>
@@ -338,7 +353,12 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
               )}
 
               {securityInfo.fail2ban.log_file_path && (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mt: 2
+                  }}>
                   Log file: <code>{securityInfo.fail2ban.log_file_path}</code>
                 </Typography>
               )}
@@ -354,7 +374,9 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                   Currently Banned IPs
                 </Typography>
                 {securityInfo.fail2ban.banned_ips.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>
                     No IPs are banned. IPs are automatically unbanned after {Math.round(securityInfo.fail2ban.ban_time / 60)} minutes.
                   </Typography>
                 ) : (
@@ -399,7 +421,13 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                         </TableBody>
                       </Table>
                     </TableContainer>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 2,
+                        display: 'block'
+                      }}>
                       To unban via command line: <code>sudo fail2ban-client set ectlogger unbanip IP_ADDRESS</code>
                     </Typography>
                   </>
@@ -416,7 +444,9 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 Recent Authentication Events
               </Typography>
               {securityInfo.recent_auth_events.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   No recent authentication events found.
                 </Typography>
               ) : (
@@ -482,7 +512,12 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 <ShieldIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
                 Schedule and Team Creation Limits
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mb: 3
+                }}>
                 Configure requirements for non-admin users to create schedules and teams. Admins bypass all restrictions.
               </Typography>
 
@@ -500,9 +535,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       ...scheduleSettings,
                       schedule_min_account_age_days: parseInt(e.target.value) || 0
                     })}
-                    inputProps={{ min: 0, max: 365 }}
                     helperText="New accounts must wait this many days before creating schedules or teams. Set to 0 to disable."
                     fullWidth
+                    slotProps={{
+                      htmlInput: { min: 0, max: 365 }
+                    }}
                   />
                   <TextField
                     label="Minimum Net Participations"
@@ -512,9 +549,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       ...scheduleSettings,
                       schedule_min_net_participations: parseInt(e.target.value) || 0
                     })}
-                    inputProps={{ min: 0, max: 100 }}
                     helperText="Users must have checked in to this many nets before creating schedules or teams. Set to 0 to disable."
                     fullWidth
+                    slotProps={{
+                      htmlInput: { min: 0, max: 100 }
+                    }}
                   />
                   <TextField
                     label="Maximum Schedules or Teams Per Day"
@@ -524,9 +563,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       ...scheduleSettings,
                       schedule_max_per_day: parseInt(e.target.value) || 0
                     })}
-                    inputProps={{ min: 0, max: 100 }}
                     helperText="Schedules and teams are counted separately: a user can create this many of each in one day. Set to 0 for unlimited."
                     fullWidth
+                    slotProps={{
+                      htmlInput: { min: 0, max: 100 }
+                    }}
                   />
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                     <Button
@@ -550,7 +591,12 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 <SecurityIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
                 Session Settings
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mb: 3
+                }}>
                 Control how long user sessions last and whether they renew automatically. Changes apply to newly issued tokens only — existing sessions keep their current expiry.
               </Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -562,14 +608,18 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                     ...sessionSettings,
                     session_lifetime_days: Math.max(1, parseInt(e.target.value) || 1),
                   })}
-                  inputProps={{ min: 1, max: 365 }}
                   helperText="How long a login session lasts before the user must re-authenticate. Default: 90 days."
                   fullWidth
+                  slotProps={{
+                    htmlInput: { min: 1, max: 365 }
+                  }}
                 />
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
                     <Typography variant="body1">Rolling renewal</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       When enabled, sessions with fewer than 7 days remaining are refreshed on each request, so active users are never logged out.
                     </Typography>
                   </Box>
@@ -602,7 +652,12 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 <NotificationsActiveIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
                 Security Alerts
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mb: 3
+                }}>
                 Emails sent when the activity log shows trouble. Each alert goes out at most once per account per period.
               </Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -610,14 +665,18 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
                     <Typography variant="body1">Failed sign-in alerts</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       Emails the account's owner and every admin, with each attempt's address and approximate location. A wrong two-factor code alerts on the first one, because it means the password was right.
                     </Typography>
                   </Box>
                   <Switch
                     checked={alertSettings.signin_alert_enabled}
                     onChange={(e) => setAlertSettings({ ...alertSettings, signin_alert_enabled: e.target.checked })}
-                    inputProps={{ 'aria-label': 'Failed sign-in alerts' }}
+                    slotProps={{
+                      input: { 'aria-label': 'Failed sign-in alerts' }
+                    }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -626,18 +685,22 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                     type="number"
                     value={alertSettings.signin_alert_threshold}
                     onChange={(e) => setAlertSettings({ ...alertSettings, signin_alert_threshold: bounded(e.target.value, 1, 50) })}
-                    inputProps={{ min: 1, max: 50 }}
                     disabled={!alertSettings.signin_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 50 }
+                    }}
                   />
                   <TextField
                     label="Within (minutes)"
                     type="number"
                     value={alertSettings.signin_alert_window_minutes}
                     onChange={(e) => setAlertSettings({ ...alertSettings, signin_alert_window_minutes: bounded(e.target.value, 1, 1440) })}
-                    inputProps={{ min: 1, max: 1440 }}
                     disabled={!alertSettings.signin_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 1440 }
+                    }}
                   />
                 </Box>
 
@@ -645,14 +708,18 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
                     <Typography variant="body1">Muted-by-others alerts</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       Emails admins when this many different people have muted one station in chat, counting net-wide mutes by net control. The station is never told, and personal mutes are counted without saying who.
                     </Typography>
                   </Box>
                   <Switch
                     checked={alertSettings.mute_alert_enabled}
                     onChange={(e) => setAlertSettings({ ...alertSettings, mute_alert_enabled: e.target.checked })}
-                    inputProps={{ 'aria-label': 'Muted-by-others alerts' }}
+                    slotProps={{
+                      input: { 'aria-label': 'Muted-by-others alerts' }
+                    }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -661,18 +728,22 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                     type="number"
                     value={alertSettings.mute_alert_threshold}
                     onChange={(e) => setAlertSettings({ ...alertSettings, mute_alert_threshold: bounded(e.target.value, 1, 100) })}
-                    inputProps={{ min: 1, max: 100 }}
                     disabled={!alertSettings.mute_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 100 }
+                    }}
                   />
                   <TextField
                     label="Within (days)"
                     type="number"
                     value={alertSettings.mute_alert_window_days}
                     onChange={(e) => setAlertSettings({ ...alertSettings, mute_alert_window_days: bounded(e.target.value, 1, 365) })}
-                    inputProps={{ min: 1, max: 365 }}
                     disabled={!alertSettings.mute_alert_enabled}
                     sx={{ flex: '1 1 200px' }}
+                    slotProps={{
+                      htmlInput: { min: 1, max: 365 }
+                    }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>

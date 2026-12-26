@@ -122,7 +122,9 @@ const NodeName: React.FC<{ node: SiteCoverageNode | undefined }> = ({ node }) =>
   return (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
       {node.is_primary && <StarIcon sx={{ fontSize: 14, color: 'warning.main' }} titleAccess="Primary site" />}
-      <Typography variant="body2" fontWeight="medium" component="span">{node.name}</Typography>
+      <Typography variant="body2" component="span" sx={{
+        fontWeight: "medium"
+      }}>{node.name}</Typography>
     </Box>
   );
 };
@@ -190,9 +192,10 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
 
   if (siteNodes.length === 0 && summary.contacts.length === 0 && summary.targets.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
-        This net has no sites and no contacts outside the net yet. Its manager adds sites in the net's settings, under coverage logging.
-      </Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>This net has no sites and no contacts outside the net yet. Its manager adds sites in the net's settings, under coverage logging.
+              </Typography>
     );
   }
 
@@ -232,7 +235,13 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                         <TableCell key={p.key}>
                           <Chip size="small" variant="outlined" color={STATUS_CHIP[target.status].color} label={REACH_STATUS_LABELS[target.status]} />
                           {detail && (
-                            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: "text.secondary",
+                                display: "block",
+                                mt: 0.5
+                              }}>
                               {detail}
                             </Typography>
                           )}
@@ -251,7 +260,13 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
       {gridNodes.length > 1 && (
         <>
           <SectionTitle>Between sites</SectionTitle>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 1
+            }}>
             Each square lists the frequencies the row heard the column on. ⇄ means they heard each other.
           </Typography>
           <TableContainer component={Paper} variant="outlined" {...tableBox}>
@@ -270,7 +285,12 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <NodeName node={rowNode} />
                       {rowNode.callsigns.length > 0 && (
-                        <Typography variant="caption" color="text.secondary" display="block">
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block"
+                          }}>
                           {rowNode.kind === 'site' ? rowNode.callsigns.join(', ') : 'No site'}
                         </Typography>
                       )}
@@ -283,7 +303,9 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                       return (
                         <TableCell key={colNode.key} sx={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
                           {cell.length === 0 ? (
-                            <Typography variant="caption" color="text.disabled">—</Typography>
+                            <Typography variant="caption" sx={{
+                              color: "text.disabled"
+                            }}>—</Typography>
                           ) : cell.map((c) => (
                             <Box key={String(c.fid)} sx={{ color: c.twoWay ? 'success.main' : 'text.primary' }}>
                               {frequencyText(c.fid, frequencyLabels)}{c.twoWay ? ' ⇄' : ''}
@@ -313,7 +335,12 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                     <TableCell key={t.site_id} sx={headCell}>
                       {t.name}
                       {t.frequency_id != null && (
-                        <Typography variant="caption" color="text.secondary" display="block">
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block"
+                          }}>
                           {frequencyText(t.frequency_id, frequencyLabels)}
                         </Typography>
                       )}
@@ -330,7 +357,9 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                       if (!cell) {
                         return (
                           <TableCell key={t.site_id}>
-                            <Typography variant="caption" color="text.disabled">Not tried</Typography>
+                            <Typography variant="caption" sx={{
+                              color: "text.disabled"
+                            }}>Not tried</Typography>
                           </TableCell>
                         );
                       }
@@ -340,7 +369,14 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                           <Chip size="small" variant="outlined" color={cell.reached ? 'success' : 'error'}
                             label={cell.reached ? 'Reached' : "Couldn't reach"} />
                           {notes.map((a, i) => (
-                            <Typography key={i} variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                            <Typography
+                              key={i}
+                              variant="caption"
+                              sx={{
+                                color: "text.secondary",
+                                display: "block",
+                                mt: 0.5
+                              }}>
                               {a.callsign}: {a.note}
                             </Typography>
                           ))}
@@ -411,12 +447,24 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
             </MapContainer>
           </Box>
           </Box>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mt: 0.5
+            }}>
             Solid amber: heard each other. Dashed grey: heard one way.
             {summary.access.length > 0 ? ' Green: got into the repeater or node. Red dotted: couldn’t.' : ''}
           </Typography>
           {mapped.length < siteNodes.length && (
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block",
+                mt: 0.5
+              }}>
               {siteNodes.length - mapped.length} site{siteNodes.length - mapped.length === 1 ? '' : 's'} not on the map: no place the map can find.
             </Typography>
           )}
@@ -473,7 +521,12 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
                       <TableCell>
                         <NodeName node={from} />
                         {from?.kind === 'site' && (
-                          <Typography variant="caption" color="text.secondary" display="block">{c.reporter_callsign}</Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "text.secondary",
+                              display: "block"
+                            }}>{c.reporter_callsign}</Typography>
                         )}
                       </TableCell>
                       <TableCell>{[c.callsign, c.station].filter(Boolean).join(' ')}</TableCell>
@@ -491,7 +544,13 @@ const SiteCoverageView: React.FC<SiteCoverageViewProps> = ({ summary, frequencyL
 
       {/* Site legend: what the star and the types mean */}
       {siteNodes.length > 0 && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mt: 1.5
+          }}>
           {siteNodes.map((n) => `${n.name} (${n.site_type ? SITE_TYPE_LABELS[n.site_type] : 'Site'})`).join(' · ')}
           {primaries.length > 0 ? '. ★ marks a primary site, which every other site is checked against.' : ''}
         </Typography>

@@ -108,52 +108,62 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     void run('delete', 'Could not delete the team.', async () => { showArchived((await teamApi.remove(team.id, version, name)).data); });
   }
 
-  return <Stack spacing={3}>
-    {/* ========== TEAM FORM ========== */}
-    <Box component="form" onSubmit={save}>
-      <Stack spacing={2}>
-        {/* Archive and delete errors stay in the open confirmation. */}
-        {!confirming && error && <TeamError message={error} onReload={reloadTeam} />}
-        {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
-        <TextField label="Team name" value={form.name} required inputProps={{ maxLength: 200 }}
-          disabled={Boolean(busy)} onChange={(event) => change('name', event.target.value)} />
-        <TextField label="Description" value={form.description} multiline minRows={3} inputProps={{ maxLength: 4000 }}
-          disabled={Boolean(busy)} onChange={(event) => change('description', event.target.value)} />
-        {/* Country and region are lists (states and provinces for the US and Canada). */}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <CountryRegionFields country={form.country} region={form.region} disabled={Boolean(busy)}
-            onChange={(next) => { change('country', next.country); change('region', next.region); }} />
+  return (
+    <Stack spacing={3}>
+      {/* ========== TEAM FORM ========== */}
+      <Box component="form" onSubmit={save}>
+        <Stack spacing={2}>
+          {/* Archive and delete errors stay in the open confirmation. */}
+          {!confirming && error && <TeamError message={error} onReload={reloadTeam} />}
+          {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
+          <TextField label="Team name" value={form.name} required disabled={Boolean(busy)}
+            onChange={(event) => change('name', event.target.value)} slotProps={{
+            htmlInput: { maxLength: 200 }
+          }} />
+          <TextField label="Description" value={form.description} multiline minRows={3} disabled={Boolean(busy)}
+            onChange={(event) => change('description', event.target.value)} slotProps={{
+            htmlInput: { maxLength: 4000 }
+          }} />
+          {/* Country and region are lists (states and provinces for the US and Canada). */}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <CountryRegionFields country={form.country} region={form.region} disabled={Boolean(busy)}
+              onChange={(next) => { change('country', next.country); change('region', next.region); }} />
+          </Stack>
+          <TeamProgramsField programs={form.programs} onChange={(programs) => change('programs', programs)} disabled={Boolean(busy)} />
+          <Box>
+            <FormControlLabel label="List this team on the Teams page"
+              control={<Switch checked={form.discoverable} disabled={Boolean(busy)} onChange={(_, checked) => change('discoverable', checked)} />} />
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>People can find it and apply.</Typography>
+          </Box>
         </Stack>
-        <TeamProgramsField programs={form.programs} onChange={(programs) => change('programs', programs)} disabled={Boolean(busy)} />
-        <Box>
-          <FormControlLabel label="List this team on the Teams page"
-            control={<Switch checked={form.discoverable} disabled={Boolean(busy)} onChange={(_, checked) => change('discoverable', checked)} />} />
-          <Typography variant="body2" color="text.secondary">People can find it and apply.</Typography>
-        </Box>
-      </Stack>
-      <ManagementFooter busy={busy === 'save'} dirty={dirty && !busy && Boolean(form.name.trim()) && team.version != null}
-        onDiscard={() => { setDraft(undefined); clearError(); setSaved(false); }} />
-    </Box>
+        <ManagementFooter busy={busy === 'save'} dirty={dirty && !busy && Boolean(form.name.trim()) && team.version != null}
+          onDiscard={() => { setDraft(undefined); clearError(); setSaved(false); }} />
+      </Box>
 
-    {/* ========== ARCHIVE, RESTORE OR DELETE ========== */}
-    {team.delete_after && <Alert severity="warning">This team will be deleted on {formatReportShortDate(team.delete_after)}. Restore it to keep it.</Alert>}
-    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-      {team.archived
-        ? <ManagementButton variant="outlined" onClick={() => changeArchive(false)} busy={busy === 'restore'} disabled={Boolean(busy)}>Restore</ManagementButton>
-        : <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}
-          onClick={() => { clearError(); setArchiveOpen(true); }}>Archive team</ManagementButton>}
-      {!team.delete_after && <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}
-        onClick={() => { clearError(); setDeleteOpen(true); }}>Delete team</ManagementButton>}
+      {/* ========== ARCHIVE, RESTORE OR DELETE ========== */}
+      {team.delete_after && <Alert severity="warning">This team will be deleted on {formatReportShortDate(team.delete_after)}. Restore it to keep it.</Alert>}
+      <Stack direction="row" useFlexGap spacing={1} sx={{
+        flexWrap: "wrap"
+      }}>
+        {team.archived
+          ? <ManagementButton variant="outlined" onClick={() => changeArchive(false)} busy={busy === 'restore'} disabled={Boolean(busy)}>Restore</ManagementButton>
+          : <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}
+            onClick={() => { clearError(); setArchiveOpen(true); }}>Archive team</ManagementButton>}
+        {!team.delete_after && <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}
+          onClick={() => { clearError(); setDeleteOpen(true); }}>Delete team</ManagementButton>}
+      </Stack>
+      {/* Confirm before the team is hidden from public discovery. */}
+      {archiveOpen && <MemberDialog title="Archive team" action="Archive" color="error" busy={busy === 'archive'}
+        error={error} onReload={reloadTeam} onClose={() => { setArchiveOpen(false); clearError(); }} onSubmit={() => changeArchive(true)}>
+        <Typography>Archiving hides the team from public discovery and stops new applications. It pauses roster, settings, unit and permission changes. The team keeps its records and any existing section link. A team administrator can restore it.</Typography>
+        {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
+      </MemberDialog>}
+      {deleteOpen && <DeleteTeamDialog team={team} busy={busy === 'delete'} error={error} onReload={reloadTeam}
+        onClose={() => { setDeleteOpen(false); clearError(); }} onDelete={deleteTeam}>
+        {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
+      </DeleteTeamDialog>}
     </Stack>
-    {/* Confirm before the team is hidden from public discovery. */}
-    {archiveOpen && <MemberDialog title="Archive team" action="Archive" color="error" busy={busy === 'archive'}
-      error={error} onReload={reloadTeam} onClose={() => { setArchiveOpen(false); clearError(); }} onSubmit={() => changeArchive(true)}>
-      <Typography>Archiving hides the team from public discovery and stops new applications. It pauses roster, settings, unit and permission changes. The team keeps its records and any existing section link. A team administrator can restore it.</Typography>
-      {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
-    </MemberDialog>}
-    {deleteOpen && <DeleteTeamDialog team={team} busy={busy === 'delete'} error={error} onReload={reloadTeam}
-      onClose={() => { setDeleteOpen(false); clearError(); }} onDelete={deleteTeam}>
-      {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
-    </DeleteTeamDialog>}
-  </Stack>;
+  );
 }

@@ -56,11 +56,18 @@ const RoleAssignmentDialog: React.FC<RoleAssignmentDialogProps> = ({
   onShowProfile,
 }) => {
   return (
-    <Dialog open={dialog.open} onClose={dialog.onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={dialog.open} onClose={dialog.onClose} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>Manage Net Control Staff</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 2 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 3
+            }}>
             Assign NCS (Net Control Station) or Logger roles. You can assign multiple people as NCS — any of them can start or manage the net, providing backup if the primary NCS is unavailable.
           </Typography>
 

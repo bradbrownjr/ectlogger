@@ -20,7 +20,9 @@ const confirmedCell = (member: TeamMemberResponse) => [member.last_confirmed_at 
 
 const deploymentCell = (member: TeamMemberResponse) => member.deployment && member.deployment !== 'unknown'
   ? memberLabel(DEPLOYMENT_LABELS, member.deployment) : '';
-const NotRecorded = () => <Typography variant="body2" component="span" color="text.secondary">Not recorded</Typography>;
+const NotRecorded = () => <Typography variant="body2" component="span" sx={{
+  color: "text.secondary"
+}}>Not recorded</Typography>;
 
 // Training chips beside the stage (staff, once the team has chosen its training): the Task Book level
 // ("Basic", when one is signed), "Missing 2", "Due soon". Once the team asks for a background check, a
@@ -29,12 +31,16 @@ function Badges({ member }: { member: TeamMemberResponse }) {
   const chips = rosterTrainingChips(member);
   const level = rosterTrainingLevel(member);
   const background = backgroundChip(member);
-  return <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5}>
-    <MemberBadges member={member} />
-    {level && <Chip size="small" color="primary" variant="outlined" label={level} aria-label={`Task Book level: ${level}`} />}
-    {chips.map((label) => <Chip key={label} size="small" color="warning" variant="outlined" label={label} />)}
-    {background && <Chip size="small" color="warning" variant="outlined" label={background} />}
-  </Stack>;
+  return (
+    <Stack direction="row" useFlexGap spacing={0.5} sx={{
+      flexWrap: "wrap"
+    }}>
+      <MemberBadges member={member} />
+      {level && <Chip size="small" color="primary" variant="outlined" label={level} aria-label={`Task Book level: ${level}`} />}
+      {chips.map((label) => <Chip key={label} size="small" color="warning" variant="outlined" label={label} />)}
+      {background && <Chip size="small" color="warning" variant="outlined" label={background} />}
+    </Stack>
+  );
 }
 
 // Each value goes through Sensitive, which hides it in Public mode.
@@ -111,7 +117,9 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
           <Card variant="outlined" key={member.id}>
             <CardContent sx={{ overflowWrap: 'anywhere', py: 1, '&:last-child': { pb: 1.5 } }}>
               <TitleLink to={profilePath(member)} fontWeight={500} sx={nameTarget}>{member.name || 'Unnamed'}</TitleLink>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {[member.callsign, titleText(member), member.unit_number != null ? `Unit ${member.unit_number}` : ''].filter(Boolean).join(' · ') || 'No callsign'}
               </Typography>
               {showBadges && <Box sx={{ mt: 1 }}><Badges member={member} /></Box>}
@@ -119,7 +127,12 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
               {showConfirmed && confirmedCell(member) && <Typography variant="body2">Last confirmed: {confirmedCell(member)}</Typography>}
               {showContact && <Typography variant="body2" sx={{ mt: 1 }}><ContactCell member={member} /></Typography>}
               {/* Shows while the station search is on: why the member is in this group. */}
-              {reasons?.get(member.id) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{reasons.get(member.id)}</Typography>}
+              {reasons?.get(member.id) && <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 1
+                }}>{reasons.get(member.id)}</Typography>}
             </CardContent>
           </Card>
         ))}

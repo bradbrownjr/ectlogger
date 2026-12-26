@@ -25,9 +25,10 @@ const CoverageTab: React.FC = () => {
 
   if (stations.length === 0) {
     return (
-      <Typography color="text.secondary">
-        No coverage reports recorded yet. When NCS, Logger, or Relay records which stations you can hear while you're checked in from a "Home" operating position, they'll show up here.
-      </Typography>
+      <Typography sx={{
+        color: "text.secondary"
+      }}>No coverage reports recorded yet. When NCS, Logger, or Relay records which stations you can hear while you're checked in from a "Home" operating position, they'll show up here.
+              </Typography>
     );
   }
 
@@ -37,7 +38,12 @@ const CoverageTab: React.FC = () => {
         <MapIcon color="primary" />
         <Typography variant="h6">Your Home Station Coverage</Typography>
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Stations you've personally confirmed hearing from home, across every net you've participated in.
       </Typography>
       <CoverageMap stations={stations} />

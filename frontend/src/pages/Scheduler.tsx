@@ -500,18 +500,27 @@ const Scheduler: React.FC = () => {
                       {favorites.has(schedule.id) ? <StarIcon sx={{ fontSize: 16 }} /> : <StarBorderIcon sx={{ fontSize: 16 }} />}
                     </IconButton>
                   </Tooltip>
-                  <Typography variant="body2" fontWeight="medium">{schedule.name}</Typography>
+                  <Typography variant="body2" sx={{
+                    fontWeight: "medium"
+                  }}>{schedule.name}</Typography>
                   {isDemoScheduleType(schedule.schedule_type) && <DemoChip />}
                   {!schedule.is_active && <Chip label="Inactive" size="small" />}
                 </Box>
                 {schedule.description && (
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      display: 'block'
+                    }}>
                     {schedule.description.length > 40 ? `${schedule.description.substring(0, 40)}...` : schedule.description}
                   </Typography>
                 )}
               </TableCell>
               <TableCell>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   {formatSchedule(schedule)}
                 </Typography>
               </TableCell>
@@ -520,7 +529,9 @@ const Scheduler: React.FC = () => {
                   {schedule.nextNCS ? (
                     <>
                       {schedule.nextNCS.user_callsign}
-                      <Typography component="span" variant="caption" color="text.secondary"> (next)</Typography>
+                      <Typography component="span" variant="caption" sx={{
+                        color: "text.secondary"
+                      }}> (next)</Typography>
                     </>
                   ) : (
                     schedule.owner_callsign || 'Unknown'
@@ -528,7 +539,9 @@ const Scheduler: React.FC = () => {
                 </Typography>
               </TableCell>
               <TableCell>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   {formatFrequencyList(schedule.frequencies)}
                 </Typography>
               </TableCell>
@@ -612,7 +625,9 @@ const Scheduler: React.FC = () => {
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           {!isMobile && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               Times in {Intl.DateTimeFormat().resolvedOptions().timeZone}
             </Typography>
           )}
@@ -700,22 +715,26 @@ const Scheduler: React.FC = () => {
             value={scheduleFilter}
             onChange={(e) => { setScheduleFilter(e.target.value); setSchedulePage(1); }}
             sx={{ flexGrow: 1, maxWidth: 500 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: scheduleFilter && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setScheduleFilter('')}>
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: scheduleFilter && (
+                  <InputAdornment position="end">
+                    <IconButton size="small" onClick={() => setScheduleFilter('')}>
+                      <ClearIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }
             }}
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             {filteredSchedules.length} of {schedules.length}
           </Typography>
         </Box>
@@ -736,16 +755,22 @@ const Scheduler: React.FC = () => {
         />
       ) : schedules.length === 0 ? (
         <Box sx={{ textAlign: 'center', mt: 8 }}>
-          <Typography variant="h6" color="text.secondary" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{
+            color: "text.secondary"
+          }}>
             None scheduled yet
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Create your first schedule to get started
           </Typography>
         </Box>
       ) : filteredSchedules.length === 0 ? (
         <Box sx={{ textAlign: 'center', mt: 8 }}>
-          <Typography variant="h6" color="text.secondary" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{
+            color: "text.secondary"
+          }}>
             No schedules match your filter
           </Typography>
           <Button variant="text" onClick={() => setScheduleFilter('')}>
@@ -836,7 +861,9 @@ const Scheduler: React.FC = () => {
             boxShadow: 3,
           }}
         >
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             <CallMergeIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
             {mergeSelected.size} schedule{mergeSelected.size !== 1 ? 's' : ''} selected
             {mergeSelected.size < 2 && ' (select at least 2)'}
@@ -869,7 +896,9 @@ const Scheduler: React.FC = () => {
         onClose={() => !mergeLoading && setMergeDialogOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <CallMergeIcon color="warning" /> Merge Schedules
@@ -900,10 +929,14 @@ const Scheduler: React.FC = () => {
                     control={<Radio size="small" />}
                     label={
                       <Box>
-                        <Typography variant="body2" fontWeight="medium">
+                        <Typography variant="body2" sx={{
+                          fontWeight: "medium"
+                        }}>
                           {schedule.name}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" sx={{
+                          color: "text.secondary"
+                        }}>
                           {formatSchedule(schedule)} · {schedule.owner_callsign || 'Unknown owner'}
                           {schedule.subscriber_count > 0 && ` · ${schedule.subscriber_count} subscriber${schedule.subscriber_count !== 1 ? 's' : ''}`}
                         </Typography>
@@ -936,7 +969,12 @@ const Scheduler: React.FC = () => {
                     {src.subscriber_count > 0 && `, ${src.subscriber_count} subscriber${src.subscriber_count !== 1 ? 's' : ''}`}
                   </Typography>
                 ))}
-                <Typography variant="body2" sx={{ mt: 1 }} fontWeight="medium">
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: "medium",
+                    mt: 1
+                  }}>
                   Total moving to <em>{mergePreview.target_template_name}</em>:
                   {' '}{mergePreview.total_nets_moved} net{mergePreview.total_nets_moved !== 1 ? 's' : ''},
                   {' '}{mergePreview.total_subscribers_moved} new subscriber{mergePreview.total_subscribers_moved !== 1 ? 's' : ''},
@@ -948,18 +986,29 @@ const Scheduler: React.FC = () => {
               {/* Conflict warnings */}
               {mergePreview.conflicts.length > 0 && (
                 <>
-                  <Typography variant="subtitle2" color="warning.main" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{
+                      color: "warning.main",
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.5
+                    }}>
                     <WarningAmberIcon fontSize="small" /> Settings that differ (source values will be lost):
                   </Typography>
                   <Box sx={{ border: 1, borderColor: 'warning.main', borderRadius: 1, p: 1.5, mb: 2 }}>
                     {mergeConflictRows.map((c, i) => (
                       <Box key={i} sx={{ mb: i < mergeConflictRows.length - 1 ? 1 : 0 }}>
-                        <Typography variant="body2" fontWeight="medium">
+                        <Typography variant="body2" sx={{
+                          fontWeight: "medium"
+                        }}>
                           {c.field} — from "{c.sourceName}"
                         </Typography>
                         {/* Shows when the values fit on a line (not the check-in fields) */}
                         {c.masterValue !== null && (
-                          <Typography variant="caption" color="text.secondary" component="div">
+                          <Typography variant="caption" component="div" sx={{
+                            color: "text.secondary"
+                          }}>
                             Master: {c.masterValue} · Source: {c.sourceValue}
                           </Typography>
                         )}
@@ -1040,7 +1089,9 @@ const Scheduler: React.FC = () => {
         onClose={() => setDeleteConfirmOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Delete "{scheduleToDelete?.name}"?</DialogTitle>
         <DialogContent>
@@ -1055,7 +1106,9 @@ const Scheduler: React.FC = () => {
             <li><Typography variant="body2">All subscriber associations</Typography></li>
             <li><Typography variant="body2">Topic of the Week history for this schedule</Typography></li>
           </Box>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Nets that were previously opened from this schedule are{' '}
             <strong>not affected</strong> — their check-ins, chat, and logs
             are preserved. They will no longer be linked to a schedule.

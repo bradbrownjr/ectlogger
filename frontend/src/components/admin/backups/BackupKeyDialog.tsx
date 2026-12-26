@@ -89,7 +89,12 @@ const BackupKeyDialog: React.FC<Props> = ({ open, mode, onClose, onSaved }) => {
           </Alert>
         )}
         {mode === 'change' && (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             The key stays the same, so every existing backup opens with the new passphrase too.
           </Typography>
         )}

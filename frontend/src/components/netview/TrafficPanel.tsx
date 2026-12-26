@@ -401,7 +401,9 @@ const TrafficPanel: React.FC<TrafficPanelProps> = ({
               )}
 
               {items.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">No traffic logged on this net yet.</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>No traffic logged on this net yet.</Typography>
               ) : (
                 <TrafficTable items={items} currentUserId={currentUserId} onRowClick={setSelectedFormId} />
               )}

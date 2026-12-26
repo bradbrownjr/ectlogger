@@ -94,33 +94,43 @@ function AdministratorSetup({ team, onTeam }: { team: TeamDetail; onTeam: (team:
       onPrevious: previous && (() => leave(() => open(previous))),
       onDirty: setDirty,
     };
-    return <Paper sx={panel}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-        <Typography variant="body2" color="text.secondary">Step {position + 1} of {SETUP_STEPS.length}</Typography>
-        <Button onClick={() => leave(() => open())} sx={{ minHeight: 44 }}>All steps</Button>
-      </Stack>
-      <Typography variant="h6" component="h2" sx={{ mb: 2 }}>{step.title}</Typography>
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {step.key === 'backup_leader' && <BackupStep {...common} teamId={team.id} state={state} members={members}
-        grants={grants} hints={hints} onSaved={reload} />}
-      {step.key === 'appointment' && (me
-        ? <AppointmentStep {...common} team={team} state={state} me={me} hints={hints} today={localDate()} onSaved={reload} />
-        : <StepFrame busy={false} error="" dirty={false} disabled onSubmit={() => undefined} onSkip={common.onSkip} onPrevious={common.onPrevious}>
-          <Typography>You have no record on this team&apos;s roster.</Typography>
-        </StepFrame>)}
-      {step.key === 'programs' && <ProgramsStep key={team.version ?? 0} {...common} team={team} hints={hints} onSaved={onTeam}
-        onReload={async () => onTeam((await teamApi.get(team.id)).data)} />}
-      {step.settings.length > 0 && <SettingsStep key={step.key} {...common} teamId={team.id} step={step} settings={settings} hints={hints}
-        onReload={() => { reload().catch((err) => setError(getErrorMessage(err, 'Could not load Setup.'))); }}
-        onSaved={(saved) => setData((current) => current && {
-          ...current, settings: current.settings.map((item) => (item.key === saved.key ? saved : item)),
-        })} />}
-      {/* Shows when All steps, Skip or Previous is clicked with unsaved typing. */}
-      {leaving && <MemberDialog title="Discard changes?" action="Discard" color="error" busy={false}
-        onClose={() => setLeaving(undefined)} onSubmit={() => { setLeaving(undefined); leaving(); }}>
-        <Typography>Your changes to this step aren&apos;t saved.</Typography>
-      </MemberDialog>}
-    </Paper>;
+    return (
+      <Paper sx={panel}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between"
+          }}>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Step {position + 1} of {SETUP_STEPS.length}</Typography>
+          <Button onClick={() => leave(() => open())} sx={{ minHeight: 44 }}>All steps</Button>
+        </Stack>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>{step.title}</Typography>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {step.key === 'backup_leader' && <BackupStep {...common} teamId={team.id} state={state} members={members}
+          grants={grants} hints={hints} onSaved={reload} />}
+        {step.key === 'appointment' && (me
+          ? <AppointmentStep {...common} team={team} state={state} me={me} hints={hints} today={localDate()} onSaved={reload} />
+          : <StepFrame busy={false} error="" dirty={false} disabled onSubmit={() => undefined} onSkip={common.onSkip} onPrevious={common.onPrevious}>
+            <Typography>You have no record on this team&apos;s roster.</Typography>
+          </StepFrame>)}
+        {step.key === 'programs' && <ProgramsStep key={team.version ?? 0} {...common} team={team} hints={hints} onSaved={onTeam}
+          onReload={async () => onTeam((await teamApi.get(team.id)).data)} />}
+        {step.settings.length > 0 && <SettingsStep key={step.key} {...common} teamId={team.id} step={step} settings={settings} hints={hints}
+          onReload={() => { reload().catch((err) => setError(getErrorMessage(err, 'Could not load Setup.'))); }}
+          onSaved={(saved) => setData((current) => current && {
+            ...current, settings: current.settings.map((item) => (item.key === saved.key ? saved : item)),
+          })} />}
+        {/* Shows when All steps, Skip or Previous is clicked with unsaved typing. */}
+        {leaving && <MemberDialog title="Discard changes?" action="Discard" color="error" busy={false}
+          onClose={() => setLeaving(undefined)} onSubmit={() => { setLeaving(undefined); leaving(); }}>
+          <Typography>Your changes to this step aren&apos;t saved.</Typography>
+        </MemberDialog>}
+      </Paper>
+    );
   }
 
   // ---------- Summary ----------
@@ -137,25 +147,34 @@ function AdministratorSetup({ team, onTeam }: { team: TeamDetail; onTeam: (team:
     { label: 'Country', value: [team.region, team.country && countryName(team.country)].filter(Boolean).join(', ') || 'Not set' },
   ];
 
-  return <>
-    <Paper component="section" aria-label="Setup" sx={panel}>
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {!state.may_change && <Alert severity="info" sx={{ mb: 2 }}>This team is archived, so Setup is read only.</Alert>}
-      {/* Shows until every step is done or skipped. */}
-      {state.may_change && upcoming && <Box sx={{ mb: 2 }}>
-        <Typography sx={{ mb: 1.5 }}>Your team works as it is. These are its choices, and you can change or skip any of them.</Typography>
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          <Button variant="contained" onClick={() => open(upcoming)} sx={{ minHeight: 44 }}>{started ? 'Continue' : 'Start'}</Button>
-          <Button variant="outlined" color="inherit" component={RouterLink} to={`/teams/${team.id}`} sx={{ minHeight: 44 }}>Not now</Button>
-        </Stack>
-      </Box>}
-      <SetupSummary steps={state.steps} lines={lines} mayChange={state.may_change} onEdit={open} />
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-        Setup records your team&apos;s choices. It doesn&apos;t certify the team or replace your SOP.
-      </Typography>
-    </Paper>
-    <Decisions teamId={team.id} heading />
-  </>;
+  return (
+    <>
+      <Paper component="section" aria-label="Setup" sx={panel}>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {!state.may_change && <Alert severity="info" sx={{ mb: 2 }}>This team is archived, so Setup is read only.</Alert>}
+        {/* Shows until every step is done or skipped. */}
+        {state.may_change && upcoming && <Box sx={{ mb: 2 }}>
+          <Typography sx={{ mb: 1.5 }}>Your team works as it is. These are its choices, and you can change or skip any of them.</Typography>
+          <Stack direction="row" useFlexGap spacing={1} sx={{
+            flexWrap: "wrap"
+          }}>
+            <Button variant="contained" onClick={() => open(upcoming)} sx={{ minHeight: 44 }}>{started ? 'Continue' : 'Start'}</Button>
+            <Button variant="outlined" color="inherit" component={RouterLink} to={`/teams/${team.id}`} sx={{ minHeight: 44 }}>Not now</Button>
+          </Stack>
+        </Box>}
+        <SetupSummary steps={state.steps} lines={lines} mayChange={state.may_change} onEdit={open} />
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 2
+          }}>
+          Setup records your team&apos;s choices. It doesn&apos;t certify the team or replace your SOP.
+        </Typography>
+      </Paper>
+      <Decisions teamId={team.id} heading />
+    </>
+  );
 }
 
 // ========== DECISIONS (team staff) ==========
@@ -182,19 +201,27 @@ function SetupPage({ teamId }: { teamId: number }) {
   }, [readTeam, teamId]);
 
   const actions = team?.actions;
-  return <Stack spacing={2}>
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-      {actions && !actions.see_setup ? 'Decisions' : 'Setup'}
-      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-    </Typography>
-    {error && <Alert severity="error">{error}</Alert>}
-    {!team && !error && <CircularProgress aria-label="Loading team" />}
-    {/* Administrators get Setup, other team staff the decision log; the API applies the same rules. */}
-    {team && actions?.see_setup && <AdministratorSetup team={team} onTeam={(detail) => { setTeam(detail); updateTeam(detail); }} />}
-    {team && !actions?.see_setup && actions?.see_decisions && <Decisions teamId={team.id} />}
-    {team && !actions?.see_setup && !actions?.see_decisions && <Paper sx={panel}><Typography>Only team staff can see this page.</Typography></Paper>}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+        {actions && !actions.see_setup ? 'Decisions' : 'Setup'}
+        {!hasBar && team && <Typography
+          component="span"
+          variant="subtitle1"
+          sx={{
+            color: "text.secondary",
+            minWidth: 0
+          }}>{team.name}</Typography>}
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {!team && !error && <CircularProgress aria-label="Loading team" />}
+      {/* Administrators get Setup, other team staff the decision log; the API applies the same rules. */}
+      {team && actions?.see_setup && <AdministratorSetup team={team} onTeam={(detail) => { setTeam(detail); updateTeam(detail); }} />}
+      {team && !actions?.see_setup && actions?.see_decisions && <Decisions teamId={team.id} />}
+      {team && !actions?.see_setup && !actions?.see_decisions && <Paper sx={panel}><Typography>Only team staff can see this page.</Typography></Paper>}
+    </Stack>
+  );
 }
 
 export default function TeamSetup() {

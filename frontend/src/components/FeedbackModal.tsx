@@ -168,7 +168,9 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
             <Box>
-              <Typography variant="body2" color="text.secondary" gutterBottom>
+              <Typography variant="body2" gutterBottom sx={{
+                color: "text.secondary"
+              }}>
                 Feedback type
               </Typography>
               <ToggleButtonGroup
@@ -193,7 +195,9 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
               onChange={(e) => setSubject(e.target.value)}
               fullWidth
               size="small"
-              inputProps={{ maxLength: 200 }}
+              slotProps={{
+                htmlInput: { maxLength: 200 }
+              }}
             />
             <TextField
               label="Description"
@@ -202,8 +206,10 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
               fullWidth
               multiline
               rows={5}
-              inputProps={{ maxLength: 5000 }}
               helperText={`${body.length} / 5000`}
+              slotProps={{
+                htmlInput: { maxLength: 5000 }
+              }}
             />
 
             <Box>
@@ -216,7 +222,14 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
                 }
                 label="Include diagnostics (browser, screen size, recent errors)"
               />
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4, mt: -0.5 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: 'block',
+                  ml: 4,
+                  mt: -0.5
+                }}>
                 No callsigns, names, locations, or net activity — environment details only.
               </Typography>
             </Box>

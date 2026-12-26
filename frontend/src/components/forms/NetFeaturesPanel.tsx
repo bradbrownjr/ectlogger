@@ -105,7 +105,14 @@ export const FeatureSwitch: React.FC<FeatureSwitchProps> = ({ label, caption, ch
       control={<Switch checked={checked} onChange={(e) => onChange(e.target.checked)} />}
       label={label}
     />
-    <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5, mb: children ? 1 : 0 }}>
+    <Typography
+      variant="caption"
+      sx={{
+        color: "text.secondary",
+        display: "block",
+        ml: 4.5,
+        mb: children ? 1 : 0
+      }}>
       {caption}
     </Typography>
     {children}
@@ -167,7 +174,12 @@ const NetFeaturesPanel: React.FC<NetFeaturesPanelProps> = ({
       <Typography variant="subtitle1" sx={{ mt: 3, mb: 0.5, fontWeight: 'bold' }}>
         General Net Features
       </Typography>
-      <Typography variant="caption" color="text.secondary" display="block">
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block"
+        }}>
         {copy.general}
       </Typography>
 

@@ -42,29 +42,48 @@ export default function QuickStartDialog({ teamId, onClose }: { teamId: number; 
     navigate(`/teams/${teamId}/library/${data.id}`);
   });
 
-  return <MemberDialog title="Start a quick-start plan" action="Start" busy={Boolean(busy)} error={error || loadError}
-    disabled={!records || !scenario.trim()} onClose={onClose} onSubmit={submit}>
-    <Typography>A draft page for one scenario, filled in from your records. You finish it, then adopt it.</Typography>
-    <TextField label="Scenario" value={scenario} required autoFocus fullWidth disabled={Boolean(busy)} inputProps={{ maxLength: 150 }}
-      placeholder="Winter storm" onChange={(event) => setScenario(event.target.value)} />
-    {!records && !loadError && <CircularProgress aria-label="Loading the team's records" />}
-    {records && (records.agencies.length > 0
-      ? <TextField select label="Agencies" value={agencyIds} fullWidth disabled={Boolean(busy)}
-        onChange={(event) => setAgencyIds(event.target.value as unknown as number[])}
-        SelectProps={{ multiple: true, renderValue: (selected) => records.agencies.filter((agency) => (selected as number[]).includes(agency.id)).map((agency) => agency.name).join(', ') }}>
-        {/* Every option shows whether it is chosen (DESIGN.md "Multi-Select Menus"). */}
-        {records.agencies.map((agency) => <MenuItem key={agency.id} value={agency.id}>
-          <Checkbox size="small" checked={agencyIds.includes(agency.id)} sx={{ p: 0, mr: 1.5 }} />
-          <ListItemText primary={agency.name} />
-        </MenuItem>)}
-      </TextField>
-      : <Typography color="text.secondary">No agencies are recorded yet, so that part is left blank.</Typography>)}
-    {records && (records.plans.length > 0
-      ? <TextField select label="Radio plan" value={planId} fullWidth disabled={Boolean(busy)} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
-        onChange={(event) => setPlanId(event.target.value === '' ? '' : Number(event.target.value))}>
-        <MenuItem value="">None</MenuItem>
-        {records.plans.map((plan) => <MenuItem key={plan.id} value={plan.id}>{plan.name}</MenuItem>)}
-      </TextField>
-      : <Typography color="text.secondary">No radio plan is adopted yet, so the frequencies are left blank.</Typography>)}
-  </MemberDialog>;
+  return (
+    <MemberDialog title="Start a quick-start plan" action="Start" busy={Boolean(busy)} error={error || loadError}
+      disabled={!records || !scenario.trim()} onClose={onClose} onSubmit={submit}>
+      <Typography>A draft page for one scenario, filled in from your records. You finish it, then adopt it.</Typography>
+      <TextField label="Scenario" value={scenario} required autoFocus fullWidth disabled={Boolean(busy)} placeholder="Winter storm"
+        onChange={(event) => setScenario(event.target.value)} slotProps={{
+        htmlInput: { maxLength: 150 }
+      }} />
+      {!records && !loadError && <CircularProgress aria-label="Loading the team's records" />}
+      {records && (records.agencies.length > 0
+        ? <TextField select label="Agencies" value={agencyIds} fullWidth disabled={Boolean(busy)}
+          onChange={(event) => setAgencyIds(event.target.value as unknown as number[])}
+          slotProps={{
+            select: { multiple: true, renderValue: (selected) => records.agencies.filter((agency) => (selected as number[]).includes(agency.id)).map((agency) => agency.name).join(', ') }
+          }}>
+          {/* Every option shows whether it is chosen (DESIGN.md "Multi-Select Menus"). */}
+          {records.agencies.map((agency) => <MenuItem key={agency.id} value={agency.id}>
+            <Checkbox size="small" checked={agencyIds.includes(agency.id)} sx={{ p: 0, mr: 1.5 }} />
+            <ListItemText primary={agency.name} />
+          </MenuItem>)}
+        </TextField>
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>No agencies are recorded yet, so that part is left blank.</Typography>)}
+      {records && (records.plans.length > 0
+        ? <TextField
+        select
+        label="Radio plan"
+        value={planId}
+        fullWidth
+        disabled={Boolean(busy)}
+        onChange={(event) => setPlanId(event.target.value === '' ? '' : Number(event.target.value))}
+        slotProps={{
+          select: { displayEmpty: true },
+          inputLabel: { shrink: true }
+        }}>
+          <MenuItem value="">None</MenuItem>
+          {records.plans.map((plan) => <MenuItem key={plan.id} value={plan.id}>{plan.name}</MenuItem>)}
+        </TextField>
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>No radio plan is adopted yet, so the frequencies are left blank.</Typography>)}
+    </MemberDialog>
+  );
 }

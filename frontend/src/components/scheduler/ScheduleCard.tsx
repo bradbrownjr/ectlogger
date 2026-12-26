@@ -278,7 +278,9 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
           {/* Schedule recurrence */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CalendarMonthIcon fontSize="small" color="action" />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {formatSchedule(schedule)}
             </Typography>
           </Box>
@@ -287,7 +289,9 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
           {schedule.frequencies.length > 0 && (
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <RadioIcon fontSize="small" color="action" sx={{ mt: 0.25 }} />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {formatFrequencyList(schedule.frequencies)}
               </Typography>
             </Box>
@@ -297,7 +301,9 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
               Always shown so it's clear who maintains the schedule. */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <PersonIcon fontSize="small" color="action" />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               <strong>Net Manager:</strong> {schedule.owner_callsign || 'Unknown'}
               {schedule.owner_name && ` (${schedule.owner_name})`}
             </Typography>
@@ -308,7 +314,9 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
           {schedule.nextNCS && schedule.nextNCS.user_callsign !== schedule.owner_callsign && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonIcon fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 <strong>Next NCS:</strong> {schedule.nextNCS.user_callsign}
                 {schedule.nextNCS.user_name && ` (${schedule.nextNCS.user_name})`}
                 {' - '}
@@ -322,7 +330,9 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
           {/* Subscribers */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <NotificationsActiveIcon fontSize="small" color="action" />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {schedule.subscriber_count} subscriber{schedule.subscriber_count !== 1 ? 's' : ''}
             </Typography>
           </Box>

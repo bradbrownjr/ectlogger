@@ -38,20 +38,32 @@ export function ManagementList<T>({ items, label, empty, matches, render }: {
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
 
-  if (!items.length) return <Typography color="text.secondary">{empty}</Typography>;
+  if (!items.length) return (
+    <Typography sx={{
+      color: "text.secondary"
+    }}>{empty}</Typography>
+  );
   // A short list is read at a glance: search and the count appear past SEARCH_FROM.
   const searchable = items.length > SEARCH_FROM;
-  return <Stack spacing={1}>
-    {searchable && <AdminFilterBar value={query} onChange={(next) => { setQuery(next); setPage(1); }} placeholder={`Search ${label}…`} />}
-    {filtered.length ? <>
-      <Stack component="ul" spacing={0.5} sx={stripedRows}>
-        {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(render)}
-      </Stack>
-      {pageCount > 1 ? <Pagination size="small" color="primary" count={pageCount} page={currentPage}
-        onChange={(_, next) => setPage(next)} aria-label={`${label} pages`} />
-        : searchable && <Typography variant="body2" color="text.secondary">{filtered.length} {query.trim() ? `matching “${query.trim()}”` : label}</Typography>}
-    </> : <Typography color="text.secondary" textAlign="center">No matches for “{query.trim()}”.</Typography>}
-  </Stack>;
+  return (
+    <Stack spacing={1}>
+      {searchable && <AdminFilterBar value={query} onChange={(next) => { setQuery(next); setPage(1); }} placeholder={`Search ${label}…`} />}
+      {filtered.length ? <>
+        <Stack component="ul" spacing={0.5} sx={stripedRows}>
+          {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(render)}
+        </Stack>
+        {pageCount > 1 ? <Pagination size="small" color="primary" count={pageCount} page={currentPage}
+          onChange={(_, next) => setPage(next)} aria-label={`${label} pages`} />
+          : searchable && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{filtered.length} {query.trim() ? `matching “${query.trim()}”` : label}</Typography>}
+      </> : <Typography
+        sx={{
+          color: "text.secondary",
+          textAlign: "center"
+        }}>No matches for “{query.trim()}”.</Typography>}
+    </Stack>
+  );
 }
 
 export const managementRow = {
@@ -69,5 +81,5 @@ export const stripedRows = (theme: Theme) => ({
   '& > *': { px: 1, py: 0.5, borderRadius: 1 },
   '& > :nth-of-type(odd):not([data-highlighted="true"])': { backgroundColor: theme.palette.action.hover },
   // The brand blue is 4.2 to 1 on the tint; one shade darker passes 4.5.
-  ...(theme.palette.mode === 'light' && { '& .MuiTypography-colorPrimary, & a.MuiLink-root, & .MuiButton-textPrimary, & .MuiButton-outlinedPrimary, & .MuiChip-outlinedPrimary': { color: theme.palette.primary.dark } }),
+  ...(theme.palette.mode === 'light' && { '& a.MuiLink-root, & .MuiButton-text.MuiButton-colorPrimary, & .MuiButton-outlined.MuiButton-colorPrimary, & .MuiChip-outlined.MuiChip-colorPrimary': { color: theme.palette.primary.dark } }),
 });

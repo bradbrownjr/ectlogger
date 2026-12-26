@@ -3,8 +3,8 @@ import {
   Autocomplete, Box, Button, Chip, FormControlLabel, IconButton, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import {
   teamApi, type TeamMemberTraining, type TeamTrainingCertificate, type TeamTrainingCourse, type TeamTrainingLevelOutcome,
@@ -89,26 +89,32 @@ function RecordDialog({ record, courses, staff, busy, error, onSubmit, onClose, 
   });
   const future = draft.completed_on > localDate();
   const badFile = Boolean(certificateProblem(draft.file));
-  return <MemberDialog title={record ? `Edit ${current?.title && isTask(current) ? current.title : courseName(current)}` : 'Add training'} action={record ? 'Save' : 'Add'}
-    busy={busy} error={error} onReload={onReload} disabled={!draft.course || future || badFile} onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {!record && <Autocomplete options={courses} value={draft.course} disabled={busy}
-      getOptionLabel={(course) => (course.code ? `${course.code} ${course.title}` : course.title)}
-      isOptionEqualToValue={(a, b) => courseRef(a) === courseRef(b)}
-      onChange={(_event, course) => setDraft({ ...draft, course })}
-      renderInput={(params) => <TextField {...params} required label="Course" />} />}
-    <MemberDateField label={isTask(draft.course) ? 'Date done' : 'Date completed'} value={draft.completed_on} disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
-      onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
-    {/* A task has no certificate. */}
-    {!isTask(draft.course) && <TextField label="Certificate number" fullWidth value={draft.certificate_number} disabled={busy}
-      inputProps={{ maxLength: 60 }} onChange={(event) => setDraft({ ...draft, certificate_number: event.target.value })} />}
-    {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
-      helperText="Only team staff can read this." onChange={(event) => setDraft({ ...draft, note: event.target.value })} />}
-    <CertificateField current={record?.certificate} file={draft.file} remove={draft.removeCertificate} busy={busy}
-      onPick={(file) => setDraft({ ...draft, file, removeCertificate: false })}
-      onRemove={() => setDraft({ ...draft, file: null, removeCertificate: true })}
-      onKeep={() => setDraft({ ...draft, removeCertificate: false })} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={record ? `Edit ${current?.title && isTask(current) ? current.title : courseName(current)}` : 'Add training'} action={record ? 'Save' : 'Add'}
+      busy={busy} error={error} onReload={onReload} disabled={!draft.course || future || badFile} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {!record && <Autocomplete options={courses} value={draft.course} disabled={busy}
+        getOptionLabel={(course) => (course.code ? `${course.code} ${course.title}` : course.title)}
+        isOptionEqualToValue={(a, b) => courseRef(a) === courseRef(b)}
+        onChange={(_event, course) => setDraft({ ...draft, course })}
+        renderInput={(params) => <TextField {...params} required label="Course" />} />}
+      <MemberDateField label={isTask(draft.course) ? 'Date done' : 'Date completed'} value={draft.completed_on} disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
+        onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
+      {/* A task has no certificate. */}
+      {!isTask(draft.course) && <TextField label="Certificate number" fullWidth value={draft.certificate_number} disabled={busy}
+        onChange={(event) => setDraft({ ...draft, certificate_number: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 60 }
+      }} />}
+      {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} helperText="Only team staff can read this."
+        onChange={(event) => setDraft({ ...draft, note: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />}
+      <CertificateField current={record?.certificate} file={draft.file} remove={draft.removeCertificate} busy={busy}
+        onPick={(file) => setDraft({ ...draft, file, removeCertificate: false })}
+        onRemove={() => setDraft({ ...draft, file: null, removeCertificate: true })}
+        onKeep={() => setDraft({ ...draft, removeCertificate: false })} />
+    </MemberDialog>
+  );
 }
 
 // ========== TASK DIALOG ==========
@@ -120,15 +126,19 @@ function TaskDialog({ task, staff, busy, error, onSubmit, onClose, onReload }: {
 }) {
   const [draft, setDraft] = useState({ completed_on: localDate(), note: '' });
   const future = draft.completed_on > localDate();
-  return <MemberDialog title={staff ? `Sign off ${task}` : task} action={staff ? 'Sign off' : 'I’ve done this'} busy={busy}
-    error={error} onReload={onReload} disabled={future} onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {!staff && <Typography>Team staff sign it off once they have checked.</Typography>}
-    <MemberDateField label="Date done" value={draft.completed_on} disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
-      onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
-    {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
-      helperText="Only team staff can read this." onChange={(event) => setDraft({ ...draft, note: event.target.value })} />}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={staff ? `Sign off ${task}` : task} action={staff ? 'Sign off' : 'I’ve done this'} busy={busy}
+      error={error} onReload={onReload} disabled={future} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {!staff && <Typography>Team staff sign it off once they have checked.</Typography>}
+      <MemberDateField label="Date done" value={draft.completed_on} disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : 'Leave blank if you don’t know.'}
+        onChange={(event) => setDraft({ ...draft, completed_on: event.target.value })} />
+      {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} helperText="Only team staff can read this."
+        onChange={(event) => setDraft({ ...draft, note: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />}
+    </MemberDialog>
+  );
 }
 
 // ========== LEVEL SIGN-OFF DIALOG ==========
@@ -144,28 +154,36 @@ function LevelDialog({ level, record, progress, own, busy, error, onSubmit, onCl
     signed_on: record?.signed_on ?? localDate(), outcome: record?.outcome ?? 'recommended', comments: record?.comments ?? '',
   });
   const future = draft.signed_on > localDate();
-  return <MemberDialog title={record ? `Edit the ${level} sign-off` : `Sign off ${level}`} action={record ? 'Save' : 'Sign off'}
-    busy={busy} error={error} onReload={onReload} disabled={!draft.signed_on || future} maxWidth="sm"
-    onClose={onClose} onSubmit={() => onSubmit(draft)}>
-    {progress && <Typography>{level}: {progress}.</Typography>}
-    <Typography variant="body2" color="text.secondary">
-      The Task Book: &ldquo;the approving EC should meet/exceed the qualifications for each level they are signing off on.&rdquo;
-    </Typography>
-    {/* A hint only, on the signer's own record: it never blocks the sign-off (5.20). */}
-    {own && <Typography variant="body2" color="text.secondary">
-      The ARES Plan (p. 7) says an EC&rsquo;s own training is verified by the SEC or the SEC&rsquo;s designee.
-    </Typography>}
-    <MemberDateField label="Date" required value={draft.signed_on} disabled={busy} error={future}
-      helperText={future ? 'The date can’t be in the future.' : undefined}
-      onChange={(event) => setDraft({ ...draft, signed_on: event.target.value })} />
-    <RadioGroup value={draft.outcome} aria-label="Outcome"
-      onChange={(event) => setDraft({ ...draft, outcome: event.target.value as TeamTrainingLevelOutcome })}>
-      {(Object.keys(LEVEL_OUTCOME_LABELS) as TeamTrainingLevelOutcome[]).map((key) => <FormControlLabel key={key} value={key}
-        control={<Radio disabled={busy} />} label={LEVEL_OUTCOME_LABELS[key]} sx={{ minHeight: 44 }} />)}
-    </RadioGroup>
-    <TextField label="Comments" fullWidth multiline minRows={2} value={draft.comments} disabled={busy} inputProps={{ maxLength: 500 }}
-      helperText="The member can read these." onChange={(event) => setDraft({ ...draft, comments: event.target.value })} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={record ? `Edit the ${level} sign-off` : `Sign off ${level}`} action={record ? 'Save' : 'Sign off'}
+      busy={busy} error={error} onReload={onReload} disabled={!draft.signed_on || future} maxWidth="sm"
+      onClose={onClose} onSubmit={() => onSubmit(draft)}>
+      {progress && <Typography>{level}: {progress}.</Typography>}
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        The Task Book: &ldquo;the approving EC should meet/exceed the qualifications for each level they are signing off on.&rdquo;
+      </Typography>
+      {/* A hint only, on the signer's own record: it never blocks the sign-off (5.20). */}
+      {own && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        The ARES Plan (p. 7) says an EC&rsquo;s own training is verified by the SEC or the SEC&rsquo;s designee.
+      </Typography>}
+      <MemberDateField label="Date" required value={draft.signed_on} disabled={busy} error={future}
+        helperText={future ? 'The date can’t be in the future.' : undefined}
+        onChange={(event) => setDraft({ ...draft, signed_on: event.target.value })} />
+      <RadioGroup value={draft.outcome} aria-label="Outcome"
+        onChange={(event) => setDraft({ ...draft, outcome: event.target.value as TeamTrainingLevelOutcome })}>
+        {(Object.keys(LEVEL_OUTCOME_LABELS) as TeamTrainingLevelOutcome[]).map((key) => <FormControlLabel key={key} value={key}
+          control={<Radio disabled={busy} />} label={LEVEL_OUTCOME_LABELS[key]} sx={{ minHeight: 44 }} />)}
+      </RadioGroup>
+      <TextField label="Comments" fullWidth multiline minRows={2} value={draft.comments} disabled={busy} helperText="The member can read these."
+        onChange={(event) => setDraft({ ...draft, comments: event.target.value })} slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />
+    </MemberDialog>
+  );
 }
 
 // ========== TRAINING SECTION ==========
@@ -307,24 +325,38 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   const strayLevelRecords = levelRecords.filter((record) => !named.includes(record.level));
 
   // ---------- One course record ----------
-  const recordRow = (record: TeamTrainingRecord, key: string) => <Stack key={key} direction="row" alignItems="center"
-    justifyContent="space-between" spacing={1}>
+  const recordRow = (record: TeamTrainingRecord, key: string) => <Stack
+    key={key}
+    direction="row"
+    spacing={1}
+    sx={{
+      alignItems: "center",
+      justifyContent: "space-between"
+    }}>
     <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-      <Typography color={record.current ? undefined : 'text.secondary'}>
+      <Typography color={record.current ? undefined : 'textSecondary'}>
         <CourseName course={courseFor(record)} /> · {recordDetail(record, recordDate, courseFor(record)?.kind)}
         {record.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
         {record.current && record.due_soon && <Chip size="small" color="warning" variant="outlined" label="Due soon" sx={{ ml: 1 }} />}
       </Typography>
       {/* Session credit carries its own date, even if staff edit the completion date later. */}
-      {record.session && <Typography variant="body2" color="text.secondary">
+      {record.session && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         <TitleLink to={record.session.board_id ? activityPath(teamId, record.session.board_id) : undefined}>
           {record.session.taught ? 'Taught at' : 'From'} {record.session.name}, {recordDate(record.session.date)}
         </TitleLink>
       </Typography>}
-      {record.certificate_number && <Typography variant="body2" color="text.secondary">Certificate {record.certificate_number}</Typography>}
-      {record.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
+      {record.certificate_number && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Certificate {record.certificate_number}</Typography>}
+      {record.note && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{record.note}</Typography>}
     </Box>
-    <Stack direction="row" flexShrink={0}>
+    <Stack direction="row" sx={{
+      flexShrink: 0
+    }}>
       {certificateAction(record)}
       {staff && record.status === 'reported' && iconAction(record, 'Mark checked', <CheckCircleOutlineIcon />,
         () => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version), 'Could not mark it checked.'), 'success')}
@@ -336,7 +368,9 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   // ---------- A course on the list with no record ----------
   const notRecordedRow = (row: TeamTrainingRequirement) => <Box key={`row-${row.id}`} sx={{ overflowWrap: 'anywhere' }}>
     <Typography><CourseName course={row.course} /> · Not recorded{row.required ? ' (required)' : ''}</Typography>
-    {row.required && row.course?.description && <Typography variant="body2" color="text.secondary">{row.course.description}</Typography>}
+    {row.required && row.course?.description && <Typography variant="body2" sx={{
+      color: "text.secondary"
+    }}>{row.course.description}</Typography>}
   </Box>;
 
   // ---------- One task: signed off, reported, or not done ----------
@@ -344,46 +378,76 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     const record = rowRecord(row);
     const title = row.course?.title ?? courseName(row.course);
     // The text shrinks and wraps; the button stays beside it, so a phone row is two or three lines, not four.
-    return <Stack key={row.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-      <Box sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 auto' }}>
-        <Typography>
-          <TitleLink href={row.course?.url ?? undefined}>{title}</TitleLink>
-          {record?.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {/* Status only: the category is on Manage > Training, and leaving it off keeps a phone row short. */}
-          {record ? [record.completed_on ? recordDate(record.completed_on) : 'date unknown', checkedText(record, recordDate, 'task')]
-            .filter(Boolean).join(' · ') : row.required ? 'Not done yet (required)' : 'Not done yet'}
-        </Typography>
-        {record?.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
-      </Box>
-      <Stack direction="row" alignItems="center" flexShrink={0}>
-        {record && certificateAction(record)}
-        {staff && record?.status === 'reported' && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
-          aria-label={`Sign off ${title}`}
-          onClick={() => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version),
-            'Could not sign it off.')}>Sign off</Button>}
-        {!record && staff && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} aria-label={`Sign off ${title}`}
-          onClick={() => open({ kind: 'task', row })}>Sign off</Button>}
-        {!record && !staff && data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
-          aria-label={`I’ve done this: ${title}`} onClick={() => open({ kind: 'task', row })}>I&rsquo;ve done this</Button>}
-        {record?.may_change && iconAction(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', record }))}
-        {record?.may_change && iconAction(record, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', record }), 'error')}
+    return (
+      <Stack
+        key={row.id}
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between"
+        }}>
+        <Box sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 auto' }}>
+          <Typography>
+            <TitleLink href={row.course?.url ?? undefined}>{title}</TitleLink>
+            {record?.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
+          </Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
+            {/* Status only: the category is on Manage > Training, and leaving it off keeps a phone row short. */}
+            {record ? [record.completed_on ? recordDate(record.completed_on) : 'date unknown', checkedText(record, recordDate, 'task')]
+              .filter(Boolean).join(' · ') : row.required ? 'Not done yet (required)' : 'Not done yet'}
+          </Typography>
+          {record?.note && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{record.note}</Typography>}
+        </Box>
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            flexShrink: 0
+          }}>
+          {record && certificateAction(record)}
+          {staff && record?.status === 'reported' && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
+            aria-label={`Sign off ${title}`}
+            onClick={() => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version),
+              'Could not sign it off.')}>Sign off</Button>}
+          {!record && staff && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} aria-label={`Sign off ${title}`}
+            onClick={() => open({ kind: 'task', row })}>Sign off</Button>}
+          {!record && !staff && data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
+            aria-label={`I’ve done this: ${title}`} onClick={() => open({ kind: 'task', row })}>I&rsquo;ve done this</Button>}
+          {record?.may_change && iconAction(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', record }))}
+          {record?.may_change && iconAction(record, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', record }), 'error')}
+        </Stack>
       </Stack>
-    </Stack>;
+    );
   };
 
   // ---------- A level's sign-off line ----------
-  const levelLine = (record: TeamTrainingLevelRecord) => <Stack key={`level-${record.id}`} direction="row" alignItems="center"
-    justifyContent="space-between" spacing={1}>
+  const levelLine = (record: TeamTrainingLevelRecord) => <Stack
+    key={`level-${record.id}`}
+    direction="row"
+    spacing={1}
+    sx={{
+      alignItems: "center",
+      justifyContent: "space-between"
+    }}>
     <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
       <Typography><strong>{record.level}:</strong> {LEVEL_OUTCOME_LABELS[record.outcome]}</Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         Signed{record.signed_by ? ` by ${record.signed_by}` : ''}{record.signed_by ? ',' : ''} {recordDate(record.signed_on)}
       </Typography>
-      {record.comments && <Typography variant="body2" color="text.secondary">{record.comments}</Typography>}
+      {record.comments && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{record.comments}</Typography>}
     </Box>
-    {record.may_change && <Stack direction="row" flexShrink={0}>
+    {record.may_change && <Stack direction="row" sx={{
+      flexShrink: 0
+    }}>
       {levelIcon(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'level', level: record.level, record }))}
       {levelIcon(record, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'removeLevel', record }), 'error')}
     </Stack>}
@@ -409,96 +473,113 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     </Stack>;
   };
 
-  return <Stack spacing={1} component="section" aria-label="Training" sx={{ minWidth: 0 }}>
-    <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-      <Typography variant="subtitle1" component={heading}>Training</Typography>
-      {/* The member's Task Book level: the highest level signed "recommended". */}
-      {data.task_book_level && <Chip size="small" color="primary" variant="outlined" label={`Task Book level: ${data.task_book_level}`} />}
+  return (
+    <Stack spacing={1} component="section" aria-label="Training" sx={{ minWidth: 0 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        useFlexGap
+        sx={{
+          alignItems: "center",
+          flexWrap: "wrap"
+        }}>
+        <Typography variant="subtitle1" component={heading}>Training</Typography>
+        {/* The member's Task Book level: the highest level signed "recommended". */}
+        {data.task_book_level && <Chip size="small" color="primary" variant="outlined" label={`Task Book level: ${data.task_book_level}`} />}
+      </Stack>
+
+      {/* ========== PROGRESS (A LIST WITH NO LEVELS) ========== */}
+      {!named.length && data.levels.length > 0 && <Box>
+        {data.levels.map((level) => <Typography key={`${level.level_order}-${level.level ?? ''}`}>{levelProgressText(level)}</Typography>)}
+      </Box>}
+
+      {/* ========== ONE FOLD PER LEVEL ========== */}
+      {/* Each level folds (DESIGN.md "Folding Form Sections"): its sign-off, its courses, its tasks and
+          its Sign off button. Only the level the member is working on starts open. */}
+      {levels.map((group) => {
+        if (!group.level) return <Box key="-">{levelBody(group.rows, null)}</Box>;
+        const level = group.level;
+        const signed = levelRecords.find((record) => record.level === level);
+        return (
+          <FoldingFormSection captionVariant="body2" key={level} id={`member-training-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
+            summary={levelProgressSummary(data.levels.find((item) => item.level === level))} showLabel="Show"
+            optionCount={group.rows.length} expanded={Boolean(openLevels?.has(level))}
+            chips={signed ? [signed.outcome === 'recommended' ? 'Signed off' : 'Needs additional training'] : []}
+            onExpandedChange={(isOpen) => setOpenLevels((current) => {
+              const next = new Set(current ?? []);
+              if (isOpen) next.add(level); else next.delete(level);
+              return next;
+            })}>{levelBody(group.rows, level)}</FoldingFormSection>
+        );
+      })}
+
+      {/* ========== RECORDS NOT ON THE LIST ========== */}
+      {strayLevelRecords.map(levelLine)}
+      {/* Older session credits for courses whose latest record is shown above. */}
+      {pastCredits.length > 0 && <Stack spacing={0.5}>
+        <Typography variant="subtitle2" component="h4">Past session credit</Typography>
+        <Box sx={stripedRows}>{pastCredits.map(record => recordRow(record, `session-${record.id}`))}</Box>
+      </Stack>}
+      {otherRecords.length > 0 && <Stack spacing={0.5}>
+        {named.length > 0 && <Typography variant="subtitle2" component="h4">Other training</Typography>}
+        <Box sx={stripedRows}>{otherRecords.map((record) => recordRow(record, `other-${record.id}`))}</Box>
+      </Stack>}
+      {!data.records.length && !levels.length && <Typography sx={{
+        color: "text.secondary"
+      }}>No courses recorded.</Typography>}
+
+      {/* ========== ACTIONS ========== */}
+      {/* Sign off <level>: staff on a list from the ARES Task Book, for each level not yet signed. */}
+      {(data.may_add || (staff && reported) || unsigned.length > 0) && <Stack direction="row" spacing={1} useFlexGap sx={{
+        flexWrap: "wrap"
+      }}>
+        {data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'add' })}>Add training</Button>}
+        {staff && reported && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
+          onClick={() => void submit(() => teamApi.checkAllTraining(teamId, memberId, data.version), 'Could not mark them checked.')}>Mark all checked</Button>}
+        {unsigned.filter((level) => !named.includes(level)).map((level) => <Button key={level} variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
+          onClick={() => open({ kind: 'level', level })}>Sign off {level}</Button>)}
+      </Stack>}
+      {error && !dialog && <TeamError message={error} onReload={reload} />}
+
+      {/* With a file, the record and its certificate go in one request: a refused file adds no record. */}
+      {dialog?.kind === 'add' && <RecordDialog courses={pickable} staff={staff} {...dialogProps}
+        onSubmit={(draft) => {
+          const body = {
+            version: data.version, ...(draft.course?.key ? { course_key: draft.course.key } : { course_id: draft.course?.id ?? undefined }),
+            ...fields(draft),
+          };
+          void submit(() => (draft.file ? teamApi.addTrainingRecordWithCertificate(teamId, memberId, draft.file, body)
+            : teamApi.addTrainingRecord(teamId, memberId, body)), 'Could not add the training.');
+        }} />}
+      {dialog?.kind === 'edit' && <RecordDialog record={dialog.record} courses={[...known.values()]} staff={staff} {...dialogProps}
+        onSubmit={(draft) => void submit(async () => {
+          const saved = await teamApi.updateTrainingRecord(teamId, memberId, dialog.record.id, { version: data.version, ...fields(draft) });
+          await certificateStep(dialog.record.id, draft, saved.data.version);
+        }, 'Could not save the training.')} />}
+      {dialog?.kind === 'task' && <TaskDialog task={dialog.row.course?.title ?? courseName(dialog.row.course)} staff={staff} {...dialogProps}
+        onSubmit={(draft) => void submit(() => teamApi.addTrainingRecord(teamId, memberId, {
+          version: data.version, ...(dialog.row.course_key ? { course_key: dialog.row.course_key } : { course_id: dialog.row.course_id ?? undefined }),
+          completed_on: draft.completed_on || null, ...(staff && draft.note.trim() ? { note: draft.note.trim() } : {}),
+        }), staff ? 'Could not sign it off.' : 'Could not save.')} />}
+      {dialog?.kind === 'level' && <LevelDialog level={dialog.level} record={dialog.record} progress={progressFor(dialog.level)} own={own}
+        {...dialogProps} onSubmit={(draft) => void submit(() => (dialog.record
+          ? teamApi.updateTrainingLevel(teamId, memberId, dialog.record.id, {
+            version: data.version, signed_on: draft.signed_on, outcome: draft.outcome, comments: draft.comments.trim() || null })
+          : teamApi.signTrainingLevel(teamId, memberId, {
+            version: data.version, level: dialog.level, signed_on: draft.signed_on, outcome: draft.outcome,
+            comments: draft.comments.trim() || null })), 'Could not save the sign-off.')} />}
+      {dialog?.kind === 'removeLevel' && <MemberDialog title={`Remove the ${dialog.record.level} sign-off?`} action="Remove" color="error"
+        {...dialogProps} onSubmit={() => void submit(() => teamApi.removeTrainingLevel(teamId, memberId, dialog.record.id, data.version),
+          'Could not remove the sign-off.')}>
+        <Typography>Remove a sign-off entered by mistake.</Typography>
+      </MemberDialog>}
+      {dialog?.kind === 'remove' && <MemberDialog title="Remove this record?" action="Remove" color="error" {...dialogProps}
+        onSubmit={() => void submit(() => teamApi.removeTrainingRecord(teamId, memberId, dialog.record.id, data.version), 'Could not remove the record.')}>
+        <Typography>{courseName(courseFor(dialog.record))} · {recordDetail(dialog.record, recordDate, courseFor(dialog.record)?.kind)}</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Remove a record entered by mistake. A course taken again gets a new record.</Typography>
+      </MemberDialog>}
     </Stack>
-
-    {/* ========== PROGRESS (A LIST WITH NO LEVELS) ========== */}
-    {!named.length && data.levels.length > 0 && <Box>
-      {data.levels.map((level) => <Typography key={`${level.level_order}-${level.level ?? ''}`}>{levelProgressText(level)}</Typography>)}
-    </Box>}
-
-    {/* ========== ONE FOLD PER LEVEL ========== */}
-    {/* Each level folds (DESIGN.md "Folding Form Sections"): its sign-off, its courses, its tasks and
-        its Sign off button. Only the level the member is working on starts open. */}
-    {levels.map((group) => {
-      if (!group.level) return <Box key="-">{levelBody(group.rows, null)}</Box>;
-      const level = group.level;
-      const signed = levelRecords.find((record) => record.level === level);
-      return <FoldingFormSection captionVariant="body2" key={level} id={`member-training-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
-        summary={levelProgressSummary(data.levels.find((item) => item.level === level))} showLabel="Show"
-        optionCount={group.rows.length} expanded={Boolean(openLevels?.has(level))}
-        chips={signed ? [signed.outcome === 'recommended' ? 'Signed off' : 'Needs additional training'] : []}
-        onExpandedChange={(isOpen) => setOpenLevels((current) => {
-          const next = new Set(current ?? []);
-          if (isOpen) next.add(level); else next.delete(level);
-          return next;
-        })}>{levelBody(group.rows, level)}</FoldingFormSection>;
-    })}
-
-    {/* ========== RECORDS NOT ON THE LIST ========== */}
-    {strayLevelRecords.map(levelLine)}
-    {/* Older session credits for courses whose latest record is shown above. */}
-    {pastCredits.length > 0 && <Stack spacing={0.5}>
-      <Typography variant="subtitle2" component="h4">Past session credit</Typography>
-      <Box sx={stripedRows}>{pastCredits.map(record => recordRow(record, `session-${record.id}`))}</Box>
-    </Stack>}
-    {otherRecords.length > 0 && <Stack spacing={0.5}>
-      {named.length > 0 && <Typography variant="subtitle2" component="h4">Other training</Typography>}
-      <Box sx={stripedRows}>{otherRecords.map((record) => recordRow(record, `other-${record.id}`))}</Box>
-    </Stack>}
-    {!data.records.length && !levels.length && <Typography color="text.secondary">No courses recorded.</Typography>}
-
-    {/* ========== ACTIONS ========== */}
-    {/* Sign off <level>: staff on a list from the ARES Task Book, for each level not yet signed. */}
-    {(data.may_add || (staff && reported) || unsigned.length > 0) && <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-      {data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'add' })}>Add training</Button>}
-      {staff && reported && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
-        onClick={() => void submit(() => teamApi.checkAllTraining(teamId, memberId, data.version), 'Could not mark them checked.')}>Mark all checked</Button>}
-      {unsigned.filter((level) => !named.includes(level)).map((level) => <Button key={level} variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
-        onClick={() => open({ kind: 'level', level })}>Sign off {level}</Button>)}
-    </Stack>}
-    {error && !dialog && <TeamError message={error} onReload={reload} />}
-
-    {/* With a file, the record and its certificate go in one request: a refused file adds no record. */}
-    {dialog?.kind === 'add' && <RecordDialog courses={pickable} staff={staff} {...dialogProps}
-      onSubmit={(draft) => {
-        const body = {
-          version: data.version, ...(draft.course?.key ? { course_key: draft.course.key } : { course_id: draft.course?.id ?? undefined }),
-          ...fields(draft),
-        };
-        void submit(() => (draft.file ? teamApi.addTrainingRecordWithCertificate(teamId, memberId, draft.file, body)
-          : teamApi.addTrainingRecord(teamId, memberId, body)), 'Could not add the training.');
-      }} />}
-    {dialog?.kind === 'edit' && <RecordDialog record={dialog.record} courses={[...known.values()]} staff={staff} {...dialogProps}
-      onSubmit={(draft) => void submit(async () => {
-        const saved = await teamApi.updateTrainingRecord(teamId, memberId, dialog.record.id, { version: data.version, ...fields(draft) });
-        await certificateStep(dialog.record.id, draft, saved.data.version);
-      }, 'Could not save the training.')} />}
-    {dialog?.kind === 'task' && <TaskDialog task={dialog.row.course?.title ?? courseName(dialog.row.course)} staff={staff} {...dialogProps}
-      onSubmit={(draft) => void submit(() => teamApi.addTrainingRecord(teamId, memberId, {
-        version: data.version, ...(dialog.row.course_key ? { course_key: dialog.row.course_key } : { course_id: dialog.row.course_id ?? undefined }),
-        completed_on: draft.completed_on || null, ...(staff && draft.note.trim() ? { note: draft.note.trim() } : {}),
-      }), staff ? 'Could not sign it off.' : 'Could not save.')} />}
-    {dialog?.kind === 'level' && <LevelDialog level={dialog.level} record={dialog.record} progress={progressFor(dialog.level)} own={own}
-      {...dialogProps} onSubmit={(draft) => void submit(() => (dialog.record
-        ? teamApi.updateTrainingLevel(teamId, memberId, dialog.record.id, {
-          version: data.version, signed_on: draft.signed_on, outcome: draft.outcome, comments: draft.comments.trim() || null })
-        : teamApi.signTrainingLevel(teamId, memberId, {
-          version: data.version, level: dialog.level, signed_on: draft.signed_on, outcome: draft.outcome,
-          comments: draft.comments.trim() || null })), 'Could not save the sign-off.')} />}
-    {dialog?.kind === 'removeLevel' && <MemberDialog title={`Remove the ${dialog.record.level} sign-off?`} action="Remove" color="error"
-      {...dialogProps} onSubmit={() => void submit(() => teamApi.removeTrainingLevel(teamId, memberId, dialog.record.id, data.version),
-        'Could not remove the sign-off.')}>
-      <Typography>Remove a sign-off entered by mistake.</Typography>
-    </MemberDialog>}
-    {dialog?.kind === 'remove' && <MemberDialog title="Remove this record?" action="Remove" color="error" {...dialogProps}
-      onSubmit={() => void submit(() => teamApi.removeTrainingRecord(teamId, memberId, dialog.record.id, data.version), 'Could not remove the record.')}>
-      <Typography>{courseName(courseFor(dialog.record))} · {recordDetail(dialog.record, recordDate, courseFor(dialog.record)?.kind)}</Typography>
-      <Typography variant="body2" color="text.secondary">Remove a record entered by mistake. A course taken again gets a new record.</Typography>
-    </MemberDialog>}
-  </Stack>;
+  );
 }

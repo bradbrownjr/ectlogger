@@ -169,8 +169,10 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
       type="number"
       value={form?.[key] ?? 0}
       onChange={(e) => set({ [key]: Math.max(0, Math.min(max, Number(e.target.value) || 0)) } as Partial<ScheduleForm>)}
-      inputProps={{ min: 0, max }}
       sx={{ flex: '1 1 120px' }}
+      slotProps={{
+        htmlInput: { min: 0, max }
+      }}
     />
   );
 
@@ -234,19 +236,25 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
             <Alert severity={status.severity} sx={{ mb: 2 }}>{status.text}</Alert>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <Box>
-                <Typography variant="caption" color="text.secondary">Kept on this server</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Kept on this server</Typography>
                 <Typography variant="body1">
                   {overview.local_count} backup{overview.local_count === 1 ? '' : 's'}, {formatBytes(overview.local_bytes) || '0 B'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="caption" color="text.secondary">Scheduler last checked in</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Scheduler last checked in</Typography>
                 <Typography variant="body1">
                   {overview.scheduler_mode === 'off' ? 'Turned off on this server' : formatWhen(overview.last_scheduler_check_at)}
                 </Typography>
               </Box>
               <Box sx={{ gridColumn: { sm: '1 / -1' }, minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary">Folder</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Folder</Typography>
                 <Typography variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
                   {overview.backup_dir}
                 </Typography>
@@ -262,7 +270,12 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
               <KeyIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
               Encryption
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Every backup is encrypted. Restoring one takes the backup passphrase, which this server does not
               keep. Keep it, and a copy of the key file, somewhere other than this server.
             </Typography>
@@ -295,12 +308,16 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 <Box>
                   <Typography variant="body1">Scheduled backups</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     {hasKey ? 'Makes a backup automatically on the schedule below.' : 'Set a passphrase first.'}
                   </Typography>
                 </Box>
                 <Switch checked={form.enabled} disabled={!hasKey} onChange={(e) => set({ enabled: e.target.checked })}
-                  inputProps={{ 'aria-label': 'Scheduled backups' }} />
+                  slotProps={{
+                    input: { 'aria-label': 'Scheduled backups' }
+                  }} />
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -317,7 +334,9 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
                   <>
                     <TextField label="At" type="time" value={form.daily_time}
                       onChange={(e) => set({ daily_time: e.target.value })}
-                      InputLabelProps={{ shrink: true }} sx={{ flex: '0 1 140px' }} />
+                      sx={{ flex: '0 1 140px' }} slotProps={{
+                      inputLabel: { shrink: true }
+                    }} />
                     <Autocomplete
                       options={timeZones}
                       value={form.schedule_timezone}
@@ -343,7 +362,13 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
 
               <Box>
                 <Typography variant="body1" gutterBottom>Keep on this server</Typography>
-                <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.5 }}>
+                <Typography
+                  variant="caption"
+                  component="div"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 1.5
+                  }}>
                   The newest backup of each day, week and month, up to these counts. Older ones are deleted
                   after each backup. The newest backup is always kept.
                 </Typography>
@@ -357,12 +382,16 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 <Box>
                   <Typography variant="body1">Email administrators when a backup fails</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     Also sent once if no backup has succeeded for a day and a half (or one and a half of your intervals).
                   </Typography>
                 </Box>
                 <Switch checked={form.notify_on_failure} onChange={(e) => set({ notify_on_failure: e.target.checked })}
-                  inputProps={{ 'aria-label': 'Email administrators when a backup fails' }} />
+                  slotProps={{
+                    input: { 'aria-label': 'Email administrators when a backup fails' }
+                  }} />
               </Box>
 
               <Box>

@@ -25,12 +25,19 @@ export interface ToolbarItem {
 
 const GAP = 4;
 // The icons carry the color; the words stay the page's text color, as on the net view's command bar.
-const look = (danger?: boolean) => ({
-  minHeight: { xs: 44, sm: 36 }, '@media (pointer: coarse)': { minHeight: 44 }, px: { xs: 0.75, sm: 1.25 }, flexShrink: 0, whiteSpace: 'nowrap',
-  textTransform: 'none', fontWeight: danger ? 500 : 400, fontSize: '0.875rem', color: danger ? 'error.main' : 'text.primary',
+const look = (danger?: boolean) => (({
+  minHeight: { xs: 44, sm: 36 },
+  '@media (pointer: coarse)': { minHeight: 44 },
+  px: { xs: 0.75, sm: 1.25 },
+  flexShrink: 0,
+  whiteSpace: 'nowrap',
+  textTransform: 'none',
+  fontWeight: danger ? 500 : 400,
+  fontSize: '0.875rem',
+  color: danger ? 'error.main' : 'text.primary',
   '& .MuiButton-startIcon': { color: danger ? 'error.main' : 'primary.main', mr: 0.75 },
-  '& .MuiButton-endIcon': { ml: 0.25 },
-}) as const;
+  '& .MuiButton-endIcon': { ml: 0.25 }
+}) as const);
 
 // ========== A PAGE'S TOOLBAR ==========
 // One row of labelled buttons and drop-downs, built like the net view's command bar (DESIGN.md "Page Toolbar").

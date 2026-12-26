@@ -98,79 +98,89 @@ function PlanPage({ teamId, planId }: { teamId: number; planId: number }) {
   };
 
   const button = { minHeight: 44 };
-  return <Stack spacing={2}>
-    {/* ========== TITLE ROW: back to the plans ========== */}
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}/radio-plans`} label="Back to the radio plans" />{version?.name ?? 'Radio plan'}
-    </Typography>
-    {error && <Alert severity="error">{error}</Alert>}
-    {printError && <Alert severity="error" onClose={() => setPrintError('')}>{printError}</Alert>}
-    {/* Restore has no dialog of its own. */}
-    {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
-    {!error && !version && <CircularProgress aria-label="Loading the radio plan" />}
+  return (
+    <Stack spacing={2}>
+      {/* ========== TITLE ROW: back to the plans ========== */}
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        <BackArrow to={`/teams/${teamId}/radio-plans`} label="Back to the radio plans" />{version?.name ?? 'Radio plan'}
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {printError && <Alert severity="error" onClose={() => setPrintError('')}>{printError}</Alert>}
+      {/* Restore has no dialog of its own. */}
+      {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
+      {!error && !version && <CircularProgress aria-label="Loading the radio plan" />}
 
-    {plan && version && <>
-      {/* ========== WHICH VERSION THIS IS ========== */}
-      <Box>
-        <Typography color="text.secondary">{versionLine(version, version.timezone)}</Typography>
-        {!isDraft && <Typography color="text.secondary">{approvalLine(version)}{version.adopted_by ? `. Adopted by ${version.adopted_by}.` : '.'}</Typography>}
-      </Box>
-      {plan.archived && <Alert severity="info">This plan is archived. Members can't see it.</Alert>}
-      {/* The draft: it is not what the team uses yet. */}
-      {isDraft && <Alert severity="warning" action={plan.adopted ? <Button color="inherit" component={RouterLink} to={here} sx={button}>View adopted</Button> : undefined}>
-        This is a draft. {plan.adopted ? `Version ${plan.adopted.number} stays in force until it is adopted.` : "Members can't see it until it is adopted."}
-      </Alert>}
-      {/* An earlier version, opened from the list below. */}
-      {isEarlier && <Alert severity="warning" action={<Button color="inherit" component={RouterLink} to={here} sx={button}>View {plan.adopted ? 'adopted' : 'draft'}</Button>}>
-        This is an earlier version. It is no longer in force.
-      </Alert>}
-      {/* The adopted plan, for staff, while a newer draft exists. */}
-      {!isDraft && !isEarlier && draft && <Alert severity="info" action={<Button color="inherit" component={RouterLink} to={`${here}?view=draft`} sx={button}>View draft</Button>}>
-        A newer draft has been started. This version stays in force until the draft is adopted.
-      </Alert>}
+      {plan && version && <>
+        {/* ========== WHICH VERSION THIS IS ========== */}
+        <Box>
+          <Typography sx={{
+            color: "text.secondary"
+          }}>{versionLine(version, version.timezone)}</Typography>
+          {!isDraft && <Typography sx={{
+            color: "text.secondary"
+          }}>{approvalLine(version)}{version.adopted_by ? `. Adopted by ${version.adopted_by}.` : '.'}</Typography>}
+        </Box>
+        {plan.archived && <Alert severity="info">This plan is archived. Members can't see it.</Alert>}
+        {/* The draft: it is not what the team uses yet. */}
+        {isDraft && <Alert severity="warning" action={plan.adopted ? <Button color="inherit" component={RouterLink} to={here} sx={button}>View adopted</Button> : undefined}>
+          This is a draft. {plan.adopted ? `Version ${plan.adopted.number} stays in force until it is adopted.` : "Members can't see it until it is adopted."}
+        </Alert>}
+        {/* An earlier version, opened from the list below. */}
+        {isEarlier && <Alert severity="warning" action={<Button color="inherit" component={RouterLink} to={here} sx={button}>View {plan.adopted ? 'adopted' : 'draft'}</Button>}>
+          This is an earlier version. It is no longer in force.
+        </Alert>}
+        {/* The adopted plan, for staff, while a newer draft exists. */}
+        {!isDraft && !isEarlier && draft && <Alert severity="info" action={<Button color="inherit" component={RouterLink} to={`${here}?view=draft`} sx={button}>View draft</Button>}>
+          A newer draft has been started. This version stays in force until the draft is adopted.
+        </Alert>}
 
-      {/* ========== ACTIONS ========== */}
-      <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-        {/* No card for an earlier version: a printed one would pass for the plan in force. */}
-        {!isEarlier && !plan.archived && <Button variant={isDraft ? 'outlined' : 'contained'} startIcon={<PictureAsPdfIcon />} disabled={printing} onClick={() => void print()} sx={button}>
-          {isDraft ? 'Draft card' : 'Print card'}
-        </Button>}
-        {mayEdit && !plan.archived && !isEarlier && <Button variant="outlined" startIcon={<EditOutlinedIcon />} component={RouterLink} to={`${here}/edit`} sx={button}>{draft ? 'Edit draft' : 'Edit'}</Button>}
-        {/* On the draft only, so whoever adopts it has it in front of them. */}
-        {mayEdit && !plan.archived && isDraft && <>
-          <Button variant="outlined" color="error" onClick={() => open('discard')} sx={button}>Discard draft</Button>
-          <Button variant="contained" color="success" disabled={!version.entries.length} onClick={() => open('adopt')} sx={button}>Adopt</Button>
-        </>}
-        {mayEdit && !isDraft && !isEarlier && (plan.archived
-          ? <Button variant="outlined" disabled={Boolean(action.busy)} onClick={() => setArchived(false)} sx={button}>Restore</Button>
-          : <Button variant="outlined" color="error" onClick={() => open('archive')} sx={button}>Archive</Button>)}
-      </Stack>
+        {/* ========== ACTIONS ========== */}
+        <Stack direction="row" useFlexGap spacing={1} sx={{
+          flexWrap: "wrap"
+        }}>
+          {/* No card for an earlier version: a printed one would pass for the plan in force. */}
+          {!isEarlier && !plan.archived && <Button variant={isDraft ? 'outlined' : 'contained'} startIcon={<PictureAsPdfIcon />} disabled={printing} onClick={() => void print()} sx={button}>
+            {isDraft ? 'Draft card' : 'Print card'}
+          </Button>}
+          {mayEdit && !plan.archived && !isEarlier && <Button variant="outlined" startIcon={<EditOutlinedIcon />} component={RouterLink} to={`${here}/edit`} sx={button}>{draft ? 'Edit draft' : 'Edit'}</Button>}
+          {/* On the draft only, so whoever adopts it has it in front of them. */}
+          {mayEdit && !plan.archived && isDraft && <>
+            <Button variant="outlined" color="error" onClick={() => open('discard')} sx={button}>Discard draft</Button>
+            <Button variant="contained" color="success" disabled={!version.entries.length} onClick={() => open('adopt')} sx={button}>Adopt</Button>
+          </>}
+          {mayEdit && !isDraft && !isEarlier && (plan.archived
+            ? <Button variant="outlined" disabled={Boolean(action.busy)} onClick={() => setArchived(false)} sx={button}>Restore</Button>
+            : <Button variant="outlined" color="error" onClick={() => open('archive')} sx={button}>Archive</Button>)}
+        </Stack>
 
-      <PlanVersionView version={version} />
+        <PlanVersionView version={version} />
 
-      {/* ========== EARLIER VERSIONS: staff only (the server sends them to nobody else) ========== */}
-      {plan.earlier.length > 0 && <Paper component="section" aria-label="Earlier versions" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Typography variant="h6" component="h2">Earlier versions</Typography>
-        <List disablePadding>
-          {plan.earlier.map((old) => <ListItem key={old.id} disableGutters>
-            <ListItemText primary={<TitleLink to={`${here}?version=${old.id}`}>{versionLine(old, version.timezone)}</TitleLink>} secondary={`${old.name}. ${approvalLine(old)}.`} />
-          </ListItem>)}
-        </List>
-      </Paper>}
-    </>}
+        {/* ========== EARLIER VERSIONS: staff only (the server sends them to nobody else) ========== */}
+        {plan.earlier.length > 0 && <Paper component="section" aria-label="Earlier versions" sx={{ p: { xs: 2, sm: 3 } }}>
+          <Typography variant="h6" component="h2">Earlier versions</Typography>
+          <List disablePadding>
+            {plan.earlier.map((old) => <ListItem key={old.id} disableGutters>
+              <ListItemText primary={<TitleLink to={`${here}?version=${old.id}`}>{versionLine(old, version.timezone)}</TitleLink>} secondary={`${old.name}. ${approvalLine(old)}.`} />
+            </ListItem>)}
+          </List>
+        </Paper>}
+      </>}
 
-    {/* ========== DIALOGS ========== */}
-    {dialog === 'adopt' && draft && <MemberDialog title={`Adopt ${draft.name}?`} action="Adopt" color="success" busy={Boolean(action.busy)} error={action.error} onClose={close} onSubmit={adopt} onReload={() => { close(); load(); }}>
-      <Typography>Members see it, and nets linked to the team list its channels first.{plan?.adopted ? ` Version ${plan.adopted.number} moves to Earlier versions.` : ''}</Typography>
-      <TextField label="Approved by" value={approvedBy} fullWidth autoFocus placeholder="Name and agency" inputProps={{ maxLength: 200 }} onChange={(e) => setApprovedBy(e.target.value)} helperText="Printed on the card. Optional." />
-    </MemberDialog>}
-    {dialog === 'discard' && <MemberDialog title="Discard this draft?" action="Discard" color="error" busy={Boolean(action.busy)} error={action.error} onClose={close} onSubmit={discard} onReload={() => { close(); load(); }}>
-      <Typography>{plan?.adopted ? `The draft is deleted. Version ${plan.adopted.number} stays in force.` : 'The plan was never adopted, so it is deleted with its draft.'}</Typography>
-    </MemberDialog>}
-    {dialog === 'archive' && <MemberDialog title={`Archive ${version?.name}?`} action="Archive" color="error" busy={Boolean(action.busy)} error={action.error} onClose={close} onSubmit={() => setArchived(true)} onReload={() => { close(); load(); }}>
-      <Typography>Members no longer see it, and nets stop listing its channels first. You can restore it.</Typography>
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== DIALOGS ========== */}
+      {dialog === 'adopt' && draft && <MemberDialog title={`Adopt ${draft.name}?`} action="Adopt" color="success" busy={Boolean(action.busy)} error={action.error} onClose={close} onSubmit={adopt} onReload={() => { close(); load(); }}>
+        <Typography>Members see it, and nets linked to the team list its channels first.{plan?.adopted ? ` Version ${plan.adopted.number} moves to Earlier versions.` : ''}</Typography>
+        <TextField label="Approved by" value={approvedBy} fullWidth autoFocus placeholder="Name and agency" onChange={(e) => setApprovedBy(e.target.value)} helperText="Printed on the card. Optional." slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+      </MemberDialog>}
+      {dialog === 'discard' && <MemberDialog title="Discard this draft?" action="Discard" color="error" busy={Boolean(action.busy)} error={action.error} onClose={close} onSubmit={discard} onReload={() => { close(); load(); }}>
+        <Typography>{plan?.adopted ? `The draft is deleted. Version ${plan.adopted.number} stays in force.` : 'The plan was never adopted, so it is deleted with its draft.'}</Typography>
+      </MemberDialog>}
+      {dialog === 'archive' && <MemberDialog title={`Archive ${version?.name}?`} action="Archive" color="error" busy={Boolean(action.busy)} error={action.error} onClose={close} onSubmit={() => setArchived(true)} onReload={() => { close(); load(); }}>
+        <Typography>Members no longer see it, and nets stop listing its channels first. You can restore it.</Typography>
+      </MemberDialog>}
+    </Stack>
+  );
 }
 
 export default function TeamRadioPlan() {

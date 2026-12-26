@@ -28,7 +28,12 @@ const ReportPageHeader: React.FC<ReportPageHeaderProps> = ({ onBack, title, subt
         <ArrowBack />
       </IconButton>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h5" fontWeight="bold" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography
+          variant="h5"
+          sx={{
+            fontWeight: "bold",
+            overflowWrap: 'anywhere'
+          }}>
           {title}
         </Typography>
         {subtitle}

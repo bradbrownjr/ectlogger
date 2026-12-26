@@ -567,7 +567,9 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         onChange={(value) => { setUserFilter(value); setUsersPage(0); }}
         placeholder="Filter by email, name, callsign, or role..."
       >
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {filteredUsers.length} of {users.length} users
           {onlineUserCount > 0 && (
             <Chip
@@ -595,7 +597,12 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
             is for when an admin wants an answer right now. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
           {lastRefreshed && (
-            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                whiteSpace: 'nowrap'
+              }}>
               Updated {lastRefreshed.toLocaleTimeString()}
             </Typography>
           )}
@@ -608,9 +615,14 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
       </AdminFilterBar>
 
       {toolbarCounts && (
-        <Typography variant="body2" color="text.secondary" noWrap title={toolbarSummary}
-          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-        >
+        <Typography
+          variant="body2"
+          noWrap
+          title={toolbarSummary}
+          sx={{
+            color: "text.secondary",
+            fontSize: { xs: '0.75rem', sm: '0.875rem' }
+          }}>
           <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{toolbarSummary}</Box>
           <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
             Net toolbar, 90 days: {toolbarCounts.earlier} earlier, {toolbarCounts.grouped} back, {toolbarCounts.never_switched} never switched.
@@ -757,7 +769,9 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                     ) : user.banned_callsign ? (
                       // Shows when a ban freed this account's callsign
                       <Tooltip title="Freed by the ban so the real operator can use it. Unbanning puts it back if nobody has taken it.">
-                        <Typography variant="body2" color="text.secondary" component="span">
+                        <Typography variant="body2" component="span" sx={{
+                          color: "text.secondary"
+                        }}>
                           was {user.banned_callsign}
                         </Typography>
                       </Tooltip>
@@ -769,8 +783,13 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                     {showDuplicates && duplicatesOf(user.id).map((pair) => {
                       const otherId = pair.user_ids.find((id) => id !== user.id)!;
                       return (
-                        <Typography key={otherId} variant="caption" color="text.secondary" display="block">
-                          Matches <SensitiveText text={describeUser(otherId)} />: <SensitiveText text={pair.reasons.join(', ')} />
+                        <Typography
+                          key={otherId}
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block"
+                          }}>Matches <SensitiveText text={describeUser(otherId)} />: <SensitiveText text={pair.reasons.join(', ')} />
                         </Typography>
                       );
                     })}
@@ -1014,7 +1033,9 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         <DialogTitle>Edit User</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               Editing: {displayCallsign(selectedUser, false) || <Sensitive kind="email" value={selectedUser?.email} />}
             </Typography>
             <TextField
@@ -1022,16 +1043,19 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               value={editUserForm.name}
               onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
               fullWidth
-              InputProps={{ endAdornment: <LockToggle field="name" label="name" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
+              slotProps={{
+                input: { endAdornment: <LockToggle field="name" label="name" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }
+              }}
             />
             <TextField
               label="Callsign"
               value={editUserForm.callsign}
               onChange={(e) => setEditUserForm({ ...editUserForm, callsign: e.target.value.toUpperCase() })}
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="callsign" label="callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="callsign" label="callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <SensitiveTextField kind="email"
               label="Email"
               type="email"
@@ -1040,7 +1064,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               required
               fullWidth
               helperText="Changing this changes where the user's magic-link sign-in goes. Both the old and new address are notified."
-              InputProps={{ endAdornment: <LockToggle field="email" label="email" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} note="(Also stops them adding or changing backup emails.)" /> }}
+              slotProps={{ input: { endAdornment: <LockToggle field="email" label="email" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} note="(Also stops them adding or changing backup emails.)" /> } }}
             />
             {/* Shows only when the account has backup sign-in addresses */}
             {selectedUser && <BackupEmailsAdminSection userId={selectedUser.id} />}
@@ -1049,24 +1073,28 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               value={editUserForm.gmrs_callsign}
               onChange={(e) => setEditUserForm({ ...editUserForm, gmrs_callsign: e.target.value.toUpperCase() })}
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="gmrs_callsign" label="GMRS callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="gmrs_callsign" label="GMRS callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <TextField
               label="Additional Callsigns"
               value={editUserForm.callsigns}
               onChange={(e) => setEditUserForm({ ...editUserForm, callsigns: e.target.value.toUpperCase() })}
               fullWidth
               helperText="Separate with commas"
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="callsigns" label="additional callsigns" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="callsigns" label="additional callsigns" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <TextField
               label="Default Location"
               value={editUserForm.location}
               onChange={(e) => setEditUserForm({ ...editUserForm, location: e.target.value })}
               fullWidth
-              InputProps={{ endAdornment: <LockToggle field="location" label="default location" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
+              slotProps={{
+                input: { endAdornment: <LockToggle field="location" label="default location" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }
+              }}
             />
             <TextField
               label="SKYWARN Spotter Number"
@@ -1075,15 +1103,18 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               fullWidth
               error={!isValidSpotterNumber(editUserForm.skywarn_number)}
               helperText={!isValidSpotterNumber(editUserForm.skywarn_number) ? SPOTTER_NUMBER_RULE : undefined}
-              inputProps={{ style: { textTransform: 'uppercase' } }}
-              InputProps={{ endAdornment: <LockToggle field="skywarn_number" label="spotter number" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
-            />
+              slotProps={{
+                input: { endAdornment: <LockToggle field="skywarn_number" label="spotter number" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> },
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }} />
             <TextField
               label="Website / YouTube Channel"
               value={editUserForm.website_url}
               onChange={(e) => setEditUserForm({ ...editUserForm, website_url: e.target.value })}
               fullWidth
-              InputProps={{ endAdornment: <LockToggle field="website_url" label="website" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
+              slotProps={{
+                input: { endAdornment: <LockToggle field="website_url" label="website" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }
+              }}
             />
             <FormControl fullWidth>
               <InputLabel>Role</InputLabel>
@@ -1140,8 +1171,10 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               value={addUserForm.callsign}
               onChange={(e) => setAddUserForm({ ...addUserForm, callsign: e.target.value.toUpperCase() })}
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase' } }}
               helperText="Optional - user can set this in their profile"
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase' } }
+              }}
             />
             <FormControl fullWidth>
               <InputLabel>Role</InputLabel>

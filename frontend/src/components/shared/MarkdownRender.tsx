@@ -88,7 +88,11 @@ const MarkdownRender: React.FC<MarkdownRenderProps> = ({ content, emptyText, var
         {normalizeMarkdownDelimiters(content)}
       </ReactMarkdown>
     ) : (
-      <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>{emptyText}</Typography>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          fontStyle: 'italic'
+        }}>{emptyText}</Typography>
     )}
   </Box>
 );

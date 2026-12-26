@@ -665,12 +665,14 @@ const ChangelogNotification: React.FC = () => {
         maxWidth="sm"
         fullWidth
         disableRestoreFocus
-        PaperProps={{
-          // Default Dialog margin (32px/side) leaves too little width for the
-          // footer's icon + Subscribe + OK row to fit without horizontal
-          // scroll on a narrow phone -- match the tighter margin already used
-          // by other net-control dialogs on mobile.
-          sx: { maxHeight: '80vh', m: { xs: 1, sm: 4 } },
+        slotProps={{
+          paper: {
+            // Default Dialog margin (32px/side) leaves too little width for the
+            // footer's icon + Subscribe + OK row to fit without horizontal
+            // scroll on a narrow phone -- match the tighter margin already used
+            // by other net-control dialogs on mobile.
+            sx: { maxHeight: '80vh', m: { xs: 1, sm: 4 } },
+          }
         }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -690,7 +692,9 @@ const ChangelogNotification: React.FC = () => {
               {group.major && group.major !== major && <Typography variant="h6" component="h3" color="primary">{group.major}</Typography>}
               {/* Date + version chip(s) header */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-                <Typography variant="subtitle1" fontWeight="bold">
+                <Typography variant="subtitle1" sx={{
+                  fontWeight: "bold"
+                }}>
                   {formatChangelogDate(group.date)}
                 </Typography>
                 {/* Show a chip for each version in this day-group */}
@@ -718,7 +722,7 @@ const ChangelogNotification: React.FC = () => {
                 <Box key={sectionIndex} sx={{ mb: 2 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
                     {getTypeIcon(section.type)}
-                    <Typography variant="subtitle2" color={getTypeColor(section.type)}>
+                    <Typography variant="subtitle2" sx={{ color: getTypeColor(section.type) }}>
                       {section.title}
                     </Typography>
                   </Box>
@@ -766,7 +770,9 @@ const ChangelogNotification: React.FC = () => {
                         {/* Shows for an item split into themes: same text size and weight, headings in gray */}
                         {item.themes?.map((itemTheme) => (
                           <Box key={itemTheme.title} sx={{ mt: 0.75 }}>
-                            <Typography variant="body2" color="text.secondary">{itemTheme.title}</Typography>
+                            <Typography variant="body2" sx={{
+                              color: "text.secondary"
+                            }}>{itemTheme.title}</Typography>
                             <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                               {itemTheme.points.map((point) => (
                                 <Typography key={point} component="li" variant="body2">{point}</Typography>
@@ -786,7 +792,9 @@ const ChangelogNotification: React.FC = () => {
 
           {/* Link to full changelog */}
           <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-            <Typography variant="body2" color="text.secondary" align="center">
+            <Typography variant="body2" align="center" sx={{
+              color: "text.secondary"
+            }}>
               For the complete changelog, see{' '}
               <a
                 href="https://github.com/bradbrownjr/ectlogger/blob/main/docs/CHANGELOG.md"

@@ -136,7 +136,9 @@ export default function BlockedEmailsAdminSection({ preferUtc, onOpenProfile, on
               <Box component="dl" sx={{ m: 0, mb: 1 }}>
                 {fields.map((field, index) => (
                   <Box key={fieldLabels[index]} sx={{ mb: 1 }}>
-                    <Typography component="dt" variant="caption" color="text.secondary">{fieldLabels[index]}</Typography>
+                    <Typography component="dt" variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>{fieldLabels[index]}</Typography>
                     <Typography component="dd" variant="body2" sx={{ m: 0 }}>{field}</Typography>
                   </Box>
                 ))}

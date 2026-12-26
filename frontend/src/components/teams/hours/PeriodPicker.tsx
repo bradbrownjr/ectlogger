@@ -51,12 +51,18 @@ export default function PeriodPicker({ period, shown, thisYear, onChange }: {
 function TwoDates({ from, to, onShow }: { from: string; to: string; onShow: (from: string, to: string) => void }) {
   const [first, setFirst] = useState(from);
   const [last, setLast] = useState(to);
-  return <Box component="form" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}
-    onSubmit={(event) => { event.preventDefault(); onShow(first, last); }}>
-    <TextField size="small" type="date" label="From" value={first} InputLabelProps={{ shrink: true }} sx={field}
-      onChange={(event) => setFirst(event.target.value)} />
-    <TextField size="small" type="date" label="To" value={last} InputLabelProps={{ shrink: true }} sx={field}
-      onChange={(event) => setLast(event.target.value)} />
-    <Button type="submit" variant="outlined" sx={{ minHeight: 44 }} disabled={!first || !last || first > last}>Show</Button>
-  </Box>;
+  return (
+    <Box component="form" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}
+      onSubmit={(event) => { event.preventDefault(); onShow(first, last); }}>
+      <TextField size="small" type="date" label="From" value={first} sx={field} onChange={(event) => setFirst(event.target.value)}
+        slotProps={{
+          inputLabel: { shrink: true }
+        }} />
+      <TextField size="small" type="date" label="To" value={last} sx={field} onChange={(event) => setLast(event.target.value)}
+        slotProps={{
+          inputLabel: { shrink: true }
+        }} />
+      <Button type="submit" variant="outlined" sx={{ minHeight: 44 }} disabled={!first || !last || first > last}>Show</Button>
+    </Box>
+  );
 }

@@ -184,7 +184,6 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
       onClose={dialog.onClose}
       maxWidth="md"
       fullWidth
-      PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
       disableRestoreFocus
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -193,6 +192,9 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
             submit();
           }
         }
+      }}
+      slotProps={{
+        paper: { sx: { m: { xs: 1, sm: 4 } } }
       }}
     >
       <DialogTitle>{mode === 'edit' ? 'Edit your check-in' : `Check In to ${netName}`}</DialogTitle>
@@ -211,7 +213,9 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
             onBlur={(e) => onCallsignLookup?.(e.target.value)}
             fullWidth
             required
-            inputProps={{ style: { textTransform: 'uppercase' } }}
+            slotProps={{
+              htmlInput: { style: { textTransform: 'uppercase' } }
+            }}
           />
 
           {mode === 'create' && (showNcsChoice || showLoggerChoice) && (
@@ -230,7 +234,9 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
                 )}
                 <FormControlLabel value="participant" control={<Radio size="small" />} label="Standard participant" />
               </RadioGroup>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
                 You're a co-manager, rotation member, or the net's manager, so you can help run this net. Choose Standard if you're checking in as a participant this time.
               </Typography>
             </FormControl>
@@ -361,9 +367,9 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
                   helperText="For SKYWARN nets: indicate which frequencies you can reach"
                 />
               )}
-              renderTags={(value: any[], getTagProps) =>
+              renderValue={(value: any[], getItemProps) =>
                 value.map((option: any, index: number) => {
-                  const { key, ...tagProps } = getTagProps({ index });
+                  const { key, ...tagProps } = getItemProps({ index });
                   return (
                     <Chip
                       key={key}

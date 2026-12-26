@@ -43,31 +43,37 @@ export function SessionFields({ team, purposes, initial, value, onChange }: {
     !courses.some(option => creditCourseKey(option) === creditCourseKey(course)))];
   const trainerOptions = [...trainers, ...value.trainers.filter(trainer =>
     !trainers.some(option => option.membership_id === trainer.membership_id))];
-  return <>
-    {error && <Alert severity="error">{error}</Alert>}
-    <Autocomplete<SessionCourse, true, false, false> multiple disableCloseOnSelect options={courseOptions} value={value.courses}
-      onChange={(_, selected) => onChange({ ...value, courses: selected })}
-      getOptionKey={creditCourseKey} getOptionLabel={option => option.name}
-      isOptionEqualToValue={(left, right) => creditCourseKey(left) === creditCourseKey(right)}
-      renderOption={(props, option, { selected }) => {
-        const { key, ...item } = props;
-        return <li key={key} {...item}><Checkbox checked={selected} tabIndex={-1} disableRipple />{option.name}</li>;
-      }}
-      renderInput={params => <TextField {...params} label="Courses" />} />
-    <Autocomplete multiple disableCloseOnSelect options={trainerOptions} value={value.trainers}
-      onChange={(_, selected) => onChange({ ...value, trainers: selected })}
-      getOptionKey={person => person.membership_id} getOptionLabel={personLabel}
-      isOptionEqualToValue={(left, right) => left.membership_id === right.membership_id}
-      renderOption={(props, person, { selected }) => {
-        const { key, ...item } = props;
-        return <li key={key} {...item}><Checkbox checked={selected} tabIndex={-1} disableRipple />{personLabel(person)}</li>;
-      }}
-      renderInput={params => <TextField {...params} label="Member trainers" />} />
-    <TextField label="Outside trainer" value={value.trainer_name ?? ''} inputProps={{ maxLength: 200 }}
-      onChange={event => onChange({ ...value, trainer_name: event.target.value })} />
-    <TextField label="Outside trainer’s organization" value={value.trainer_organization ?? ''} inputProps={{ maxLength: 200 }}
-      onChange={event => onChange({ ...value, trainer_organization: event.target.value })} />
-  </>;
+  return (
+    <>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Autocomplete<SessionCourse, true, false, false> multiple disableCloseOnSelect options={courseOptions} value={value.courses}
+        onChange={(_, selected) => onChange({ ...value, courses: selected })}
+        getOptionKey={creditCourseKey} getOptionLabel={option => option.name}
+        isOptionEqualToValue={(left, right) => creditCourseKey(left) === creditCourseKey(right)}
+        renderOption={(props, option, { selected }) => {
+          const { key, ...item } = props;
+          return <li key={key} {...item}><Checkbox checked={selected} tabIndex={-1} disableRipple />{option.name}</li>;
+        }}
+        renderInput={params => <TextField {...params} label="Courses" />} />
+      <Autocomplete multiple disableCloseOnSelect options={trainerOptions} value={value.trainers}
+        onChange={(_, selected) => onChange({ ...value, trainers: selected })}
+        getOptionKey={person => person.membership_id} getOptionLabel={personLabel}
+        isOptionEqualToValue={(left, right) => left.membership_id === right.membership_id}
+        renderOption={(props, person, { selected }) => {
+          const { key, ...item } = props;
+          return <li key={key} {...item}><Checkbox checked={selected} tabIndex={-1} disableRipple />{personLabel(person)}</li>;
+        }}
+        renderInput={params => <TextField {...params} label="Member trainers" />} />
+      <TextField label="Outside trainer" value={value.trainer_name ?? ''} onChange={event => onChange({ ...value, trainer_name: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+      <TextField label="Outside trainer’s organization" value={value.trainer_organization ?? ''} onChange={event => onChange({ ...value, trainer_organization: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+    </>
+  );
 }
 
 export function SessionDetails({ session }: { session?: TrainingSession | null }) {

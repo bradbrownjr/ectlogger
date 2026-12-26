@@ -19,6 +19,12 @@ export default tseslint.config(
         varsIgnorePattern: '^_',
         caughtErrorsIgnorePattern: '^_',
       }],
+      // MUI 9's Typography takes "warning" and "textSecondary", and ignores "warning.main"
+      // and "text.secondary" without an error, so the text loses its color.
+      'no-restricted-syntax': ['error', {
+        selector: 'JSXOpeningElement[name.name="Typography"] > JSXAttribute[name.name="color"] Literal[value=/\\w\\.\\w/]',
+        message: 'Typography ignores a dotted color. Use color="textSecondary" or "warning", or sx={{ color: "text.secondary" }}.',
+      }],
       // Suppress rules that would block CI on pre-existing code patterns.
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',

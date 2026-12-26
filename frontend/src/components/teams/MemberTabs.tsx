@@ -73,7 +73,7 @@ function TextValue({ form, field, label, multiline, maxLength, type, sensitive, 
   }
   const props = {
     fullWidth: true, label, type, value: text, multiline, minRows: multiline ? 2 : undefined,
-    disabled: form.busy, inputProps: { maxLength },
+    disabled: form.busy, slotProps: { htmlInput: { maxLength } },
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => form.set(field, event.target.value),
   };
   const input = sensitive ? <SensitiveTextField kind={sensitive} {...props} /> : <TextField {...props} />;
@@ -145,22 +145,41 @@ function TeamFieldInput({ form, field }: { form: ProfileForm; field: TeamMemberC
         {help && <FormHelperText>{help}</FormHelperText>}
       </FormControl>;
     case 'choice':
-      return <TextField select fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
-        SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
-        onChange={(event) => set(event.target.value || null)}>
-        <MenuItem value="">Unknown</MenuItem>
-        {(field.choices ?? []).map((choice) => <MenuItem key={choice.code} value={choice.code}>{choice.label}</MenuItem>)}
-      </TextField>;
+      return (
+        <TextField
+          select
+          fullWidth
+          label={field.label}
+          helperText={help}
+          value={value ?? ''}
+          disabled={form.busy}
+          onChange={(event) => set(event.target.value || null)}
+          slotProps={{
+            select: { displayEmpty: true },
+            inputLabel: { shrink: true }
+          }}>
+          <MenuItem value="">Unknown</MenuItem>
+          {(field.choices ?? []).map((choice) => <MenuItem key={choice.code} value={choice.code}>{choice.label}</MenuItem>)}
+        </TextField>
+      );
     case 'date':
       return <MemberDateField label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
         onChange={(event) => set(event.target.value || null)} />;
     case 'number':
-      return <TextField fullWidth label={field.label} helperText={help ?? 'A number, like 12 or 3.5.'} value={value ?? ''} disabled={form.busy}
-        inputProps={{ inputMode: 'decimal', maxLength: 40 }} onChange={(event) => set(event.target.value)} />;
+      return (
+        <TextField fullWidth label={field.label} helperText={help ?? 'A number, like 12 or 3.5.'} value={value ?? ''} disabled={form.busy}
+          onChange={(event) => set(event.target.value)} slotProps={{
+          htmlInput: { inputMode: 'decimal', maxLength: 40 }
+        }} />
+      );
     default:
       // Free text may run to several lines, so it spans the row.
-      return <Full><TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
-        multiline inputProps={{ maxLength: 500 }} onChange={(event) => set(event.target.value)} /></Full>;
+      return (
+        <Full><TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
+          multiline onChange={(event) => set(event.target.value)} slotProps={{
+          htmlInput: { maxLength: 500 }
+        }} /></Full>
+      );
   }
 }
 
@@ -218,35 +237,39 @@ export function ContactTab({ form, teamId, own, onBackgroundSent }: {
   const sharingShown = member.share_with_team !== undefined || member.share_with_section !== undefined;
   const sharingEditable = form.canEdit('share_with_team') || form.canEdit('share_with_section');
   const mine = member.actions.request_change;
-  return <FieldGrid>
-    <EmailField form={form} />
-    <TextValue form={form} field="phone_cell" label="Cell phone" type="tel" maxLength={40} sensitive="phone" />
-    <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} sensitive="phone" />
-    <SwitchField form={form} field="ok_to_text" label="Okay to text" />
-    <SwitchField form={form} field="ok_to_call" label="Okay to call" />
-    <TextValue form={form} field="address" label="Street address" multiline maxLength={4000} sensitive="address" />
-    <TextValue form={form} field="town" label="Town" maxLength={100} />
-    <TextValue form={form} field="county" label="County" maxLength={100} />
-    {/* ========== TEXTS FROM ECTLOGGER ========== */}
-    {/* The member's own sign-up, saved at once and apart from the page's Save. Nobody else sees it. */}
-    {own && <MemberTexts teamId={teamId} />}
-    {/* ========== SHARING ========== */}
-    {sharingShown && <Full><Stack spacing={1}>
-      <Typography variant="subtitle1" component="h2">Sharing</Typography>
-      {sharingEditable && form.requestNeeded && <>
-        <FormControlLabel label="The member asked for this change"
-          control={<Checkbox checked={form.asked} disabled={form.busy} onChange={(event) => form.setAsked(event.target.checked)} />} />
-        {!form.asked && <Alert severity="info">Tick this to change a sharing choice. The change is recorded as made at the member&apos;s request.</Alert>}
-      </>}
-      <SwitchField form={form} field="share_with_team" label={mine ? 'Share my contact details with the team' : 'Share the member\u2019s contact details with the team'} sharing />
-      <SwitchField form={form} field="share_with_section" label={mine ? 'Share my contact details with the section' : 'Share the member\u2019s contact details with the section'} sharing />
-      {member.share_changed_at && <Typography variant="body2" color="text.secondary">
-        Last changed {recordDate(member.share_changed_at)}{member.share_changed_reason === 'member_request' ? ', at the member\u2019s request' : ''}.
-      </Typography>}
-    </Stack></Full>}
-    {/* ========== BACKGROUND CHECK ========== */}
-    {member.background_check !== undefined && <MemberBackgroundCheck form={form} teamId={teamId} onSent={onBackgroundSent} />}
-  </FieldGrid>;
+  return (
+    <FieldGrid>
+      <EmailField form={form} />
+      <TextValue form={form} field="phone_cell" label="Cell phone" type="tel" maxLength={40} sensitive="phone" />
+      <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} sensitive="phone" />
+      <SwitchField form={form} field="ok_to_text" label="Okay to text" />
+      <SwitchField form={form} field="ok_to_call" label="Okay to call" />
+      <TextValue form={form} field="address" label="Street address" multiline maxLength={4000} sensitive="address" />
+      <TextValue form={form} field="town" label="Town" maxLength={100} />
+      <TextValue form={form} field="county" label="County" maxLength={100} />
+      {/* ========== TEXTS FROM ECTLOGGER ========== */}
+      {/* The member's own sign-up, saved at once and apart from the page's Save. Nobody else sees it. */}
+      {own && <MemberTexts teamId={teamId} />}
+      {/* ========== SHARING ========== */}
+      {sharingShown && <Full><Stack spacing={1}>
+        <Typography variant="subtitle1" component="h2">Sharing</Typography>
+        {sharingEditable && form.requestNeeded && <>
+          <FormControlLabel label="The member asked for this change"
+            control={<Checkbox checked={form.asked} disabled={form.busy} onChange={(event) => form.setAsked(event.target.checked)} />} />
+          {!form.asked && <Alert severity="info">Tick this to change a sharing choice. The change is recorded as made at the member&apos;s request.</Alert>}
+        </>}
+        <SwitchField form={form} field="share_with_team" label={mine ? 'Share my contact details with the team' : 'Share the member\u2019s contact details with the team'} sharing />
+        <SwitchField form={form} field="share_with_section" label={mine ? 'Share my contact details with the section' : 'Share the member\u2019s contact details with the section'} sharing />
+        {member.share_changed_at && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          Last changed {recordDate(member.share_changed_at)}{member.share_changed_reason === 'member_request' ? ', at the member\u2019s request' : ''}.
+        </Typography>}
+      </Stack></Full>}
+      {/* ========== BACKGROUND CHECK ========== */}
+      {member.background_check !== undefined && <MemberBackgroundCheck form={form} teamId={teamId} onSent={onBackgroundSent} />}
+    </FieldGrid>
+  );
 }
 
 // ========== PARTICIPATION ==========
@@ -254,18 +277,25 @@ export function ParticipationTab({ form }: { form: ProfileForm }) {
   const { member } = form;
   const places = (form.value('participation') as string[] | null | undefined) ?? [];
   const toggle = (place: string, on: boolean) => form.set('participation', Object.keys(PARTICIPATION_LABELS).filter((key) => (key === place ? on : places.includes(key))));
-  return <FieldGrid>
-    <ChoiceField form={form} field="deployment" label="Deployment willingness" choices={DEPLOYMENT_LABELS} />
-    {member.participation !== undefined && (form.canEdit('participation')
-      ? <FormGroup row aria-label="Where you take part">
-        <Typography variant="body2" color="text.secondary" sx={{ width: '100%' }}>How the member takes part</Typography>
-        {Object.entries(PARTICIPATION_LABELS).map(([place, label]) => <FormControlLabel key={place} label={label}
-          control={<Checkbox checked={places.includes(place)} disabled={form.busy} onChange={(event) => toggle(place, event.target.checked)} />} />)}
-      </FormGroup>
-      : <MemberFieldValue label="How the member takes part">{places.length ? places.map((place) => memberLabel(PARTICIPATION_LABELS, place)).join(', ') : 'None'}</MemberFieldValue>)}
-    {/* Shows on the member's own record. */}
-    {member.exercise_progress && <MemberFieldValue label={`Exercises in ${member.exercise_progress.year}`}>
-      {progressText(member.exercise_progress.count, member.exercise_progress.goal)}
-    </MemberFieldValue>}
-  </FieldGrid>;
+  return (
+    <FieldGrid>
+      <ChoiceField form={form} field="deployment" label="Deployment willingness" choices={DEPLOYMENT_LABELS} />
+      {member.participation !== undefined && (form.canEdit('participation')
+        ? <FormGroup row aria-label="Where you take part">
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              width: '100%'
+            }}>How the member takes part</Typography>
+          {Object.entries(PARTICIPATION_LABELS).map(([place, label]) => <FormControlLabel key={place} label={label}
+            control={<Checkbox checked={places.includes(place)} disabled={form.busy} onChange={(event) => toggle(place, event.target.checked)} />} />)}
+        </FormGroup>
+        : <MemberFieldValue label="How the member takes part">{places.length ? places.map((place) => memberLabel(PARTICIPATION_LABELS, place)).join(', ') : 'None'}</MemberFieldValue>)}
+      {/* Shows on the member's own record. */}
+      {member.exercise_progress && <MemberFieldValue label={`Exercises in ${member.exercise_progress.year}`}>
+        {progressText(member.exercise_progress.count, member.exercise_progress.goal)}
+      </MemberFieldValue>}
+    </FieldGrid>
+  );
 }

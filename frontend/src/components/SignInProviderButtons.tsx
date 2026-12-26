@@ -52,7 +52,9 @@ const SignInProviderButtons: React.FC<Props> = ({ redirect }) => {
         ))}
       </Box>
       <Divider sx={{ mt: 3 }}>
-        <Typography variant="body2" color="text.secondary">or</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>or</Typography>
       </Divider>
     </Box>
   );

@@ -51,7 +51,7 @@ const DistributionListField: React.FC<DistributionListFieldProps> = ({ scope, va
           placeholder="yourgroup@groups.io"
           helperText={caption}
           fullWidth
-          inputProps={{ maxLength: 254, autoComplete: 'off' }}
+          slotProps={{ htmlInput: { maxLength: 254, autoComplete: 'off' } }}
         />
         {/* Opens the note on letting the group accept these emails */}
         <IconButton

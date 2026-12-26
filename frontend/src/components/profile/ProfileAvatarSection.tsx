@@ -129,7 +129,13 @@ const ProfileAvatarSection: React.FC = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3, p: 3, border: 1, borderColor: 'divider', borderRadius: 1 }}>
         <UserAvatar avatarUrl={(user as any)?.avatar_url} callsign={user?.callsign} name={user?.name} size={120} />
         <Typography variant="subtitle2" sx={{ mt: 2 }}>Profile Photo</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, textAlign: 'center' }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2,
+            textAlign: 'center'
+          }}>
           {(user as any)?.avatar_url?.startsWith('/api/avatars/')
             ? 'Using uploaded photo'
             : gravatarEnabled
@@ -187,7 +193,9 @@ const ProfileAvatarSection: React.FC = () => {
                 />
               </Box>
               <Box sx={{ px: 3, pt: 2, pb: 1 }}>
-                <Typography variant="body2" color="text.secondary" gutterBottom>Zoom</Typography>
+                <Typography variant="body2" gutterBottom sx={{
+                  color: "text.secondary"
+                }}>Zoom</Typography>
                 <Slider
                   value={zoom}
                   min={1}

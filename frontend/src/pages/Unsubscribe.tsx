@@ -119,7 +119,12 @@ export default function Unsubscribe() {
             </Alert>
             
             {email && (
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mb: 3
+                }}>
                 Email: <Sensitive kind="email" value={email} />
               </Typography>
             )}
@@ -211,7 +216,9 @@ export default function Unsubscribe() {
 
         {/* Footer */}
         <Box sx={{ mt: 4, pt: 3, borderTop: 1, borderColor: 'divider' }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             ECTLogger - Emergency Communications Team Net Logging
           </Typography>
         </Box>

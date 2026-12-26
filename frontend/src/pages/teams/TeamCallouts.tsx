@@ -18,26 +18,35 @@ import { teamTime } from '../../utils/tagBoard';
 // ========== ONE CALLOUT ==========
 function CalloutCard({ item, to, zone }: { item: CalloutListItem; to: string; zone: string }) {
   const late = isExpired(item) && !item.closed_at;
-  return <Card variant="outlined" sx={{ width: '100%', opacity: item.closed_at ? 0.75 : 1 }}><CardContent>
-    <Typography variant="h6" component="h2" sx={{ overflowWrap: 'anywhere', lineHeight: 1.3 }}>
-      {item.exercise && `${EXERCISE_HEADING}: `}<TitleLink to={to}>{item.title}</TitleLink>
-    </Typography>
-    <Box sx={{ my: 1 }}><CalloutChips exercise={item.exercise} stage={item.closed_at ? 'closed' : item.stage} program={item.program} /></Box>
-    <Typography variant="body2" color="text.secondary">
-      Opened {teamTime(item.opened_at, zone)}{item.closed_at && `, closed ${teamTime(item.closed_at, zone)}`}
-    </Typography>
-    {!item.closed_at && item.answer_by && timeLines({ answer_by: item.answer_by, valid_until: null, next_update_at: null }, zone)
-      .map(({ label, text }) => <Typography key={label} variant="body2">{label} {text}</Typography>)}
-    {late && <Typography variant="body2">Expired {teamTime(item.valid_until, zone)}</Typography>}
-    {/* The viewer's own answer, when they are on the version in force. */}
-    {item.included && <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>Your answer: {answerText(item.my_answer, zone)}
-      {item.my_answer && item.my_answer.revision < item.asked_number && `, to version ${item.my_answer.revision}. It has changed since.`}</Typography>}
-    {!item.included && !item.counts && <Typography variant="body2" sx={{ mt: 1 }}>This deployment no longer includes you.</Typography>}
-    {/* Staff: each fact counted by itself. */}
-    {item.counts && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-      {[peopleText(item.counts), ...countItems(item.counts).map(({ label, value }) => `${label} ${value}`)].join(' · ')}
-    </Typography>}
-  </CardContent></Card>;
+  return (
+    <Card variant="outlined" sx={{ width: '100%', opacity: item.closed_at ? 0.75 : 1 }}><CardContent>
+      <Typography variant="h6" component="h2" sx={{ overflowWrap: 'anywhere', lineHeight: 1.3 }}>
+        {item.exercise && `${EXERCISE_HEADING}: `}<TitleLink to={to}>{item.title}</TitleLink>
+      </Typography>
+      <Box sx={{ my: 1 }}><CalloutChips exercise={item.exercise} stage={item.closed_at ? 'closed' : item.stage} program={item.program} /></Box>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        Opened {teamTime(item.opened_at, zone)}{item.closed_at && `, closed ${teamTime(item.closed_at, zone)}`}
+      </Typography>
+      {!item.closed_at && item.answer_by && timeLines({ answer_by: item.answer_by, valid_until: null, next_update_at: null }, zone)
+        .map(({ label, text }) => <Typography key={label} variant="body2">{label} {text}</Typography>)}
+      {late && <Typography variant="body2">Expired {teamTime(item.valid_until, zone)}</Typography>}
+      {/* The viewer's own answer, when they are on the version in force. */}
+      {item.included && <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>Your answer: {answerText(item.my_answer, zone)}
+        {item.my_answer && item.my_answer.revision < item.asked_number && `, to version ${item.my_answer.revision}. It has changed since.`}</Typography>}
+      {!item.included && !item.counts && <Typography variant="body2" sx={{ mt: 1 }}>This deployment no longer includes you.</Typography>}
+      {/* Staff: each fact counted by itself. */}
+      {item.counts && <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mt: 1
+        }}>
+        {[peopleText(item.counts), ...countItems(item.counts).map(({ label, value }) => `${label} ${value}`)].join(' · ')}
+      </Typography>}
+    </CardContent></Card>
+  );
 }
 
 // ========== TEAM CALLOUTS ==========
@@ -61,29 +70,43 @@ function CalloutsPage({ teamId }: { teamId: number }) {
   }, [readTeam, teamId]);
   const add = () => navigate(`/teams/${teamId}/deployments/new`);
 
-  return <Stack spacing={2}>
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-      Deployments
-      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-    </Typography>
-    {error && <Alert severity="error">{error}</Alert>}
-    {!list && !error && <CircularProgress aria-label="Loading the deployments" />}
-    {list && team?.archived && <Alert severity="info">This team is archived. Its deployments can be read but not changed.</Alert>}
-    {/* Nothing goes out by itself: whoever opens one has to make the calls. */}
-    {list?.may_open && <Typography color="text.secondary">ECTLogger doesn't contact anyone about a deployment. Your team calls people by phone or radio and records their answers here.</Typography>}
-    {list && !list.callouts.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
-      {list.may_open ? <Stack spacing={1.5} alignItems="flex-start">
-        <Typography>Open a deployment to say what you need and work through a list of who to call.</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={add}>Open a deployment</Button>
-      </Stack> : <Typography color="text.secondary">{list.sees_all ? 'No deployments yet.' : 'No deployment has included you.'}</Typography>}
-    </Paper>}
-    {/* ========== CALLOUT CARDS (DESIGN.md "Card Grids") ========== */}
-    {Boolean(list?.callouts.length) && <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(300px, 1fr))' } }}>
-      {list?.callouts.map((item) => <Box key={item.id} sx={{ display: 'flex', minWidth: 0 }}><CalloutCard item={item} to={`/teams/${teamId}/deployments/${item.id}`} zone={list.timezone} /></Box>)}
-    </Box>}
-    {list?.may_open && <Tooltip title="Open a deployment"><Fab color="primary" aria-label="Open a deployment" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={add}><AddIcon /></Fab></Tooltip>}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+        Deployments
+        {!hasBar && team && <Typography
+          component="span"
+          variant="subtitle1"
+          sx={{
+            color: "text.secondary",
+            minWidth: 0
+          }}>{team.name}</Typography>}
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {!list && !error && <CircularProgress aria-label="Loading the deployments" />}
+      {list && team?.archived && <Alert severity="info">This team is archived. Its deployments can be read but not changed.</Alert>}
+      {/* Nothing goes out by itself: whoever opens one has to make the calls. */}
+      {list?.may_open && <Typography sx={{
+        color: "text.secondary"
+      }}>ECTLogger doesn't contact anyone about a deployment. Your team calls people by phone or radio and records their answers here.</Typography>}
+      {list && !list.callouts.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+        {list.may_open ? <Stack spacing={1.5} sx={{
+          alignItems: "flex-start"
+        }}>
+          <Typography>Open a deployment to say what you need and work through a list of who to call.</Typography>
+          <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={add}>Open a deployment</Button>
+        </Stack> : <Typography sx={{
+          color: "text.secondary"
+        }}>{list.sees_all ? 'No deployments yet.' : 'No deployment has included you.'}</Typography>}
+      </Paper>}
+      {/* ========== CALLOUT CARDS (DESIGN.md "Card Grids") ========== */}
+      {Boolean(list?.callouts.length) && <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(300px, 1fr))' } }}>
+        {list?.callouts.map((item) => <Box key={item.id} sx={{ display: 'flex', minWidth: 0 }}><CalloutCard item={item} to={`/teams/${teamId}/deployments/${item.id}`} zone={list.timezone} /></Box>)}
+      </Box>}
+      {list?.may_open && <Tooltip title="Open a deployment"><Fab color="primary" aria-label="Open a deployment" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={add}><AddIcon /></Fab></Tooltip>}
+    </Stack>
+  );
 }
 
 export default function TeamCallouts() {

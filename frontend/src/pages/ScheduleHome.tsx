@@ -198,7 +198,11 @@ const ScheduleHome: React.FC = () => {
               <Typography variant="h5" component="h1" gutterBottom>
                 Net not found
               </Typography>
-              <Typography color="text.secondary" sx={{ mb: 3 }}>
+              <Typography
+                sx={{
+                  color: "text.secondary",
+                  mb: 3
+                }}>
                 This link does not match a net on this site.
               </Typography>
               <Button component={RouterLink} to="/scheduler" variant="outlined" sx={{ minHeight: 44 }}>
@@ -251,14 +255,18 @@ const ScheduleHome: React.FC = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mb: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CalendarMonthIcon fontSize="small" color="action" />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {formatSchedule(schedule)}
             </Typography>
           </Box>
           {schedule.frequencies.length > 0 && (
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <RadioIcon fontSize="small" color="action" sx={{ mt: 0.25 }} />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {formatFrequencyList(schedule.frequencies)}
               </Typography>
             </Box>
@@ -305,7 +313,9 @@ const ScheduleHome: React.FC = () => {
 
         {/* Shows above the list: the rows are links, which isn't obvious */}
         {currentNets.length > 0 && (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Select a net to open it.
           </Typography>
         )}
@@ -322,7 +332,12 @@ const ScheduleHome: React.FC = () => {
 
         {/* Shows when nothing is running or waiting to start */}
         {netsStatus === 'ready' && currentNets.length === 0 && (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: canCreateNet ? 2 : 0 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: canCreateNet ? 2 : 0
+            }}>
             No net is running.
           </Typography>
         )}
@@ -411,7 +426,9 @@ const ScheduleHome: React.FC = () => {
                   <Chip label="Cancelled" size="small" />
                 ) : (
                   hasRotation && (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>
                       NCS {entry.user_callsign || 'TBD'}
                       {entry.user_name && ` (${entry.user_name})`}
                     </Typography>
@@ -429,7 +446,12 @@ const ScheduleHome: React.FC = () => {
           <GroupsIcon fontSize="small" sx={{ color: '#9c27b0' }} />
           Net staff
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           Net manager: {schedule.owner_callsign || 'Unknown'}
           {schedule.owner_name && ` (${schedule.owner_name})`}
         </Typography>
@@ -440,7 +462,12 @@ const ScheduleHome: React.FC = () => {
             ))}
           </Box>
         ) : (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             No other staff listed.
           </Typography>
         )}
@@ -455,12 +482,16 @@ const ScheduleHome: React.FC = () => {
           Past nets
         </Typography>
         {pastNets.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             No nets have run from this schedule yet.
           </Typography>
         ) : (
           <>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               Select a net to open its report.
             </Typography>
             <List disablePadding>

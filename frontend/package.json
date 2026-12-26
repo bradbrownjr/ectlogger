@@ -7,8 +7,8 @@
     "@cantoo/pdf-lib": "^2.11.1",
     "@emotion/react": "^11.11.3",
     "@emotion/styled": "^11.11.0",
-    "@mui/icons-material": "^5.15.3",
-    "@mui/material": "^5.15.3",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
     "axios": "^1.23.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
@@ -37,6 +37,9 @@
     "typescript-eslint": "^8.62.1",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react-is": "^18.3.1"
   },
   "scripts": {
     "dev": "vite",

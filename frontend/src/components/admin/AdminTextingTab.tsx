@@ -76,76 +76,88 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
     field(name, label, { type: 'password', autoComplete: 'new-password', helperText: has ? 'Saved. Leave this empty to keep it.' : 'Not saved yet.' });
   const grid = { display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 };
 
-  return <Stack spacing={3} sx={{ p: { xs: 2, sm: 3 } }}>
-    <Box>
-      <Typography variant="h6" component="h2">Text messages</Typography>
-      <Typography variant="body2" color="text.secondary">
-        One Twilio account sends texts for every team. <Link href={DOCS_URL} target="_blank" rel="noopener noreferrer">Setup steps</Link>
-      </Typography>
-    </Box>
-    {saved.outgoing_off && <Alert severity="warning">This server has EMAIL_ENABLED off, so it sends no texts either.</Alert>}
-
-    {/* ========== THE ACCOUNT ========== */}
-    <Stack component="form" spacing={2} autoComplete="off" onSubmit={(event: React.FormEvent) => { event.preventDefault(); void save(); }}>
-      <FormControl disabled={busy}>
-        <FormLabel id="texting-mode">Texting</FormLabel>
-        <RadioGroup aria-labelledby="texting-mode" value={form.mode} onChange={(event) => setForm({ ...form, mode: event.target.value as TextingMode })}>
-          {Object.entries(MODES).map(([mode, label]) => <FormControlLabel key={mode} value={mode} control={<Radio />} label={label} />)}
-        </RadioGroup>
-      </FormControl>
-      <Box sx={grid}>
-        {field('operator_name', 'Run by', { helperText: 'Your name, or your organization\u2019s. Shown to people before they agree.', inputProps: { maxLength: 120 } })}
-        {contact('support_email', 'Help email', 'email', 'Shown on the public pages about texts.')}
-        {field('account_sid', 'Account SID', { helperText: 'Starts with AC.' })}
-        {secret('auth_token', 'Auth token', saved.has_auth_token)}
-        {field('api_key_sid', 'API key SID', { helperText: 'Starts with SK.' })}
-        {secret('api_key_secret', 'API key secret', saved.has_api_key_secret)}
-        {contact('from_number', 'Phone number', 'phone', 'The Twilio number texts come from.')}
-        {field('monthly_limit', 'Most texts a month', { type: 'number', inputProps: { min: 0, max: 100000 }, helperText: `${saved.sent_this_month} sent this month, codes included.` })}
+  return (
+    <Stack spacing={3} sx={{ p: { xs: 2, sm: 3 } }}>
+      <Box>
+        <Typography variant="h6" component="h2">Text messages</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          One Twilio account sends texts for every team. <Link href={DOCS_URL} target="_blank" rel="noopener noreferrer">Setup steps</Link>
+        </Typography>
       </Box>
-      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-      {problems && (problems.length ? <Alert severity="warning">{problems.join(' ')}</Alert>
-        : <Alert severity="success">Twilio accepted the settings, and the number can send texts. This doesn&apos;t say whether the number is approved.</Alert>)}
-      <Stack direction="row" spacing={1}>
-        <Button type="submit" variant="contained" disabled={busy} sx={{ minHeight: 44 }}>Save</Button>
-        <Button disabled={busy || saved.missing.length > 0} onClick={() => void check()} sx={{ minHeight: 44 }}>Check with Twilio</Button>
+      {saved.outgoing_off && <Alert severity="warning">This server has EMAIL_ENABLED off, so it sends no texts either.</Alert>}
+
+      {/* ========== THE ACCOUNT ========== */}
+      <Stack component="form" spacing={2} autoComplete="off" onSubmit={(event: React.FormEvent) => { event.preventDefault(); void save(); }}>
+        <FormControl disabled={busy}>
+          <FormLabel id="texting-mode">Texting</FormLabel>
+          <RadioGroup aria-labelledby="texting-mode" value={form.mode} onChange={(event) => setForm({ ...form, mode: event.target.value as TextingMode })}>
+            {Object.entries(MODES).map(([mode, label]) => <FormControlLabel key={mode} value={mode} control={<Radio />} label={label} />)}
+          </RadioGroup>
+        </FormControl>
+        <Box sx={grid}>
+          {field('operator_name', 'Run by', { helperText: 'Your name, or your organization\u2019s. Shown to people before they agree.', slotProps: { htmlInput: { maxLength: 120 } } })}
+          {contact('support_email', 'Help email', 'email', 'Shown on the public pages about texts.')}
+          {field('account_sid', 'Account SID', { helperText: 'Starts with AC.' })}
+          {secret('auth_token', 'Auth token', saved.has_auth_token)}
+          {field('api_key_sid', 'API key SID', { helperText: 'Starts with SK.' })}
+          {secret('api_key_secret', 'API key secret', saved.has_api_key_secret)}
+          {contact('from_number', 'Phone number', 'phone', 'The Twilio number texts come from.')}
+          {field('monthly_limit', 'Most texts a month', { type: 'number', slotProps: { htmlInput: { min: 0, max: 100000 } }, helperText: `${saved.sent_this_month} sent this month, codes included.` })}
+        </Box>
+        {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+        {problems && (problems.length ? <Alert severity="warning">{problems.join(' ')}</Alert>
+          : <Alert severity="success">Twilio accepted the settings, and the number can send texts. This doesn&apos;t say whether the number is approved.</Alert>)}
+        <Stack direction="row" spacing={1}>
+          <Button type="submit" variant="contained" disabled={busy} sx={{ minHeight: 44 }}>Save</Button>
+          <Button disabled={busy || saved.missing.length > 0} onClick={() => void check()} sx={{ minHeight: 44 }}>Check with Twilio</Button>
+        </Stack>
       </Stack>
-    </Stack>
 
-    {/* ========== WHAT TWILIO ASKS FOR ========== */}
-    {saved.mode !== 'off' && <Stack spacing={2}>
-      <Typography variant="subtitle1" component="h3">Addresses Twilio asks for</Typography>
-      <Box sx={grid}>
-        <CopyField label="Opt-in page" value={window.location.origin + TEXTING_PAGES.signUp} />
-        <CopyField label="Terms of Service" value={window.location.origin + TEXTING_PAGES.terms} />
-        <CopyField label="Privacy Policy" value={window.location.origin + TEXTING_PAGES.privacy} />
-        <CopyField label="Replies (A message comes in)" value={saved.reply_url} />
+      {/* ========== WHAT TWILIO ASKS FOR ========== */}
+      {saved.mode !== 'off' && <Stack spacing={2}>
+        <Typography variant="subtitle1" component="h3">Addresses Twilio asks for</Typography>
+        <Box sx={grid}>
+          <CopyField label="Opt-in page" value={window.location.origin + TEXTING_PAGES.signUp} />
+          <CopyField label="Terms of Service" value={window.location.origin + TEXTING_PAGES.terms} />
+          <CopyField label="Privacy Policy" value={window.location.origin + TEXTING_PAGES.privacy} />
+          <CopyField label="Replies (A message comes in)" value={saved.reply_url} />
+        </Box>
+      </Stack>}
+
+      {/* ========== TEAMS ========== */}
+      <Box>
+        <Typography variant="subtitle1" component="h3">Teams that can use texts</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Sent and Limit count deployment texts this month.</Typography>
+        {!saved.teams.length ? <Typography sx={{
+          color: "text.secondary"
+        }}>No teams yet.</Typography> : <TableContainer>
+          <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } } }}>
+            <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Texting</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Sent</TableCell><TableCell align="right">Signed up</TableCell></TableRow></TableHead>
+            <TableBody>{saved.teams.map((team) => <TableRow key={team.id}>
+              <TableCell>{team.name}</TableCell>
+              {/* The two that are changed come first, so a phone shows them without scrolling. */}
+              <TableCell align="right"><Switch checked={team.enabled} disabled={busy} onChange={(event) => void setTeam(team.id, { enabled: event.target.checked })}
+                slotProps={{
+                  input: { 'aria-label': `Texting for ${team.name}` }
+                }} /></TableCell>
+              {/* Saved on leaving the box, like the switch beside it. */}
+              <TableCell align="right"><TextField key={team.limit} size="small" type="number" defaultValue={team.limit} disabled={busy} sx={{ width: 96 }}
+                onBlur={(event) => { const limit = Number(event.target.value); if (event.target.value !== '' && limit !== team.limit) void setTeam(team.id, { limit }); }}
+                slotProps={{
+                  htmlInput: { min: 0, max: 100000, 'aria-label': `Deployment texts a month for ${team.name}` }
+                }} /></TableCell>
+              <TableCell align="right">{team.sent_this_month}</TableCell>
+              <TableCell align="right">{team.signed_up}</TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+        </TableContainer>}
       </Box>
-    </Stack>}
-
-    {/* ========== TEAMS ========== */}
-    <Box>
-      <Typography variant="subtitle1" component="h3">Teams that can use texts</Typography>
-      <Typography variant="body2" color="text.secondary">Sent and Limit count deployment texts this month.</Typography>
-      {!saved.teams.length ? <Typography color="text.secondary">No teams yet.</Typography> : <TableContainer>
-        <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } } }}>
-          <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Texting</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Sent</TableCell><TableCell align="right">Signed up</TableCell></TableRow></TableHead>
-          <TableBody>{saved.teams.map((team) => <TableRow key={team.id}>
-            <TableCell>{team.name}</TableCell>
-            {/* The two that are changed come first, so a phone shows them without scrolling. */}
-            <TableCell align="right"><Switch checked={team.enabled} disabled={busy} inputProps={{ 'aria-label': `Texting for ${team.name}` }}
-              onChange={(event) => void setTeam(team.id, { enabled: event.target.checked })} /></TableCell>
-            {/* Saved on leaving the box, like the switch beside it. */}
-            <TableCell align="right"><TextField key={team.limit} size="small" type="number" defaultValue={team.limit} disabled={busy} sx={{ width: 96 }}
-              inputProps={{ min: 0, max: 100000, 'aria-label': `Deployment texts a month for ${team.name}` }}
-              onBlur={(event) => { const limit = Number(event.target.value); if (event.target.value !== '' && limit !== team.limit) void setTeam(team.id, { limit }); }} /></TableCell>
-            <TableCell align="right">{team.sent_this_month}</TableCell>
-            <TableCell align="right">{team.signed_up}</TableCell>
-          </TableRow>)}</TableBody>
-        </Table>
-      </TableContainer>}
-    </Box>
-  </Stack>;
+    </Stack>
+  );
 };
 
 export default AdminTextingTab;

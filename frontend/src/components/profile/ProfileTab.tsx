@@ -103,16 +103,26 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
               </>
             ) : "Your FCC amateur radio callsign (e.g., KC1JMH)"
           }
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         {/* Previous callsigns — read-only, auto-populated when primary callsign changes */}
         {user?.previous_callsigns && user.previous_callsigns.length > 0 && (
           <Box sx={{ mt: 0.5, mb: 1 }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               Previous callsigns (your check-in history is retained for these):
             </Typography>
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" sx={{ mt: 0.5 }}>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{
+                flexWrap: "wrap",
+                mt: 0.5
+              }}>
               {user.previous_callsigns.map((cs) => (
                 <Chip key={cs} label={cs} size="small" variant="outlined" sx={{ fontFamily: 'monospace' }} />
               ))}
@@ -128,7 +138,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           margin="normal"
           disabled={isLocked('gmrs_callsign')}
           helperText={isLocked('gmrs_callsign') ? LOCKED_HELP : "Your FCC GMRS callsign (e.g., WROP123) - used for GMRS frequency nets"}
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         <TextField
@@ -140,7 +152,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           disabled={isLocked('skywarn_number')}
           error={spotterInvalid}
           helperText={spotterInvalid ? SPOTTER_NUMBER_RULE : isLocked('skywarn_number') ? LOCKED_HELP : "Your NWS SKYWARN spotter ID (e.g., YO248) - auto-fills when net control checks you into a net that asks for it"}
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         <TextField
@@ -152,7 +166,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           disabled={isLocked('location')}
           error={locationInvalid}
           helperText={locationInvalid ? FIELD_SPAM_WARNING : isLocked('location') ? LOCKED_HELP : "Your default location or Maidenhead grid square (e.g., FN43pp) - auto-fills when NCS checks you in"}
-          inputProps={{ style: { textTransform: 'uppercase' } }}
+          slotProps={{
+            htmlInput: { style: { textTransform: 'uppercase' } }
+          }}
         />
 
         <TextField
@@ -169,7 +185,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           <Typography variant="subtitle1" gutterBottom>
             Additional Callsigns
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             {isLocked('callsigns')
               ? `${LOCKED_HELP}.`
               : 'Add other callsigns you use (Amateur Radio, GMRS, tactical, etc.)'}
@@ -183,7 +204,6 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
               label="Add callsign"
               value={newCallsign}
               onChange={(e) => setNewCallsign(e.target.value.toUpperCase())}
-              inputProps={{ style: { textTransform: 'uppercase' } }}
               onKeyPress={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -192,6 +212,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
                     setNewCallsign('');
                   }
                 }
+              }}
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase' } }
               }}
             />
             <Button
@@ -211,7 +234,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           )}
 
           {formData.callsigns.length > 0 && (
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {formData.callsigns.map((cs) => (
                 <Chip
                   key={cs}

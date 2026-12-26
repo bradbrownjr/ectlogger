@@ -36,13 +36,17 @@ export default function ReplaceFileDialog({ teamId, item, onClose, onSaved }: {
     });
   };
 
-  return <MemberDialog title="Replace file" action={drafting ? 'Save draft' : 'Replace'} busy={Boolean(busy)} disabled={!file || Boolean(problem)} error={error}
-    onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }}>
-    <Typography>{item.title}</Typography>
-    {/* A file the team uses now stays in force until the new one is adopted. */}
-    {drafting && <Typography variant="body2" color="text.secondary">
-      {item.has_draft ? 'This takes the place of the draft file.' : 'The new file is saved as a draft.'} Members download the current one until the draft is adopted.
-    </Typography>}
-    <FilePicker file={file} current={item.file} problem={problem} busy={Boolean(busy)} progress={progress} onPick={setFile} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title="Replace file" action={drafting ? 'Save draft' : 'Replace'} busy={Boolean(busy)} disabled={!file || Boolean(problem)} error={error}
+      onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }}>
+      <Typography>{item.title}</Typography>
+      {/* A file the team uses now stays in force until the new one is adopted. */}
+      {drafting && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        {item.has_draft ? 'This takes the place of the draft file.' : 'The new file is saved as a draft.'} Members download the current one until the draft is adopted.
+      </Typography>}
+      <FilePicker file={file} current={item.file} problem={problem} busy={Boolean(busy)} progress={progress} onPick={setFile} />
+    </MemberDialog>
+  );
 }

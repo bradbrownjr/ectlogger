@@ -117,7 +117,9 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
   );
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 3 } } }}>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 3 } } }
+    }}>
       <IconButton onClick={onClose} size="small" aria-label="Close" sx={{ position: 'absolute', right: 8, top: 8, zIndex: 1 }}>
         <CloseIcon fontSize="small" />
       </IconButton>
@@ -151,7 +153,9 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
         {(when || pattern) && (
           <Section title="When">
             {when && <Typography variant="body2">{when}</Typography>}
-            {pattern && <Typography variant="body2" color="text.secondary">{pattern}</Typography>}
+            {pattern && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{pattern}</Typography>}
           </Section>
         )}
 
@@ -163,7 +167,9 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
                 {/* A talkgroup names its network first: "Brandmeister 31234 DMR" */}
                 {!f.frequency && f.network ? `${f.network} ` : ''}
                 {formatFrequencyChip(f)}
-                {f.description ? <Typography component="span" variant="body2" color="text.secondary"> · {f.description}</Typography> : null}
+                {f.description ? <Typography component="span" variant="body2" sx={{
+                  color: "text.secondary"
+                }}> · {f.description}</Typography> : null}
                 {f.id === net.active_frequency_id && net.status === 'active' && (
                   <Chip size="small" color="primary" label="In use" sx={{ ml: 1, height: 18, fontSize: '0.7rem' }} />
                 )}
@@ -204,7 +210,9 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
                 <Typography variant="body2" sx={{ flex: 1 }}>
                   {b.callsign}
                   {b.blocked_by_callsign && (
-                    <Typography component="span" variant="body2" color="text.secondary"> · by {b.blocked_by_callsign}</Typography>
+                    <Typography component="span" variant="body2" sx={{
+                      color: "text.secondary"
+                    }}> · by {b.blocked_by_callsign}</Typography>
                   )}
                 </Typography>
                 <Button size="small" onClick={() => unblock(b)}>Unblock</Button>

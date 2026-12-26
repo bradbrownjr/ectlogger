@@ -53,7 +53,9 @@ const LogoLibraryDialog: React.FC<LogoLibraryDialogProps> = ({ open, currentLogo
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>
         )}
         {logos && logos.length === 0 && (
-          <Typography color="text.secondary">No net or schedule has a logo yet.</Typography>
+          <Typography sx={{
+            color: "text.secondary"
+          }}>No net or schedule has a logo yet.</Typography>
         )}
         {logos && logos.length > 0 && (
           <Box
@@ -91,7 +93,9 @@ const LogoLibraryDialog: React.FC<LogoLibraryDialogProps> = ({ open, currentLogo
                     {logo.used_by.slice(0, 2).join(', ')}
                     {logo.used_by.length > 2 && ` +${logo.used_by.length - 2} more`}
                   </Typography>
-                  {isCurrent && <Typography variant="caption" color="text.secondary">Current logo</Typography>}
+                  {isCurrent && <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>Current logo</Typography>}
                 </Box>
               );
             })}

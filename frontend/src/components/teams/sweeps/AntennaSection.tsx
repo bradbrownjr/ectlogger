@@ -40,7 +40,9 @@ export function ResultChip({ value }: { value: Result }) {
 export function Needed({ system }: { system: Antenna }) {
   if (!system.sweep_needed) return null;
   return (
-    <Typography color="warning.main" variant="body2">
+    <Typography variant="body2" sx={{
+      color: "warning.main"
+    }}>
       {system.reasons?.length ? 'Sweep needed: ' + system.reasons.join(' · ') : 'Sweep needed'}
     </Typography>
   );
@@ -89,10 +91,14 @@ export function SetupDialog({
     }
   };
   return (
-    <Dialog open fullWidth PaperProps={{ component: 'form', onSubmit: submit }} onClose={busy ? undefined : close}>
+    <Dialog open fullWidth onClose={busy ? undefined : close} slotProps={{
+      paper: { component: 'form', onSubmit: submit }
+    }}>
       <DialogTitle>{system ? 'Edit antenna system' : 'Add antenna system'}</DialogTitle>
       <DialogContent>
-        <Stack spacing={2} mt={1}>
+        <Stack spacing={2} sx={{
+          mt: 1
+        }}>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField required label="System name" name="name" defaultValue={system?.name} />
           <TextField
@@ -117,14 +123,16 @@ export function SetupDialog({
             required
             label="Components"
             value={components}
-            SelectProps={{
-              multiple: true,
-              renderValue: () =>
-                items
-                  .filter((a) => components.includes(a.id))
-                  .map((a) => a.name)
-                  .join(', '),
-              onChange: (e) => setComponents(e.target.value as number[]),
+            slotProps={{
+              select: {
+                multiple: true,
+                renderValue: () =>
+                  items
+                    .filter((a) => components.includes(a.id))
+                    .map((a) => a.name)
+                    .join(', '),
+                onChange: (e) => setComponents(e.target.value as number[]),
+              }
             }}
           >
             {items.map((a) => (
@@ -206,7 +214,14 @@ export default function AntennaSection({ team, register, asset }: Props) {
   const path = (id: number) => `/teams/${team}/equipment/antenna-systems/${id}`;
   return (
     <Paper component="section" sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>
-      <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} mb={1}>
+      <Stack
+        direction="row"
+        sx={{
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 1,
+          mb: 1
+        }}>
         <Typography variant="h6" sx={{ flex: 1 }}>
           Antenna systems
         </Typography>
@@ -228,15 +243,25 @@ export default function AntennaSection({ team, register, asset }: Props) {
         />
       )}
       {!filtered.length && (
-        <Typography color="text.secondary">
+        <Typography sx={{
+          color: "text.secondary"
+        }}>
           {query ? 'No matching antenna systems.' : 'No antenna systems yet.'}
         </Typography>
       )}
       <Stack component="ul" sx={stripedRows}>
         {filtered.slice((page - 1) * 10, page * 10).map((s) => (
           <Stack component="li" key={s.id} spacing={0.5}>
-            <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center">
-              <Typography mr="auto">
+            <Stack
+              direction="row"
+              sx={{
+                flexWrap: "wrap",
+                gap: 1,
+                alignItems: "center"
+              }}>
+              <Typography sx={{
+                mr: "auto"
+              }}>
                 <TitleLink to={s.actions.read_setup || s.actions.list_sweeps ? path(s.id) : undefined}>{s.name}</TitleLink>
               </Typography>
               {s.latest_result && (

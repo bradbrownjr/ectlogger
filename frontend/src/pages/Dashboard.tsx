@@ -550,17 +550,29 @@ const Dashboard: React.FC = () => {
                       </IconButton>
                     </Tooltip>
                   )}
-                  <Typography variant="body2" fontWeight="medium">{net.name}</Typography>
+                  <Typography variant="body2" sx={{
+                    fontWeight: "medium"
+                  }}>{net.name}</Typography>
                   {isDemoNet(net) && <DemoChip net={net} preferUtc={user?.prefer_utc} />}
                 </Box>
                 {/* Demo net that has closed: when it will be deleted */}
                 {demoDeleteLine(net, { preferUtc: user?.prefer_utc }) && (
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      display: 'block'
+                    }}>
                     {demoDeleteLine(net, { preferUtc: user?.prefer_utc })}
                   </Typography>
                 )}
                 {net.description && (
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      display: 'block'
+                    }}>
                     {net.description.length > 50 ? `${net.description.substring(0, 50)}...` : net.description}
                   </Typography>
                 )}
@@ -576,7 +588,9 @@ const Dashboard: React.FC = () => {
                   <Typography variant="body2">
                     {ncsCreditLine(net)}
                     {net.ncs_callsign && net.ncs_name && (
-                      <Typography component="span" variant="caption" color="text.secondary">
+                      <Typography component="span" variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>
                         {' '}({net.ncs_name})
                       </Typography>
                     )}
@@ -584,7 +598,9 @@ const Dashboard: React.FC = () => {
                 )}
               </TableCell>
               <TableCell>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   {formatFrequencyList(net.frequencies)}
                 </Typography>
               </TableCell>
@@ -742,7 +758,9 @@ const Dashboard: React.FC = () => {
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           {!isMobile && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {isAuthenticated ? (
                 <>Welcome, {displayCallsign(user, false) || <Sensitive kind="email" value={user?.email} />}</>
               ) : (
@@ -813,22 +831,26 @@ const Dashboard: React.FC = () => {
             value={netFilter}
             onChange={(e) => setNetFilter(e.target.value)}
             sx={{ flexGrow: 1, maxWidth: 500 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: netFilter && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setNetFilter('')}>
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: netFilter && (
+                  <InputAdornment position="end">
+                    <IconButton size="small" onClick={() => setNetFilter('')}>
+                      <ClearIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }
             }}
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             {filteredNets.length} of {nets.length}
           </Typography>
         </Box>
@@ -839,16 +861,22 @@ const Dashboard: React.FC = () => {
         <Typography>Loading nets...</Typography>
       ) : nets.length === 0 ? (
         <Box sx={{ textAlign: 'center', mt: 8 }}>
-          <Typography variant="h6" color="text.secondary" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{
+            color: "text.secondary"
+          }}>
             No nets yet
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Create your first net to get started
           </Typography>
         </Box>
       ) : filteredNets.length === 0 ? (
         <Box sx={{ textAlign: 'center', mt: 8 }}>
-          <Typography variant="h6" color="text.secondary" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{
+            color: "text.secondary"
+          }}>
             No nets match your filter
           </Typography>
           <Button variant="text" onClick={() => setNetFilter('')}>
@@ -924,7 +952,9 @@ const Dashboard: React.FC = () => {
         }}
         maxWidth="md"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           📦 Archived &amp; Cancelled Nets ({filteredArchivedNets.length}{(archiveFilter || archiveDateFrom || archiveDateTo || archiveShowAttended || archiveShowRan) ? ` of ${archivedNets.length}` : ''})
@@ -947,12 +977,14 @@ const Dashboard: React.FC = () => {
               value={archiveFilter}
               onChange={(e) => { setArchiveFilter(e.target.value); setArchivedPage(0); }}
               sx={{ flexGrow: 1, minWidth: 200 }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon color="action" />
-                  </InputAdornment>
-                ),
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon color="action" />
+                    </InputAdornment>
+                  ),
+                }
               }}
             />
             <TextField
@@ -961,8 +993,10 @@ const Dashboard: React.FC = () => {
               label="From"
               value={archiveDateFrom}
               onChange={(e) => { setArchiveDateFrom(e.target.value); setArchivedPage(0); }}
-              InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 200, '& .MuiInputBase-input': { pl: 1.5 } }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             <TextField
               size="small"
@@ -970,8 +1004,10 @@ const Dashboard: React.FC = () => {
               label="To"
               value={archiveDateTo}
               onChange={(e) => { setArchiveDateTo(e.target.value); setArchivedPage(0); }}
-              InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 200, '& .MuiInputBase-input': { pl: 1.5 } }}
+              slotProps={{
+                inputLabel: { shrink: true }
+              }}
             />
             {isAuthenticated && (
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -1000,11 +1036,21 @@ const Dashboard: React.FC = () => {
           </Box>
           
           {archivedNets.length === 0 ? (
-            <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+            <Typography
+              sx={{
+                color: "text.secondary",
+                py: 4,
+                textAlign: 'center'
+              }}>
               No archived or cancelled nets found
             </Typography>
           ) : filteredArchivedNets.length === 0 ? (
-            <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+            <Typography
+              sx={{
+                color: "text.secondary",
+                py: 4,
+                textAlign: 'center'
+              }}>
               No nets match your search
             </Typography>
           ) : (
@@ -1057,104 +1103,109 @@ const Dashboard: React.FC = () => {
                   {(archivedPerPage === -1 ? filteredArchivedNets : filteredArchivedNets.slice(archivedPage * archivedPerPage, (archivedPage + 1) * archivedPerPage)).map((net) => {
                     const isCancelled = net.status === 'cancelled';
                     return (
-                    <TableRow key={net.id} hover>
-                      <TableCell>
-                        {net.name}
-                        {isDemoNet(net) && <> <DemoChip net={net} preferUtc={user?.prefer_utc} /></>}
-                        {isCancelled && net.cancel_reason && (
-                          <Typography variant="caption" color="text.secondary" display="block">
-                            {net.cancel_reason}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          label={isCancelled ? 'Cancelled' : 'Archived'}
-                          color={isCancelled ? 'warning' : 'default'}
-                          variant={isCancelled ? 'filled' : 'outlined'}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {net.owner_callsign || 'Unknown'}
-                        {net.owner_name && ` (${net.owner_name})`}
-                      </TableCell>
-                      <TableCell align="center">{net.check_in_count ?? 0}</TableCell>
-                      <TableCell>
-                        {(net.closed_at || net.cancelled_at)
-                          ? formatDateTime((net.closed_at || net.cancelled_at)!, user?.prefer_utc || false)
-                          : 'N/A'}
-                      </TableCell>
-                      <TableCell align="right">
-                        <Tooltip title="View net">
-                          <IconButton
+                      <TableRow key={net.id} hover>
+                        <TableCell>
+                          {net.name}
+                          {isDemoNet(net) && <> <DemoChip net={net} preferUtc={user?.prefer_utc} /></>}
+                          {isCancelled && net.cancel_reason && (
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: "text.secondary",
+                                display: "block"
+                              }}>
+                              {net.cancel_reason}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
                             size="small"
-                            color="primary"
-                            onClick={() => {
-                              setShowArchived(false);
-                              navigate(`/nets/${net.id}`);
-                            }}
-                          >
-                            <SearchIcon />
-                          </IconButton>
-                        </Tooltip>
-                        {/* A cancelled net never ran, so there's no log to export or report on */}
-                        {!isCancelled && (
-                          <>
-                            <Tooltip title="Export log">
-                              <IconButton
-                                size="small"
-                                onClick={() => handleExportCSV(net)}
-                              >
-                                <DownloadIcon />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Net report (PDF)">
-                              <IconButton
-                                size="small"
-                                onClick={() => navigate(`/nets/${net.id}/report`)}
-                              >
-                                <PictureAsPdfIcon />
-                              </IconButton>
-                            </Tooltip>
-                          </>
-                        )}
-                        {actionsFor(net).lifecycle && (
-                          isCancelled ? (
-                            <Tooltip title="Restore net">
-                              <IconButton
-                                size="small"
-                                color="warning"
-                                onClick={() => handleRestore(net)}
-                              >
-                                <UnarchiveIcon />
-                              </IconButton>
-                            </Tooltip>
-                          ) : (
-                            <Tooltip title="Unarchive net">
-                              <IconButton
-                                size="small"
-                                color="warning"
-                                onClick={() => handleUnarchive(net)}
-                              >
-                                <UnarchiveIcon />
-                              </IconButton>
-                            </Tooltip>
-                          )
-                        )}
-                        {user?.role === 'admin' && (
-                          <Tooltip title="Delete net">
+                            label={isCancelled ? 'Cancelled' : 'Archived'}
+                            color={isCancelled ? 'warning' : 'default'}
+                            variant={isCancelled ? 'filled' : 'outlined'}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          {net.owner_callsign || 'Unknown'}
+                          {net.owner_name && ` (${net.owner_name})`}
+                        </TableCell>
+                        <TableCell align="center">{net.check_in_count ?? 0}</TableCell>
+                        <TableCell>
+                          {(net.closed_at || net.cancelled_at)
+                            ? formatDateTime((net.closed_at || net.cancelled_at)!, user?.prefer_utc || false)
+                            : 'N/A'}
+                        </TableCell>
+                        <TableCell align="right">
+                          <Tooltip title="View net">
                             <IconButton
                               size="small"
-                              color="error"
-                              onClick={() => handleDeleteClick(net)}
+                              color="primary"
+                              onClick={() => {
+                                setShowArchived(false);
+                                navigate(`/nets/${net.id}`);
+                              }}
                             >
-                              <DeleteIcon />
+                              <SearchIcon />
                             </IconButton>
                           </Tooltip>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                          {/* A cancelled net never ran, so there's no log to export or report on */}
+                          {!isCancelled && (
+                            <>
+                              <Tooltip title="Export log">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleExportCSV(net)}
+                                >
+                                  <DownloadIcon />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Net report (PDF)">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => navigate(`/nets/${net.id}/report`)}
+                                >
+                                  <PictureAsPdfIcon />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
+                          {actionsFor(net).lifecycle && (
+                            isCancelled ? (
+                              <Tooltip title="Restore net">
+                                <IconButton
+                                  size="small"
+                                  color="warning"
+                                  onClick={() => handleRestore(net)}
+                                >
+                                  <UnarchiveIcon />
+                                </IconButton>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip title="Unarchive net">
+                                <IconButton
+                                  size="small"
+                                  color="warning"
+                                  onClick={() => handleUnarchive(net)}
+                                >
+                                  <UnarchiveIcon />
+                                </IconButton>
+                              </Tooltip>
+                            )
+                          )}
+                          {user?.role === 'admin' && (
+                            <Tooltip title="Delete net">
+                              <IconButton
+                                size="small"
+                                color="error"
+                                onClick={() => handleDeleteClick(net)}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
                 </TableBody>
@@ -1193,7 +1244,9 @@ const Dashboard: React.FC = () => {
         onClose={() => setDeleteConfirmOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         {isCancelFlow ? (
           <>
@@ -1240,13 +1293,17 @@ const Dashboard: React.FC = () => {
             <DialogContent>
               <DeleteNetWarning logDue={isLogDue(netToDelete)} />
               {netToDelete?.status === 'closed' ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   If you only want to clear this net out of the active list while keeping
                   the log for later, choose <strong>Archive</strong> instead. Archived
                   nets stay searchable and can be restored at any time.
                 </Typography>
               ) : netToDelete?.status === 'active' || netToDelete?.status === 'lobby' ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   If you'd rather keep the log for the record, choose
                   {' '}<strong>Close &amp; Archive</strong>. The net is closed normally
                   (a complete log is emailed to you), then immediately archived so it
@@ -1254,7 +1311,9 @@ const Dashboard: React.FC = () => {
                   is preserved and downloadable.
                 </Typography>
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   If you'd rather keep the log for the record, close the net first and
                   then archive it &mdash; archiving hides the net from the active list
                   but preserves every check-in and message.
@@ -1338,7 +1397,9 @@ const Dashboard: React.FC = () => {
       </Dialog>
 
       {/* ========== EMAIL SUBSCRIBERS DIALOG ========== */}
-      <Dialog open={emailDialogOpen} onClose={() => setEmailDialogOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+      <Dialog open={emailDialogOpen} onClose={() => setEmailDialogOpen(false)} maxWidth="sm" fullWidth slotProps={{
+        paper: { sx: { m: { xs: 1, sm: 4 } } }
+      }}>
         <DialogTitle>Email Subscribers - {emailNet?.name}</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>

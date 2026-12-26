@@ -97,7 +97,12 @@ const LinkedSignInsSection: React.FC = () => {
       <Typography variant="h6" gutterBottom>
         Google, Microsoft and other sign-ins
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Sign in with an account you already have. Your email link and password keep working.
       </Typography>
       {result && <Alert severity={result.severity} sx={{ mb: 2 }}>{result.text}</Alert>}

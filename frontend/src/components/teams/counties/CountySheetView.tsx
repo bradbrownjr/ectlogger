@@ -10,10 +10,14 @@ import { BACKUP_POWER_LABELS } from '../../../utils/teamLocations';
 
 // ---------- One line of the sheet: what it is, and what it says ----------
 function Line({ label, children }: { label: string; children: ReactNode }) {
-  return <Box data-pdf-avoid-break sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, columnGap: 2, py: 0.75, borderBottom: 1, borderColor: 'divider' }}>
-    <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-    <Typography component="dd" sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{children || <Box component="span" sx={{ color: 'text.secondary' }}>{NOT_STATED}</Box>}</Typography>
-  </Box>;
+  return (
+    <Box data-pdf-avoid-break sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, columnGap: 2, py: 0.75, borderBottom: 1, borderColor: 'divider' }}>
+      <Typography component="dt" variant="body2" sx={{
+        color: "text.secondary"
+      }}>{label}</Typography>
+      <Typography component="dd" sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{children || <Box component="span" sx={{ color: 'text.secondary' }}>{NOT_STATED}</Box>}</Typography>
+    </Box>
+  );
 }
 
 // ---------- The EC or an alternate. Contact details only with that person's consent ----------
@@ -46,7 +50,11 @@ function EocLine({ eoc }: { eoc: SiteRadio & { name?: string } }) {
 // team here. What isn't known is said, never left blank. printing shows
 // contact details that Public mode hides on screen.
 export default function CountySheetView({ row, printing = false }: { row: SectionCountyRow; printing?: boolean }) {
-  if (row.source === 'not_shared') return <Typography color="text.secondary">This team doesn&apos;t share its county sheet.</Typography>;
+  if (row.source === 'not_shared') return (
+    <Typography sx={{
+      color: "text.secondary"
+    }}>This team doesn&apos;t share its county sheet.</Typography>
+  );
   const { sheet } = row;
   const typed = sheet?.fields ?? row.section_fields;
   return <Box component="dl" sx={{ m: 0 }}>

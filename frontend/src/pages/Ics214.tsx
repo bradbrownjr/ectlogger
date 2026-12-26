@@ -206,7 +206,9 @@ const Ics214Page: React.FC = () => {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h5" component="h1">ICS-214 Activity Log</Typography>
-          <Typography color="text.secondary">
+          <Typography sx={{
+            color: "text.secondary"
+          }}>
             Filled in from the net's log. Change what you need, then download it.
           </Typography>
         </Box>
@@ -235,25 +237,53 @@ const Ics214Page: React.FC = () => {
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Grid container spacing={2}>
               {HEADER_FIELDS.slice(0, 1).map(({ key, label }) => (
-                <Grid item xs={12} md={6} key={key}>
+                <Grid
+                  key={key}
+                  size={{
+                    xs: 12,
+                    md: 6
+                  }}>
                   <TextField fullWidth size="small" label={label} value={header[key] ?? ''}
-                    onChange={(e) => setHeaderField(key, e.target.value)} inputProps={{ maxLength: 200 }} />
+                    onChange={(e) => setHeaderField(key, e.target.value)} slotProps={{
+                    htmlInput: { maxLength: 200 }
+                  }} />
                 </Grid>
               ))}
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid
+                size={{
+                  xs: 12,
+                  sm: 6,
+                  md: 3
+                }}>
                 <TextField fullWidth size="small" type="datetime-local" label={`2. From${timeZoneNote}`}
-                  InputLabelProps={{ shrink: true }} value={isoToInput(header.period_from, preferUtc)}
-                  onChange={(e) => setHeaderField('period_from', inputToIso(e.target.value, preferUtc))} />
+                  value={isoToInput(header.period_from, preferUtc)} onChange={(e) => setHeaderField('period_from', inputToIso(e.target.value, preferUtc))}
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }} />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid
+                size={{
+                  xs: 12,
+                  sm: 6,
+                  md: 3
+                }}>
                 <TextField fullWidth size="small" type="datetime-local" label={`2. To${timeZoneNote}`}
-                  InputLabelProps={{ shrink: true }} value={isoToInput(header.period_to, preferUtc)}
-                  onChange={(e) => setHeaderField('period_to', inputToIso(e.target.value, preferUtc))} />
+                  value={isoToInput(header.period_to, preferUtc)} onChange={(e) => setHeaderField('period_to', inputToIso(e.target.value, preferUtc))}
+                  slotProps={{
+                    inputLabel: { shrink: true }
+                  }} />
               </Grid>
               {HEADER_FIELDS.slice(1).map(({ key, label, helper }) => (
-                <Grid item xs={12} md={key.startsWith('prepared') ? 6 : 4} key={key}>
+                <Grid
+                  key={key}
+                  size={{
+                    xs: 12,
+                    md: key.startsWith('prepared') ? 6 : 4
+                  }}>
                   <TextField fullWidth size="small" label={label} helperText={helper} value={header[key] ?? ''}
-                    onChange={(e) => setHeaderField(key, e.target.value)} inputProps={{ maxLength: 200 }} />
+                    onChange={(e) => setHeaderField(key, e.target.value)} slotProps={{
+                    htmlInput: { maxLength: 200 }
+                  }} />
                 </Grid>
               ))}
             </Grid>
@@ -261,7 +291,12 @@ const Ics214Page: React.FC = () => {
 
           {/* ========== BLOCK 6: RESOURCES ASSIGNED ========== */}
           <Typography variant="h6" component="h2" sx={{ mb: 1 }}>6. Resources assigned</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             Everyone who took part, in person included. Untick anyone who doesn't belong on the form.
           </Typography>
           <TableContainer component={Paper} variant="outlined" sx={{ mb: 3 }}>
@@ -279,12 +314,18 @@ const Ics214Page: React.FC = () => {
                   <TableRow key={r.key} sx={r.hidden ? { opacity: 0.5 } : undefined}>
                     <TableCell padding="checkbox">
                       <Checkbox checked={!r.hidden} onChange={(e) => setResource(r.key, { hidden: !e.target.checked })}
-                        inputProps={{ 'aria-label': `Put ${r.callsign} on the form` }} />
+                        slotProps={{
+                          input: { 'aria-label': `Put ${r.callsign} on the form` }
+                        }} />
                     </TableCell>
                     <TableCell sx={{ minWidth: 180 }}>
                       <TextField size="small" variant="standard" fullWidth value={r.name} placeholder={r.callsign}
                         onChange={(e) => setResource(r.key, { name: e.target.value })}
-                        InputProps={{ endAdornment: <Typography variant="caption" color="text.secondary">{r.callsign}</Typography> }} />
+                        slotProps={{
+                          input: { endAdornment: <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{r.callsign}</Typography> }
+                        }} />
                     </TableCell>
                     <TableCell sx={{ minWidth: 140 }}>
                       <TextField size="small" variant="standard" fullWidth value={r.position}
@@ -302,7 +343,12 @@ const Ics214Page: React.FC = () => {
 
           {/* ========== BLOCK 7: ACTIVITY LOG ========== */}
           <Typography variant="h6" component="h2" sx={{ mb: 1 }}>7. Activity log</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             Each line comes from the net's log. Untick a line to leave it off, or reword it. Add what happened off the air below.
           </Typography>
           <TableContainer component={Paper} variant="outlined" sx={{ mb: 2 }}>
@@ -323,7 +369,9 @@ const Ics214Page: React.FC = () => {
                       <TableCell padding="checkbox">
                         {l.kind !== 'entry' && (
                           <Checkbox checked={!l.hidden} onChange={(e) => setLine(l.key, { hidden: !e.target.checked })}
-                            inputProps={{ 'aria-label': 'Put this line on the form' }} />
+                            slotProps={{
+                              input: { 'aria-label': 'Put this line on the form' }
+                            }} />
                         )}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap', verticalAlign: 'top', pt: 1.25 }}>
@@ -334,16 +382,28 @@ const Ics214Page: React.FC = () => {
                       <TableCell sx={{ width: '100%' }}>
                         {editing ? (
                           <TextField size="small" fullWidth multiline autoFocus value={draftText}
-                            onChange={(e) => setDraftText(e.target.value)} inputProps={{ maxLength: 2000 }} />
+                            onChange={(e) => setDraftText(e.target.value)} slotProps={{
+                            htmlInput: { maxLength: 2000 }
+                          }} />
                         ) : (
                           <>
                             {l.text}
                             {/* Shows when a logged line was reworded */}
                             {l.kind !== 'entry' && l.text !== l.default_text && (
-                              <Typography variant="caption" color="text.secondary" display="block">Log: {l.default_text}</Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: "text.secondary",
+                                  display: "block"
+                                }}>Log: {l.default_text}</Typography>
                             )}
                             {l.kind === 'entry' && (
-                              <Typography variant="caption" color="text.secondary" display="block">Added by hand</Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: "text.secondary",
+                                  display: "block"
+                                }}>Added by hand</Typography>
                             )}
                           </>
                         )}
@@ -395,13 +455,19 @@ const Ics214Page: React.FC = () => {
 
           {/* ========== ADD A LINE ========== */}
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-            <Typography variant="subtitle1" fontWeight={600} gutterBottom>Add a line</Typography>
+            <Typography variant="subtitle1" gutterBottom sx={{
+              fontWeight: 600
+            }}>Add a line</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
-              <TextField size="small" type="datetime-local" label={`Date and time${timeZoneNote}`} InputLabelProps={{ shrink: true }}
-                value={newAt} onChange={(e) => setNewAt(e.target.value)} />
+              <TextField size="small" type="datetime-local" label={`Date and time${timeZoneNote}`} value={newAt}
+                onChange={(e) => setNewAt(e.target.value)} slotProps={{
+                inputLabel: { shrink: true }
+              }} />
               <TextField size="small" label="What happened" placeholder="Briefed shelter managers at the EOC"
                 value={newText} onChange={(e) => setNewText(e.target.value)} sx={{ flex: 1, minWidth: 240 }}
-                inputProps={{ maxLength: 2000 }} />
+                slotProps={{
+                  htmlInput: { maxLength: 2000 }
+                }} />
               <Button variant="contained" disabled={!newText.trim()} onClick={async () => {
                 if (await writeEntry(null, newAt, newText)) setNewText('');
               }}>Add</Button>

@@ -53,7 +53,9 @@ const LongStaysDialog: React.FC<LongStaysDialogProps> = ({ open, netId, preferUt
 
   return (
     <Dialog open={open} onClose={saving ? undefined : close} maxWidth="sm" fullWidth
-      PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+      slotProps={{
+        paper: { sx: { m: { xs: 1, sm: 4 } } }
+      }}>
       <DialogTitle>Check-out times</DialogTitle>
       <DialogContent>
         {/* Loading, failed, or nobody left to ask about */}
