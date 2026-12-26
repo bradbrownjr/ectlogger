@@ -903,9 +903,9 @@ its own rather than bundled into this.
 | N1GSK — George Kaczowka | Net participant (mobile user), Maine Dirigo Net |
 | N1KWG — Ken Geddes | NH ARES Assistant SEC (SKYWARN), Greater Manchester ARES |
 | NA1T — Steve | Emergency Coordinator, Greater Nashua ARES |
-| KC1HBM — Peter | Net control and feedback |
+| KC1HBM — Peter | Net staff, ME Dirigo Net and WSSM |
 | KD1OM — Steve Jordan | WSSM, accounts and schedules |
-| W1WNS — Wayne Maxwell | Net staff, WSSM |
+| W1WNS — Wayne Maxwell | Net staff, Strafford County (NH) ARES net |
 | WO1J — Peter Fulton | GYX SKYWARN |
 | realkinetix (GitHub) | Runs ECTLogger on their own server |
 | KC1JMH — Brad Brown | Developer / net manager / WSSM Club Secretary / Cumberland County ARES EC |
