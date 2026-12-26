@@ -119,6 +119,11 @@ function TeamHoursPage() {
           to={`/teams/${teamId}/report${periodMode(period) === 'month' || period === 'last-month' ? `?month=${data.period}` : ''}`}>
           Monthly report
         </Button>}
+        {/* Shows on a Maine team, to its administrators and whole-team roster managers. */}
+        {data.actions.cert_report && <Button component={RouterLink} variant="outlined" startIcon={<DescriptionOutlinedIcon />} sx={{ minHeight: 44 }}
+          to={`/teams/${teamId}/cert-report`}>
+          Annual CERT report
+        </Button>}
       </Box>}
     </Stack></Paper>}
 

@@ -71,6 +71,7 @@ const TeamSetup = teamsPage('TeamSetup');
 const TeamRoster = teamsPage('TeamRoster');
 const TeamHours = teamsPage('TeamHours');
 const TeamMonthlyReport = teamsPage('TeamMonthlyReport');
+const TeamCertReport = teamsPage('TeamCertReport');
 const TeamImports = teamsPage('TeamImports');
 const TeamImportBatch = teamsPage('TeamImportBatch');
 const MemberProfile = teamsPage('MemberProfile');
@@ -392,6 +393,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
             <Route path="/teams/:teamId/hours" element={<TeamHours />} />
             <Route path="/teams/:teamId/report" element={<TeamMonthlyReport />} />
+            <Route path="/teams/:teamId/cert-report" element={<TeamCertReport />} />
             <Route path="/teams/:teamId/roster/import" element={<TeamImports />} />
             <Route path="/teams/:teamId/roster/import/:batchId" element={<TeamImportBatch />} />
             <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />

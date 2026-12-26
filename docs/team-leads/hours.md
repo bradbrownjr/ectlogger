@@ -24,7 +24,7 @@ Dates are in the team's time zone. The period is part of the page's address, so 
 
 The page shows the totals, then **People**, then **Activities**. Click an activity to see who was on it. External guests are listed separately and are not in the team's totals.
 
-For ARRL's Form 2, click **Monthly report** on this page. See [Monthly report](/docs/team-leads/monthly-report/).
+For ARRL's Form 2, click **Monthly report** on this page. See [Monthly report](/docs/team-leads/monthly-report/). On a team in Maine, **Annual CERT report** is beside it. See [Annual CERT report](/docs/team-leads/cert-report/).
 
 Time from imported activities appears here too. See [Importing past activities](/docs/team-leads/importing-past-activities/).
 

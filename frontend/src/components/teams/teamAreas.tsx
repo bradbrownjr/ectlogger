@@ -102,7 +102,7 @@ export function teamAreaAt(pathname: string, search: string, hash: string): stri
   const match = /^\/teams\/\d+(?:\/([^/]+))?\/?$/.exec(pathname);
   if (!match || (match[1] === 'manage' && new URLSearchParams(search).get('tab'))) return undefined;
   const path = match[1] ?? '';
-  if (path === 'apply' || path === 'report') return undefined;
+  if (path === 'apply' || path === 'report' || path === 'cert-report') return undefined;
   if (path !== 'activities') return path;
   const section = Object.values(activitySections).includes(hash.slice(1)) ? hash.slice(1) : activitySections.open;
   return `activities#${section}`;
