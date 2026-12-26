@@ -191,6 +191,14 @@ def questions(monkeypatch):
 NOW = datetime.now(timezone.utc).replace(microsecond=0)  # one clock for a whole test
 
 
+@pytest.fixture(autouse=True)
+def _read_the_clock():
+    """Read for each test: the file is loaded minutes before its tests run in
+    a long suite, and an email that says 28h 0m would say 28h 7m."""
+    global NOW
+    NOW = datetime.now(timezone.utc).replace(microsecond=0)
+
+
 def hours_ago(hours):
     return NOW - timedelta(hours=hours)
 
