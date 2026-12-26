@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import List, Optional
 
-from app.models import CheckIn, StationStatus
+from app.models import CheckIn, Net, StationStatus
 from app.services.station_place import place_key
 
 # A move stamps the old row's check-out and the new row's check-in moments
@@ -39,11 +39,22 @@ def as_utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+def opened_at(net: Net, first_check_in: Optional[datetime]) -> Optional[datetime]:
+    """When *net* began taking check-ins, which nothing records by itself. A
+    lobby opened by hand checks in whoever opened it, and one that opened
+    itself did so this long before the start. Not Net.created_at when any of
+    these is known: a schedule makes its nets a day ahead."""
+    times = [net.started_at, first_check_in]
+    if net.lobby_opened_automatically and net.scheduled_start_time and net.auto_lobby_minutes is not None:
+        times.append(as_utc(net.scheduled_start_time) - timedelta(minutes=net.auto_lobby_minutes))
+    return min((as_utc(t) for t in times if t is not None), default=net.created_at)
+
+
 def entered_time(queued_seconds: Optional[float], opened: Optional[datetime],
                  now: Optional[datetime] = None) -> Optional[datetime]:
     """When a queued check-in was entered. The device sends how long ago that
     was, never its own clock time. None (use the time it arrived) when that
-    falls before the net existed: the device's clock was corrected while the
+    falls before the net opened: the device's clock was corrected while the
     entry waited."""
     if queued_seconds is None:
         return None

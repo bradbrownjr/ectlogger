@@ -3350,7 +3350,8 @@ There is no WebSocket message for it: the popover refetches when the 10 s stats 
   and every 15 s, from any page, one window at a time (Web Locks). Its requests are
   background requests. It sends only entries of the account that typed them.
 - **Time.** The device sends `queued_seconds`, how long ago it was typed, never its clock
-  time. An age from before the net was created is ignored and the arrival time used.
+  time. An age from before the net opened (`opened_at`) is ignored and the arrival
+  time used. Don't compare with `Net.created_at`: a schedule makes its nets a day ahead.
 - **Placement.** The entry is judged against the station's rows as they were when it was
   typed (`station_at`): the usual rule then says duplicate, recheck, or move. A duplicate
   joins the row already there (`merge_into`): the earlier time, blanks filled, nothing

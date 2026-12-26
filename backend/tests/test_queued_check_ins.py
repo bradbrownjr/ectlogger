@@ -23,8 +23,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import ChatMessage, CheckIn, CheckInRevision, Frequency, NetRole, NetStatus, StationStatus, User
-from app.services.queued_check_ins import as_utc, entered_time, waited_label
+from app.models import ChatMessage, CheckIn, CheckInRevision, Frequency, Net, NetRole, NetStatus, StationStatus, User
+from app.services.queued_check_ins import as_utc, entered_time, opened_at, waited_label
 from tests.conftest import auth_headers
 from tests.test_site_coverage import SITES, _net
 
@@ -45,7 +45,8 @@ async def _send(client, net, user, entry):
 
 async def _running_net(db, owner, hours=3):
     net, _, _ = await _net(db, owner)
-    net.created_at = datetime.now(UTC) - timedelta(hours=hours)
+    net.started_at = datetime.now(UTC) - timedelta(hours=hours)
+    net.created_at = net.started_at - timedelta(days=1)  # as a schedule makes them
     await db.commit()
     return net
 
@@ -83,9 +84,25 @@ def test_entered_time():
     opened = now - timedelta(hours=1)
     assert entered_time(None, opened, now) is None
     assert entered_time(600, opened, now) == now - timedelta(minutes=10)
-    # From before the net existed: the device's clock was wrong, so not used
+    # From before the net opened: the device's clock was wrong, so not used
     assert entered_time(7200, opened, now) is None
     assert entered_time(1e18, opened, now) is None
+
+
+def test_opened_at():
+    start = datetime(2026, 12, 26, 0, 0, tzinfo=UTC)
+    net = Net(created_at=start - timedelta(days=1), scheduled_start_time=start, auto_lobby_minutes=30)
+    # Nothing says when: the net's own row is all there is
+    assert opened_at(net, None) == net.created_at
+    # Opened by hand, which checks in whoever opened it; then started
+    first = start - timedelta(minutes=50)
+    assert opened_at(net, first.replace(tzinfo=None)) == first
+    net.started_at = start
+    assert opened_at(net, first) == first
+    assert opened_at(net, None) == start
+    # Opened itself, with nobody checked in until after the start
+    net.lobby_opened_automatically = True
+    assert opened_at(net, start + timedelta(minutes=5)) == start - timedelta(minutes=30)
 
 
 def test_waited_label():
@@ -194,6 +211,16 @@ async def test_logged_when_it_was_typed(client, db, owner):
 async def test_a_wrong_device_clock_logs_it_now(client, db, owner):
     net = await _running_net(db, owner, hours=1)
     assert (await _send(client, net, owner, _entry(60 * 24 * 365))).status_code == 201
+    [row] = await _rows(db, net)
+    assert _ago(row.checked_in_at) < 1
+
+
+@pytest.mark.asyncio
+async def test_never_logged_before_the_net_opened(client, db, owner):
+    """The net was made a day ahead, so a device clock corrected by a few
+    hours while the entry waited still falls after it was created."""
+    net = await _running_net(db, owner, hours=1)
+    assert (await _send(client, net, owner, _entry(5 * 60))).status_code == 201
     [row] = await _rows(db, net)
     assert _ago(row.checked_in_at) < 1
 

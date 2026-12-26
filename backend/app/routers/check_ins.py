@@ -21,7 +21,7 @@ from app.permissions import (
 from app.auth import decrypt_mfa_secret, current_totp_codes
 from app.services.live_location import live_location_for_check_in
 from app.services.net_blocks import blocked_on_net
-from app.services.queued_check_ins import as_utc, entered_time, left_at, merge_into, same_as_next, station_at, waited_label
+from app.services.queued_check_ins import as_utc, entered_time, left_at, merge_into, opened_at, same_as_next, station_at, waited_label
 from app.services.team_nets import (
     TEAM_ONLY_CHANGE_REFUSED, TEAM_ONLY_CHECK_IN_REFUSED, keeps_to_team, may_take_part,
 )
@@ -218,6 +218,12 @@ async def _settle_frequencies(db: AsyncSession, net: Net, check_in: CheckIn, upd
         update_data['available_frequency_ids'] = available
 
 
+async def _first_check_in(db: AsyncSession, net_id: int) -> Optional[datetime]:
+    return (await db.execute(
+        select(func.min(CheckIn.checked_in_at)).where(CheckIn.net_id == net_id, CheckIn.time_not_recorded == False)  # noqa: E712
+    )).scalar_one_or_none()
+
+
 async def _held_log_time(db: AsyncSession, net: Net, given: Optional[datetime]) -> Optional[datetime]:
     """When a station added to a held log was on the net, or None when
     nobody recorded it. A time has to fall within the net: from its start
@@ -226,9 +232,7 @@ async def _held_log_time(db: AsyncSession, net: Net, given: Optional[datetime]) 
     if given is None:
         return None
     given = given if given.tzinfo else given.replace(tzinfo=UTC)
-    first = (await db.execute(
-        select(func.min(CheckIn.checked_in_at)).where(CheckIn.net_id == net.id, CheckIn.time_not_recorded == False)  # noqa: E712
-    )).scalar_one_or_none()
+    first = await _first_check_in(db, net.id)
     bounds = [t if t.tzinfo else t.replace(tzinfo=UTC) for t in (net.started_at, first) if t is not None]
     closed = net.closed_at if net.closed_at.tzinfo else net.closed_at.replace(tzinfo=UTC)
     if (bounds and given < min(bounds)) or given > closed:
@@ -339,7 +343,9 @@ async def create_check_in(
     # "Not recorded" (stamped with the net's close, so it sorts last). On a
     # running net a check-in is always stamped as it happens.
     # One that waited for a connection is logged at the time it was typed.
-    entered_at = entered_time(check_in_data.queued_seconds, net.created_at)
+    entered_at = None
+    if queued:
+        entered_at = entered_time(check_in_data.queued_seconds, opened_at(net, await _first_check_in(db, net_id)))
     if entered_at is not None and log_being_finished and entered_at > as_utc(net.closed_at):
         raise HTTPException(status_code=400, detail="The net had closed when this was entered.")
     held_time = await _held_log_time(db, net, check_in_data.checked_in_at) \
