@@ -14,10 +14,16 @@ interface StatusHelperContext {
   // Account and callsign-only roles merged (utils/stationRoles.ts), so a
   // station with no account that holds NCS gets the crown too.
   netRoles: StationRole[];
-  checkIns: any[];
   // NCS roles sorted by assigned_at (for primary vs secondary crown logic).
   ncsRoles: any[];
+  // Whether the first of them is checked in (isPrimaryNcsCheckedIn below).
+  primaryNcsCheckedIn: boolean;
 }
+
+// Whether the first-assigned NCS has a check-in here that isn't checked out.
+// Until they do, a second NCS shows the crown.
+export const isPrimaryNcsCheckedIn = (ncsRoles: any[], checkIns: any[]): boolean =>
+  ncsRoles.length > 0 && checkIns.some((c) => roleMatchesCheckIn(ncsRoles[0], c) && c.status !== 'checked_out');
 
 // Short text label for a status. Pairs with the emoji icon in the status
 // select so new NCS users don't have to memorize the icon legend (e.g.,
@@ -66,8 +72,8 @@ export interface CheckInStatusHelpers {
 
 export function getCheckInStatusHelpers({
   netRoles,
-  checkIns,
   ncsRoles,
+  primaryNcsCheckedIn,
 }: StatusHelperContext): CheckInStatusHelpers {
   // A role badge (crown / 2nd crown / clipboard) describes the standing role
   // a station holds, not what it is doing right now, so it only takes over
@@ -94,9 +100,7 @@ export function getCheckInStatusHelpers({
         // crown, and it demoted the real NCS to secondary).
         const ncsIndex = ncsRoles.findIndex((r: any) => r.is_active !== false && roleMatchesCheckIn(r, checkIn));
         if (ncsIndex > 0) {
-          const primaryNCS = ncsRoles[0];
-          const primaryCheckedIn = checkIns.some(c => roleMatchesCheckIn(primaryNCS, c) && c.status !== 'checked_out');
-          if (primaryCheckedIn) {
+          if (primaryNcsCheckedIn) {
             return '🤴';
           }
         }
@@ -134,9 +138,7 @@ export function getCheckInStatusHelpers({
         // Check if this is a secondary NCS (not first in the list)
         const ncsIndex = ncsRoles.findIndex((r: any) => r.is_active !== false && roleMatchesCheckIn(r, checkIn));
         if (ncsIndex > 0) {
-          const primaryNCS = ncsRoles[0];
-          const primaryCheckedIn = checkIns.some(c => roleMatchesCheckIn(primaryNCS, c) && c.status !== 'checked_out');
-          if (primaryCheckedIn) {
+          if (primaryNcsCheckedIn) {
             return '2nd NCS - assists primary Net Control Station';
           }
         }
@@ -165,9 +167,7 @@ export function getCheckInStatusHelpers({
   const getNcsIcon = (checkIn: any) => {
     const ncsIndex = ncsRoles.findIndex((r: any) => r.is_active !== false && roleMatchesCheckIn(r, checkIn));
     if (ncsIndex > 0) {
-      const primaryNCS = ncsRoles[0];
-      const primaryCheckedIn = checkIns.some(c => roleMatchesCheckIn(primaryNCS, c) && c.status !== 'checked_out');
-      if (primaryCheckedIn) return '🤴';
+      if (primaryNcsCheckedIn) return '🤴';
     }
 
     return '👑';

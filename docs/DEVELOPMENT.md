@@ -523,6 +523,19 @@ grid for a town costs the map no precision.
 
 ---
 
+## Keeping the check-in list quick
+
+The net page redraws for many reasons that don't touch the list: a key in the check-in form, the once-a-second clock, a dialog opening. Until 2026-12-25 every one of them redrew every station, twice (the phone list was drawn on a desktop too, hidden by CSS), so with 100 stations a key took over a second to appear (GitHub #26). Measured with 100 made-up stations after the fix: about 0.1 s a key, the same as with 10.
+
+What keeps it that way:
+
+- `CheckInTable` and `CheckInMobileList` are memoized, and so is each row (`CheckInTableRow`, `CheckInMobileRow`). A row compares its station by the check-ins in it (`stationRows.ts::sameRowProps`).
+- **What the list draws comes from `hooks/useCheckInListData.ts`**, shared by the net page and the popped-out window. Each helper is memoized on the data it reads. Lint checks those dependency lists (`react-hooks/exhaustive-deps`); never silence it there, because a missing one leaves an old color or icon on screen.
+- **Event handlers go through `hooks/useLatestHandlers.ts`**, which gives them one identity and always calls the newest. Never pass the list an inline arrow function, and never put a helper that is called while drawing through it.
+- A row gets its own values (`isOnline`, `isActiveSpeaker`, the values being typed in it), never the list they were looked up in.
+- `useNetData` keeps the object of every check-in the server sent back unchanged (`utils/reuseUnchanged.ts`), so one new station redraws one row.
+- Only the list for the current width is drawn.
+
 ## Stations, rechecks and logged contacts
 
 Every check-in, recheck included, is its own `CheckIn` row, because each is a

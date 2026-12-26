@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { netApi, checkInApi, channelMarkApi, userApi, netRoleApi, callsignRoleApi, BACKGROUND_REQUEST_CONFIG } from '../services/api';
 import type { ChannelMark } from '../utils/stationRows';
 import api from '../services/api';
+import { reuseUnchanged } from '../utils/reuseUnchanged';
 import useVisibilityAwareInterval from './useVisibilityAwareInterval';
 import type { CallsignRole } from '../utils/stationRoles';
 import {
@@ -107,8 +108,10 @@ export function useNetData(netId: string | undefined): UseNetDataResult {
         checkInApi.list(Number(netId), background),
         channelMarkApi.list(Number(netId), background),
       ]);
-      setCheckIns(response.data);
-      setChannelMarks(marks.data);
+      // Rows that came back the same keep their objects, so only what
+      // changed redraws (utils/reuseUnchanged.ts).
+      setCheckIns((prev) => reuseUnchanged(prev, response.data));
+      setChannelMarks((prev) => reuseUnchanged(prev, marks.data));
       // Corrections change the net revision as well as the check-in rows.
       if (net?.log_sent_at) await fetchNet(background);
     } catch (error) {

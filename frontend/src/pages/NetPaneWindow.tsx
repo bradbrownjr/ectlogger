@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import CheckInLegend from '../components/netview/CheckInLegend';
-import { fieldLabel, isRelayedByShown } from '../utils/checkInFields';
+import { fieldLabel } from '../utils/checkInFields';
 import { useDeleteCheckInPrompt } from '../hooks/useDeleteCheckInPrompt';
 import { formatFrequencyDisplay } from '../utils/frequencyList';
 import { useParams } from 'react-router-dom';
@@ -37,11 +37,9 @@ import { unconfirmedIds } from '../utils/longStays';
 import { useSiteCoverage } from '../hooks/useSiteCoverage';
 import SiteField, { netHasSites } from '../components/netview/SiteField';
 import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
-import { getCheckInActions, type LookupFilled } from '../components/netview/checkInActions';
-import { getCheckInStatusHelpers } from '../components/netview/checkInStatusHelpers';
-import { buildStaffRoleRank, compareCheckInsByRole } from '../components/netview/checkInSort';
-import { visibleStationRows } from '../utils/stationRows';
-import { activeNcsRoles, mergeStationRoles, roleMatchesCheckIn } from '../utils/stationRoles';
+import { getCheckInActions, type CheckInActions, type LookupFilled } from '../components/netview/checkInActions';
+import { useCheckInListData } from '../hooks/useCheckInListData';
+import { useLatestHandlers } from '../hooks/useLatestHandlers';
 import { useSneakInHighlight } from '../components/netview/sneakInHighlight';
 import { CheckInFormState } from '../components/netview/CheckInFormDialog';
 import { canHearApi } from '../services/api';
@@ -49,16 +47,8 @@ import { getNetActions } from '../utils/netActions';
 import { chatGraceMinutes } from '../utils/netLog';
 import { DEMO_NET_DELETED_NOTICE } from '../utils/demoNet';
 
-// NCS color palette for check-in row / frequency-chip coloring — duplicated
-// from NetView.tsx (a small static constant, not worth a shared module for).
-const NCS_COLORS = [
-  { bg: 'rgba(244, 67, 54, 0.15)', border: '#f44336', text: '#f44336' },
-  { bg: 'rgba(33, 150, 243, 0.15)', border: '#2196f3', text: '#2196f3' },
-  { bg: 'rgba(76, 175, 80, 0.15)', border: '#4caf50', text: '#4caf50' },
-  { bg: 'rgba(156, 39, 176, 0.15)', border: '#9c27b0', text: '#9c27b0' },
-  { bg: 'rgba(255, 152, 0, 0.15)', border: '#ff9800', text: '#ff9800' },
-  { bg: 'rgba(0, 188, 212, 0.15)', border: '#00bcd4', text: '#00bcd4' },
-];
+// The pop-out has no detach button and no profile popup.
+const noop = () => {};
 
 const PANE_LABELS: Record<string, string> = {
   chat: 'Chat',
@@ -140,7 +130,10 @@ const NetPaneWindow: React.FC = () => {
   const deletePrompt = useDeleteCheckInPrompt(getNetActions(net).block_station);
   // "Not confirmed" marks, as on the net page (plain text here)
   const { people: unconfirmedPeople } = useUnconfirmedStays(net, checkIns);
-  const unconfirmedCheckInIds = net?.long_stays_asked ? unconfirmedIds(unconfirmedPeople) : undefined;
+  const unconfirmedCheckInIds = useMemo(
+    () => (net?.long_stays_asked ? unconfirmedIds(unconfirmedPeople) : undefined),
+    [net?.long_stays_asked, unconfirmedPeople],
+  );
   const siteCoverage = useSiteCoverage(netId ? Number(netId) : null, !!net?.propagation_logging_enabled);
 
   // Which check-ins are currently mid-flash for having self-checked-in
@@ -205,6 +198,17 @@ const NetPaneWindow: React.FC = () => {
   const canHearReporterCheckInIds = useMemo(() => {
     return Array.from(new Set(canHearReports.map((r: any) => r.reporter_check_in_id)));
   }, [canHearReports]);
+
+  // What the check-in list draws, as on the net page. Hooks, so above the
+  // early return below.
+  const {
+    stationRoles, ncsRoles,
+    getStatusIcon, getStatusTooltip, getStatusLabel, getNcsIcon,
+    getNcsColor, getNcsColorForFrequency, getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows,
+  } = useCheckInListData({
+    net, checkIns, channelMarks, netRoles, callsignRoles, fieldDefinitions, frequencyIds: filteredFrequencyIds,
+  });
+  const keepIdentity = useLatestHandlers<CheckInActions>();
 
   if (!net) {
     return (
@@ -390,50 +394,8 @@ const NetPaneWindow: React.FC = () => {
     ? checkIns.find((ci: any) => ci.id === editOwnCheckInId) || null
     : null;
 
-  // Currently-active NCS only -- a stepped-down NCS's role row persists as
-  // inactive rather than being deleted (see toggle_self_net_role), so without
-  // this filter they'd keep the crown icon and stay pinned to the top below.
-  // Every station's role, account or callsign-only, for display. Permission
-  // checks about the signed-in user keep using netRoles (accounts only).
-  const stationRoles = mergeStationRoles(netRoles, callsignRoles);
-
-  // Includes stations with no account that hold NCS (credit only; see
-  // utils/stationRoles.ts), so they get the crown and sort with the staff.
-  const ncsRoles = activeNcsRoles(stationRoles);
-
-  // Rank by staffed role (NCS -> Logger -> Relay -> unstaffed), used to order
-  // the check-in list. See checkInSort.ts.
-  const staffRoleRank = buildStaffRoleRank(stationRoles);
-
-  const { getStatusIcon, getStatusTooltip, getStatusLabel, getNcsIcon } =
-    getCheckInStatusHelpers({ netRoles: stationRoles, checkIns, ncsRoles });
-
-  const getNcsColor = (station: { user_id?: number | null; callsign?: string | null }) => {
-    const index = ncsRoles.findIndex((r) => roleMatchesCheckIn(r, station));
-    return index >= 0 ? NCS_COLORS[index % NCS_COLORS.length] : null;
-  };
-
-  const getNcsColorForFrequency = (frequencyId: number) => {
-    const role = ncsRoles.find((r: any) => r.active_frequency_id === frequencyId);
-    if (role) {
-      const index = ncsRoles.indexOf(role);
-      return index >= 0 ? NCS_COLORS[index % NCS_COLORS.length] : null;
-    }
-    return null;
-  };
-
   // A built-in field's label, as the admin named it (utils/checkInFields.ts).
   const labelOf = (name: string) => fieldLabel(fieldDefinitions as any[], name);
-
-  const getEnabledCustomFields = () => {
-    return (fieldDefinitions as any[]).filter((field: any) =>
-      !field.is_builtin && net?.field_config?.[field.name]?.enabled
-    );
-  };
-
-  const isFieldRequired = (fieldName: string) => net?.field_config?.[fieldName]?.required ?? false;
-
-  const showRelayedBy = isRelayedByShown(net?.field_config, checkIns);
 
   const {
     handleCallsignLookup,
@@ -447,21 +409,14 @@ const NetPaneWindow: React.FC = () => {
     handleInlineBlur,
     handleSetActiveSpeaker,
     handleToggleHand,
-  } = getCheckInActions({
+  } = keepIdentity(getCheckInActions({
     netId, net, checkIns, netRoles: stationRoles, user, isOwner, isAdmin, owner,
     canManageCheckIns, userNetRole, ws,
     checkInForm, inlineEditingId, inlineEditValues, activeSpeakerId, inlineEditRowRef, lookupFilledRef,
     setCheckInForm, setToastMessage, setInlineEditingId, setInlineEditFocusField,
     setInlineEditValues, setCheckIns, setActiveSpeakerId, setNet, setFilteredFrequencyIds,
     fetchCheckIns, fetchNetRoles, askDelete: deletePrompt.ask,
-  });
-
-  // One row per station per place, the same list as the net page (utils/stationRows.ts).
-  const stationRows = visibleStationRows(checkIns, channelMarks, {
-    frequencyIds: filteredFrequencyIds,
-    alwaysShow: (row) => ncsRoles.some((r) => roleMatchesCheckIn(r, row)),
-    compare: (a, b) => compareCheckInsByRole(a, b, staffRoleRank, net?.mobile_priority_sort !== false),
-  });
+  }));
 
   const showCheckInForm = (net.status === 'active' || net.status === 'lobby') && canManageCheckIns;
 
@@ -493,7 +448,7 @@ const NetPaneWindow: React.FC = () => {
         getStatusTooltip={getStatusTooltip}
         getStatusLabel={getStatusLabel}
         getNcsIcon={getNcsIcon}
-        handleDetachCheckInList={() => {}}
+        handleDetachCheckInList={noop}
         handleStartInlineEdit={handleStartInlineEdit}
         handleInlineFieldChange={handleInlineFieldChange}
         handleInlineKeyDown={handleInlineKeyDown}
@@ -503,7 +458,7 @@ const NetPaneWindow: React.FC = () => {
         handleSetActiveSpeaker={handleSetActiveSpeaker}
         handleDeleteCheckIn={handleDeleteCheckIn}
         handleMarkChannel={handleMarkChannel}
-        setProfileUserId={() => {}}
+        setProfileUserId={noop}
         canReportCanHear={canReportCanHear}
         canHearReporterCheckInIds={canHearReporterCheckInIds}
         onOpenCanHearDialog={setCanHearDialogCheckInId}

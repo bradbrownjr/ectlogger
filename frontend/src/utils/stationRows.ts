@@ -77,6 +77,24 @@ export function groupStationRows<T extends StationRowSource>(rows: T[], marks: C
   });
 }
 
+const sameItems = (a: unknown[], b: unknown[]): boolean => a.length === b.length && a.every((item, i) => item === b[i]);
+
+/**
+ * For React.memo on a station's row: whether everything it draws is the same
+ * as last time. A group is built again with every change to the list, so two
+ * are compared by their check-ins and marks, which keep their objects while
+ * unchanged (utils/reuseUnchanged.ts); everything else in a group comes from
+ * those.
+ */
+export function sameRowProps<P extends { group: StationRow<any> }>(a: P, b: P): boolean {
+  const names = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof P>;
+  for (const name of names) {
+    if (name === 'group' ? a.group.key !== b.group.key || !sameItems(a.group.rows, b.group.rows) || !sameItems(a.group.marks, b.group.marks)
+      : !Object.is(a[name], b[name])) return false;
+  }
+  return true;
+}
+
 /** Whether a group is on any of these channels (the toolbar frequency filter). */
 export const stationRowOnAny = (group: StationRow<any>, frequencyIds: number[]): boolean =>
   frequencyIds.some((fid) => group.worked.includes(fid) || group.listed.includes(fid));
