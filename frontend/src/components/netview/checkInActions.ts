@@ -337,13 +337,17 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
         // check-in row keeps showing the old role icon forever (reported on the
         // ME Dirigo Net, 2026-09-06). The backend's own remove_net_role guard
         // already blocks removing the last active NCS from an active net.
-        if (checkIn.user_id && existingRole && (isOwner || isAdmin)) {
+        // Stepping away is a break, not a handover: the role stays, and is
+        // still there when the station comes back (checkIn.status is still
+        // the status before this change).
+        const onBreak = newStatus === 'away' || (previousStatus === 'away' && newStatus === 'checked_in');
+        if (checkIn.user_id && existingRole && !onBreak && (isOwner || isAdmin)) {
           await api.delete(`/nets/${netId}/roles/${existingRole.id}`);
           await fetchNetRoles();
         }
         // A callsign-only role grants nothing, so whoever may give one may
         // take it back (the server checks the same rule as assigning it).
-        if (!checkIn.user_id && existingRole?.callsign_only && net?.actions?.manage_roles) {
+        if (!checkIn.user_id && existingRole?.callsign_only && !onBreak && net?.actions?.manage_roles) {
           await callsignRoleApi.remove(Number(netId), existingRole.id);
           await fetchNetRoles();
         }

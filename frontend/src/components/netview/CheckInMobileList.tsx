@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fieldLabel, shownDetailFields } from '../../utils/checkInFields';
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useFollowArrivals, useOffscreenArrivalIndicator } from './sneakInHighlight';
@@ -6,14 +6,20 @@ import CheckInHeading, { RowNumberHeading } from './CheckInHeading';
 import { ListOrder } from '../../hooks/useCheckInListData';
 import OffscreenArrivalArrow from './OffscreenArrivalArrow';
 import { StationRow } from '../../utils/stationRows';
+import { ActionSlot, tableSlotsFor } from './CheckInRowActions';
 import CheckInMobileRow, { MobileRowSharedProps } from './CheckInMobileRow';
 
 // ========== CHECK-IN LIST TABLE 2: Mobile View ==========
 // The small-screen (xs only) check-in table. Intentionally simpler than the
 // desktop/detached tables: cells are read-only (no click-to-edit) so a
-// station's fields aren't changed by accident while scrolling a phone, and the
-// only per-row action is delete. Status can still be changed via the Select.
+// station's fields aren't changed by accident while scrolling a phone. Status
+// can still be changed via the Select, and net control has the same row actions
+// as on a desktop (CheckInRowActions.tsx).
 // Purely presentational — the parent owns all state, derived flags, and actions.
+
+// Room for every row action, finger-sized, beside the status and callsign. A
+// phone held upright has less, so the row's actions open from a menu there.
+const ROOM_FOR_ALL_ACTIONS = 560;
 
 // What each row also needs is in CheckInMobileRow.tsx::MobileRowSharedProps.
 interface CheckInMobileListProps extends MobileRowSharedProps {
@@ -25,10 +31,7 @@ interface CheckInMobileListProps extends MobileRowSharedProps {
   onlineUserIds: number[];
   activeSpeakerId: number | null;
   isFieldRequired: (fieldName: string) => boolean;
-  // "Can hear" propagation logging: whether the current user (NCS/Logger/Relay)
-  // may open the reporting dialog, which check-ins already have at least one
-  // report (for the row indicator), and the handler to open the dialog for a row.
-  canReportCanHear: boolean;
+  // Which check-ins already have at least one "can hear" report (for the row indicator).
   canHearReporterCheckInIds: number[];
   // Check-in ids currently playing the "sneak-in" arrival flash -- see
   // sneakInHighlight.ts.
@@ -58,6 +61,8 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   onRefreshRoles,
   onRefreshCheckIns,
   onDeleteCheckIn,
+  onToggleHand,
+  onSetActiveSpeaker,
   onMarkChannel,
   formatFrequencyDisplay,
   onShowProfile,
@@ -71,8 +76,8 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   onFixCheckOuts,
   sites,
 }) => {
-  // The Actions column is for staff acting on other stations' rows: delete
-  // (NCS/Logger) and "who can this station hear?" (Relay too, only on a net
+  // The Actions column is for staff acting on stations' rows: active speaker,
+  // hand, step away and delete (NCS/Logger) and "who can this station hear?" (Relay too, only on a net
   // that logs coverage). A station's own controls (hand, step away, I hear)
   // live in the toolbar. Until 2026-10-04 the column also appeared for
   // anyone with their own check-in, for a self "can hear" icon that only
@@ -80,6 +85,10 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   // an empty column on their own row and nothing on anyone else's.
   const showCanHear = !!net?.propagation_logging_enabled && canReportCanHear;
   const showActions = canManage || showCanHear;
+  // The same array while the buttons stay the same, as in CheckInTable.tsx.
+  const slotNames = tableSlotsFor(stationRows, { net, user, canManage, canReportCanHear, canEditOwn: false, staffOnly: true }).join(' ');
+  const tableSlots = useMemo(() => slotNames.split(' ').filter(Boolean) as ActionSlot[], [slotNames]);
+  const [compact, setCompact] = useState(true);
   // Every column, for the channels and timeline row under a station.
   const columnCount = 4 + (net?.field_config?.name?.enabled ? 1 : 0) + (net?.field_config?.location?.enabled ? 1 : 0)
     + (net?.section_net ? 1 : 0) + shownDetailFields(net?.field_config).length + getEnabledCustomFields().length
@@ -105,6 +114,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
     const update = () => {
       const maxScrollLeft = el.scrollWidth - el.clientWidth;
       setHasMoreToScroll(maxScrollLeft > 1 && el.scrollLeft < maxScrollLeft - 1);
+      if (el.clientWidth) setCompact(el.clientWidth < ROOM_FOR_ALL_ACTIONS);
     };
     update();
     el.addEventListener('scroll', update, { passive: true });
@@ -158,7 +168,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
         },
       },
     }}>
-      <Table size="small">
+      <Table size="small" sx={compact ? { '& td, & th': { px: 0.5 } } : undefined}>
         {/* Above the rows' pinned Actions cells (zIndex 1), which would otherwise be drawn over it */}
         <TableHead sx={{ position: 'sticky', top: 0, backgroundColor: 'background.default', zIndex: 2 }}>
           <TableRow>
@@ -213,8 +223,10 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
               stickyShadow={stickyShadow}
               registerRow={registerRow}
               columnCount={columnCount}
-              showCanHear={showCanHear}
               showActions={showActions}
+              tableSlots={tableSlots}
+              compact={compact}
+              canReportCanHear={canReportCanHear}
               sites={sites}
               net={net}
               netRoles={netRoles}
@@ -232,6 +244,8 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
               onRefreshRoles={onRefreshRoles}
               onRefreshCheckIns={onRefreshCheckIns}
               onDeleteCheckIn={onDeleteCheckIn}
+              onToggleHand={onToggleHand}
+              onSetActiveSpeaker={onSetActiveSpeaker}
               onMarkChannel={onMarkChannel}
               formatFrequencyDisplay={formatFrequencyDisplay}
               onShowProfile={onShowProfile}
