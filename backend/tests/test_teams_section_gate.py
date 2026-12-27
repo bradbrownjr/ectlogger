@@ -71,7 +71,7 @@ async def world(client, db):
     await gate.seed_roster_template(db, w)
     await gate.seed_tag_device(db, w)
     for cases in (gate.guide_gate_cases, gate.radio_plan_gate_cases, gate.callout_gate_cases, gate.coverage_gate_cases,
-                  gate.county_gate_cases, gate.procedure_gate_cases, gate.exercise_gate_cases):
+                  gate.county_gate_cases, gate.procedure_gate_cases, gate.exercise_gate_cases, gate.incident_gate_cases):
         await cases.seed(db, w, gate.NOW)
     await gate.sweep_gate_cases.seed(client, db, w)
     await gate.meeting_attendance_gate_cases.seed(db, w)

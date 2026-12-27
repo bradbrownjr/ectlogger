@@ -12,9 +12,11 @@ ONE = ROOT + "/{incident_id}"
 QUESTIONS = "/api/teams/{team_id}/status-questions"
 TOTALS = "/api/teams/{section_id}/net-check-ins"
 COUNTY = "/api/teams/{team_id}/section-net-check-ins"
-# Team B's incident, its net, and a board that could be attached; what a county told section S; who checked in for it.
-NAME, NET, BOARD, ANSWER, STATION = "incident-name-b-secret", "incident-net-b-secret", "incident-board-b-secret", "status-answer-s-secret", "N1GATESECRET"
-SECRETS = (NAME, NET, BOARD, ANSWER, STATION)
+# Team B's incident and a board that could be attached; what a county told section S; who checked in for it.
+# The net's name is public, like any net's. That it belongs to an incident is not.
+NET = "Gate incident net"
+NAME, BOARD, ANSWER, STATION = "incident-name-b-secret", "incident-board-b-secret", "status-answer-s-secret", "N1GATESECRET"
+SECRETS = (NAME, BOARD, ANSWER, STATION)
 FIELDS = {"name": "Wind storm", "kind": "real", "agency": None, "agency_reference": None}
 
 
