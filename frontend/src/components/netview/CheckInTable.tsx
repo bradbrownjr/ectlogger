@@ -50,10 +50,12 @@ interface CheckInTableProps extends CheckInRowSharedProps {
   highlightedCheckInIds?: Set<number>;
 }
 
-// Pinned, the Actions column takes a third of a narrow window and covers the callsigns.
-// Below this width it scrolls with the rest of the row.
-const UNPIN_WHEN_NARROW = {
-  '@container (max-width: 560px)': { '& [data-pinned]': { position: 'static', boxShadow: 'none' } },
+// Actions stays pinned at every width: net control works the list from it. In a
+// narrow window the cells tighten, then the buttons stack three across, so the
+// column doesn't cover the status or callsign.
+const FIT_WHEN_NARROW = {
+  '@container (max-width: 560px)': { '& td, & th': { px: 0.5 } },
+  '@container (max-width: 440px)': { '& tbody [data-pinned] > div': { flexWrap: 'wrap', width: 90 } },
 } as const;
 
 const CheckInTable: React.FC<CheckInTableProps> = ({
@@ -214,7 +216,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                 direction={offscreenArrival.direction}
                 onClick={offscreenArrival.onClick}
               />
-              <TableContainer ref={containerRef} sx={{ ...containerSx, ...UNPIN_WHEN_NARROW }}>
+              <TableContainer ref={containerRef} sx={{ ...containerSx, ...FIT_WHEN_NARROW }}>
                 {/* ========== CHECK-IN LIST TABLE 1: Desktop Inline (attached) ========== */}
                 {/* This table displays when check-in list is NOT detached, on medium+ screens */}
                 <Table size="small" sx={{ borderCollapse: 'collapse' }}>
