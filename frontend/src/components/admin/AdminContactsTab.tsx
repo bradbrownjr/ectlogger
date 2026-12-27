@@ -325,7 +325,9 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
         onChange={(value) => { setContactFilter(value); setContactsPage(0); }}
         placeholder="Filter by callsign, name, location, or email..."
       >
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {filteredContacts.length} of {contacts.length} contacts
         </Typography>
       </AdminFilterBar>
@@ -400,7 +402,9 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
               {sortedContacts.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
-                    <Typography color="text.secondary">
+                    <Typography sx={{
+                      color: "text.secondary"
+                    }}>
                       {contactFilter ? 'No contacts match your filter' : "No contacts yet. They'll appear as stations check in."}
                     </Typography>
                   </TableCell>
@@ -431,7 +435,12 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                     >
                       {/* Callsign - read-only (primary identifier) */}
                       <TableCell>
-                        <Typography variant="body2" fontWeight="bold" sx={{ fontFamily: 'monospace' }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: "bold",
+                            fontFamily: 'monospace'
+                          }}>
                           {contact.callsign}
                         </Typography>
                       </TableCell>
@@ -445,11 +454,15 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             onKeyDown={handleContactInlineKeyDown}
                             onBlur={handleContactInlineBlur}
                             autoFocus={inlineEditContactFocusField === 'name'}
-                            inputProps={{ style: { padding: '4px 8px' } }}
                             sx={{ width: '100%' }}
+                            slotProps={{
+                              htmlInput: { style: { padding: '4px 8px' } }
+                            }}
                           />
                         ) : (
-                          contact.name || <Typography variant="body2" color="text.disabled">—</Typography>
+                          contact.name || <Typography variant="body2" sx={{
+                            color: "text.disabled"
+                          }}>—</Typography>
                         )}
                       </TableCell>
                       {/* Location - inline editable */}
@@ -462,11 +475,15 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             onKeyDown={handleContactInlineKeyDown}
                             onBlur={handleContactInlineBlur}
                             autoFocus={inlineEditContactFocusField === 'location'}
-                            inputProps={{ style: { padding: '4px 8px' } }}
                             sx={{ width: '100%' }}
+                            slotProps={{
+                              htmlInput: { style: { padding: '4px 8px' } }
+                            }}
                           />
                         ) : (
-                          contact.location || <Typography variant="body2" color="text.disabled">—</Typography>
+                          contact.location || <Typography variant="body2" sx={{
+                            color: "text.disabled"
+                          }}>—</Typography>
                         )}
                       </TableCell>
                       {/* Email - inline editable */}
@@ -480,11 +497,13 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             onKeyDown={handleContactInlineKeyDown}
                             onBlur={handleContactInlineBlur}
                             autoFocus={inlineEditContactFocusField === 'email'}
-                            inputProps={{ style: { padding: '4px 8px' } }}
+                            slotProps={{ htmlInput: { style: { padding: '4px 8px' } } }}
                             sx={{ width: '100%' }}
                           />
                         ) : (
-                          contact.email ? <Sensitive kind="email" value={contact.email} /> : <Typography variant="body2" color="text.disabled">—</Typography>
+                          contact.email ? <Sensitive kind="email" value={contact.email} /> : <Typography variant="body2" sx={{
+                            color: "text.disabled"
+                          }}>—</Typography>
                         )}
                       </TableCell>
                       {/* Status chip - read-only */}
@@ -499,7 +518,9 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                       </TableCell>
                       {/* First Seen - read-only */}
                       <TableCell>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="body2" sx={{
+                          color: "text.secondary"
+                        }}>
                           {formatDate(contact.created_at)}
                         </Typography>
                       </TableCell>
@@ -566,8 +587,10 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
               onChange={(e) => setAddContactForm({ ...addContactForm, callsign: e.target.value.toUpperCase() })}
               required
               fullWidth
-              inputProps={{ style: { textTransform: 'uppercase', fontFamily: 'monospace' } }}
               helperText="Amateur or GMRS callsign"
+              slotProps={{
+                htmlInput: { style: { textTransform: 'uppercase', fontFamily: 'monospace' } }
+              }}
             />
             <TextField
               label="Name"
@@ -638,7 +661,12 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
               )}
             </Box>
           )}
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 2
+            }}>
             This won't delete historical check-in records. A new contact will be auto-created if this callsign checks in again.
           </Typography>
         </DialogContent>

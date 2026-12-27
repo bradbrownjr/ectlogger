@@ -46,13 +46,20 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
           <AppLogo size={72} />
           <Box sx={{ textAlign: 'center' }}>
             <Box sx={{ display: 'flex', justifyContent: 'center', mb: 0.5 }}><AppWordmark height={26} /></Box>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               Modern Radio Net Logging
             </Typography>
             <Chip label={`v${version}`} size="small" sx={{ mt: 0.5 }} />
           </Box>
 
-          <Typography variant="body2" color="text.secondary" textAlign="center">
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              textAlign: "center"
+            }}>
             ECTLogger is free, open-source net logging software for amateur radio operators and
             emergency communications teams. It will always remain free.
           </Typography>
@@ -99,15 +106,30 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
             <>
               <Divider flexItem />
               <Box sx={{ width: '100%' }}>
-                <Typography variant="caption" fontWeight="bold" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: "bold",
+                    color: "text.secondary",
+                    display: "block",
+                    mb: 0.75
+                  }}>
                   Honorable Mentions
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    display: "block",
+                    mb: 1
+                  }}>
                   Thank you for your invaluable feedback through feature requests and bug reports!
                 </Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   {honorableMentions.map((person) => (
-                    <Typography key={person.callsign} variant="caption" color="text.secondary">
+                    <Typography key={person.callsign} variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       {person.callsign} — {person.name}
                     </Typography>
                   ))}
@@ -118,7 +140,12 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
 
           <Divider flexItem />
 
-          <Typography variant="caption" color="text.secondary" textAlign="center">
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              textAlign: "center"
+            }}>
             Released under the{' '}
             <Link
               href="https://opensource.org/licenses/MIT"

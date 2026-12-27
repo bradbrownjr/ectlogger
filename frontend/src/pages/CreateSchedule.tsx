@@ -525,7 +525,9 @@ const CreateSchedule: React.FC = () => {
                 ? (isNetType ? 'Edit Net' : 'Edit Schedule')
                 : (isNetType ? 'Create Net' : 'Create Schedule')}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               Times in {Intl.DateTimeFormat().resolvedOptions().timeZone}
             </Typography>
           </Box>

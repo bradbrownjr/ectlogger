@@ -21,8 +21,7 @@ TeamAsset are a cache of it, so a list reads without the history:
     missing         None        None                    missing
 
 held_since is the handoff's UTC day, for "member" only. The handoff's note
-lives on the event only (encrypted); team_assets.held_note is no longer
-written (STALE.md). apply() below is the only writer of those columns and of new events,
+lives on the event only (encrypted). apply() below is the only writer of those columns and of new events,
 and it writes both in the caller's transaction, under the team's write lock
 (teams/locks.py) taken before anything was read. cache_problems() checks the
 table above against the newest event for every item; the tests run it after

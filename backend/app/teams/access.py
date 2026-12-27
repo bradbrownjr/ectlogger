@@ -367,6 +367,15 @@ def may_submit_monthly_report(a: TeamAccess) -> bool:
     return may_edit_monthly_report(a)
 
 
+def may_see_cert_report(a: TeamAccess) -> bool:
+    """Maine's annual CERT report (teams/cert_report.py), read and downloaded.
+    It holds every current member's address, so a team administrator or a
+    whole-team roster manager: not a roster manager over units, and never a
+    support session. An archived team's can still be read. Which teams have the
+    report at all is cert_report.applies."""
+    return (a.is_team_admin or a.roster_whole_team) and not a.is_support_admin
+
+
 def may_link_section(a: TeamAccess) -> bool:
     """Ask a section team to accept this team, or end the link."""
     return a.is_team_admin and not a.archived and not a.is_section_team

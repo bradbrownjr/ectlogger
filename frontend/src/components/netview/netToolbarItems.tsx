@@ -31,7 +31,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import LanguageIcon from '@mui/icons-material/Language';
 import InfoIcon from '@mui/icons-material/Info';
-import PauseCircleOutlineIcon from '@mui/icons-material/PauseCircleOutline';
+import PauseCircleOutlineIcon from '@mui/icons-material/PauseCircleOutlineOutlined';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import CellTowerIcon from '@mui/icons-material/CellTower';
 import PlaceIcon from '@mui/icons-material/Place';
@@ -40,12 +40,14 @@ import { canOpenLobby } from '../../utils/netStart';
 import { canArchiveNet, canReopenNet, isLogOpen } from '../../utils/netLog';
 import type { NetViewHeaderProps } from './NetViewHeader';
 import type { ToolbarItemDef } from './netToolbarLayout';
+import { attention } from '../../utils/motion';
 
 const pulseAnimationGreen = keyframes`
   0% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.7); }
   70% { box-shadow: 0 0 0 10px rgba(46, 125, 50, 0); }
   100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); }
 `;
+const PULSE_GREEN = attention(`${pulseAnimationGreen} 1s infinite`, { boxShadow: '0 0 0 3px rgba(46, 125, 50, 0.5)' });
 
 type NetToolbarInputs = Pick<NetViewHeaderProps,
   | 'net' | 'netId' | 'actions' | 'canManageCheckIns' | 'canStartNet'
@@ -159,7 +161,7 @@ export function getNetToolbarItems({
       tooltip: 'Start the net now', onClick: onStartNetClick,
       disabled: startingNet,
       iconOverride: startingNet ? <CircularProgress size={16} color="inherit" /> : undefined,
-      extraSx: highlightStartNet ? { animation: `${pulseAnimationGreen} 1s infinite` } : undefined,
+      extraSx: highlightStartNet ? PULSE_GREEN : undefined,
     },
     {
       key: 'bulk', grouped: ['left', 2], group: 'info', priority: 3,
@@ -419,7 +421,7 @@ export function getNetToolbarItems({
       Icon: LoginIcon, color: mayTakePart ? theme.palette.primary.main : theme.palette.text.disabled, label: 'Check in',
       tooltip: mayTakePart ? 'Check into net' : TEAM_ONLY_NO_CHECK_IN, onClick: onOpenCheckIn,
       active: mayTakePart, activeTone: 'success',
-      extraSx: !mayTakePart ? { color: 'text.disabled' } : highlightCheckIn ? { animation: `${pulseAnimationGreen} 1s infinite` } : undefined,
+      extraSx: !mayTakePart ? { color: 'text.disabled' } : highlightCheckIn ? PULSE_GREEN : undefined,
     },
     {
       // Takes Check in's place once you're checked in: reopens the check-in

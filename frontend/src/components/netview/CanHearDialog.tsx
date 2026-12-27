@@ -24,7 +24,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { canHearApi, coverageSiteApi } from '../../services/api';
 import { CoverageAccess, CoverageContact, CoverageSite, coverageFrequencies, infrastructureSites, reportingSites, stationSiteName } from '../../utils/coverageSites';
 import RadioFields from '../shared/RadioFields';
@@ -85,7 +85,13 @@ const StationName: React.FC<{ station: any; sitesById: Map<number, CoverageSite>
   return (
     <>
       <span>{station.callsign}{station.status === 'checked_out' ? ' (checked out)' : ''}</span>
-      {site && <Typography component="span" variant="caption" color="text.secondary" display="block">{site}</Typography>}
+      {site && <Typography
+        component="span"
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block"
+        }}>{site}</Typography>}
     </>
   );
 };
@@ -494,10 +500,17 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth={gridMode ? 'md' : 'sm'} fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+    <Dialog open={open} onClose={onClose} maxWidth={gridMode ? 'md' : 'sm'} fullWidth slotProps={{
+      paper: { sx: { m: { xs: 1, sm: 4 } } }
+    }}>
       <DialogTitle>Who can {reporterCheckIn.callsign} hear?</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           {gridMode
             ? `Check every station ${reporterCheckIn.callsign} can hear, on every frequency it hears them on. Saving replaces the current report for each frequency.`
             : `Check every station ${reporterCheckIn.callsign} can hear on the selected frequency. Saving replaces the current report for this station and frequency.`}
@@ -510,7 +523,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
         {!gridMode && netFrequencies.length > 0 && (
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel id="can-hear-frequency-label">Frequency</InputLabel>
-            <Select
+            <Select<number | ''>
               labelId="can-hear-frequency-label"
               label="Frequency"
               value={selectedFrequencyId ?? ''}
@@ -550,7 +563,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
             {gridMode && (
               <FormControl size="small" sx={{ flex: '1 1 200px' }}>
                 <InputLabel id="can-hear-column-filter">Show frequencies</InputLabel>
-                <Select
+                <Select<number | ''>
                   labelId="can-hear-column-filter"
                   label="Show frequencies"
                   value={columnFilter}
@@ -567,7 +580,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
         )}
 
         {otherStations.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             No other stations are checked in yet.
           </Typography>
         ) : gridMode ? (
@@ -589,7 +607,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                           checked={selectAllState(checkedByFrequency[freq.id]).all}
                           indeterminate={selectAllState(checkedByFrequency[freq.id]).some}
                           onChange={() => toggleAllInColumn(freq.id)}
-                          inputProps={{ 'aria-label': `All stations on ${frequencyLabel(freq)}` }}
+                          slotProps={{
+                            input: { 'aria-label': `All stations on ${frequencyLabel(freq)}` }
+                          }}
                         />
                       </Box>
                     </TableCell>
@@ -607,7 +627,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                         <Checkbox
                           checked={isGroupChecked(checkedByFrequency[freq.id], group)}
                           onChange={() => toggleGridStation(freq.id, group)}
-                          inputProps={{ 'aria-label': `${group.station.callsign} on ${frequencyLabel(freq)}` }}
+                          slotProps={{
+                            input: { 'aria-label': `${group.station.callsign} on ${frequencyLabel(freq)}` }
+                          }}
                         />
                       </TableCell>
                     ))}
@@ -688,7 +710,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
         {targets.length > 0 && (
           <Box sx={{ mt: 2 }}>
             <Typography variant="subtitle2">Repeaters and nodes</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 1
+              }}>
               Could {reporterCheckIn.callsign} get into each one? Leave it at Didn't try if they didn't.
             </Typography>
             {targets.map((target) => {
@@ -698,7 +725,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                   key={target.id}
                   sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.2fr 1fr 1.6fr' }, gap: 1, alignItems: 'center', mb: 1 }}
                 >
-                  <Typography variant="body2" fontWeight="medium">{target.name}</Typography>
+                  <Typography variant="body2" sx={{
+                    fontWeight: "medium"
+                  }}>{target.name}</Typography>
                   <FormControl size="small">
                     <Select
                       value={entry?.result || ''}
@@ -717,7 +746,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                     value={entry?.note || ''}
                     disabled={!entry}
                     onChange={(e) => setAccessNote(target.id, e.target.value)}
-                    inputProps={{ maxLength: 500, 'aria-label': `Note for ${target.name}` }}
+                    slotProps={{
+                      htmlInput: { maxLength: 500, 'aria-label': `Note for ${target.name}` }
+                    }}
                   />
                 </Box>
               );
@@ -730,7 +761,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
             county's EOC. They feed the Counties reached list. */}
         <Box sx={{ mt: 2 }}>
           <Typography variant="subtitle2">Outside the net</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             Stations {reporterCheckIn.callsign} reached that aren't checked in, such as another county's EOC.
           </Typography>
           {contacts.map((contact, index) => (
@@ -758,7 +794,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
               {netFrequencies.length > 0 && (
                 <FormControl size="small" sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}>
                   <InputLabel id={`contact-frequency-${index}`}>Frequency</InputLabel>
-                  <Select
+                  <Select<number | ''>
                     labelId={`contact-frequency-${index}`}
                     label="Frequency"
                     value={contact.frequency_id ?? ''}

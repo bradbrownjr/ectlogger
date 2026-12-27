@@ -59,44 +59,48 @@ export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; pref
     </ListItem>
   );
 
-  return <Paper component="section" variant="outlined" aria-labelledby="team-nets">
-    <Box sx={dashboardHeading}>
-      <SettingsInputAntennaIcon color="primary" fontSize="small" />
-      <Typography id="team-nets" variant="subtitle1" component="h2">Team nets</Typography>
-    </Box>
-    <Stack spacing={1} sx={{ p: 1.5 }}>
-      {error && !selected && <Alert severity="error">{error}</Alert>}
-      {!linked && !error && <CircularProgress size={20} aria-label="Loading nets and schedules" />}
-      {linked && !linked.schedules.length && !linked.nets.length &&
-        <Typography color="text.secondary">{linked.may_unlink ? 'No nets yet. Link a net or schedule to this team.' : 'No nets yet.'}</Typography>}
-      {!!linked?.schedules.length && <>
-        <Typography variant="subtitle1" component="h3">Schedules</Typography>
-        <List disablePadding>{linked.schedules.map((schedule) => row({ ...schedule, kind: 'schedule' },
-          schedule.is_active ? undefined : 'Not active'))}</List>
-      </>}
-      {!!linked?.nets.length && <>
-        <Typography variant="subtitle1" component="h3">Recent nets</Typography>
-        <List disablePadding>{linked.nets.map((net) => row({ ...net, kind: 'net' },
-          net.status.charAt(0).toUpperCase() + net.status.slice(1), net.started_at ?? net.scheduled_start_time))}</List>
-      </>}
-    </Stack>
+  return (
+    <Paper component="section" variant="outlined" aria-labelledby="team-nets">
+      <Box sx={dashboardHeading}>
+        <SettingsInputAntennaIcon color="primary" fontSize="small" />
+        <Typography id="team-nets" variant="subtitle1" component="h2">Team nets</Typography>
+      </Box>
+      <Stack spacing={1} sx={{ p: 1.5 }}>
+        {error && !selected && <Alert severity="error">{error}</Alert>}
+        {!linked && !error && <CircularProgress size={20} aria-label="Loading nets and schedules" />}
+        {linked && !linked.schedules.length && !linked.nets.length &&
+          <Typography sx={{
+            color: "text.secondary"
+          }}>{linked.may_unlink ? 'No nets yet. Link a net or schedule to this team.' : 'No nets yet.'}</Typography>}
+        {!!linked?.schedules.length && <>
+          <Typography variant="subtitle1" component="h3">Schedules</Typography>
+          <List disablePadding>{linked.schedules.map((schedule) => row({ ...schedule, kind: 'schedule' },
+            schedule.is_active ? undefined : 'Not active'))}</List>
+        </>}
+        {!!linked?.nets.length && <>
+          <Typography variant="subtitle1" component="h3">Recent nets</Typography>
+          <List disablePadding>{linked.nets.map((net) => row({ ...net, kind: 'net' },
+            net.status.charAt(0).toUpperCase() + net.status.slice(1), net.started_at ?? net.scheduled_start_time))}</List>
+        </>}
+      </Stack>
 
-    {/* ========== CONFIRM UNLINK ========== */}
-    <Dialog open={!!selected} onClose={() => { if (!saving) setSelected(null); }}
-      aria-labelledby="team-unlink-title" aria-describedby="team-unlink-description">
-      <DialogTitle id="team-unlink-title" sx={{ overflowWrap: 'anywhere' }}>{selected?.team_only ? `Can't unlink ${selected.name}` : `Unlink ${selected?.name}?`}</DialogTitle>
-      <DialogContent>
-        <DialogContentText id="team-unlink-description">{selected?.team_only
-          ? `This ${selected.kind} is team only, and unlinking it would open it to everyone. Ask its manager to turn Team only off first.`
-          : `It stops counting toward ${team.name}. Nothing else about it changes.`}</DialogContentText>
-        {error && <Alert severity="error">{error}</Alert>}
-      </DialogContent>
-      <DialogActions sx={{ flexWrap: 'wrap' }}>
-        <Button variant="outlined" color="inherit" disabled={saving} sx={{ minHeight: 44 }} onClick={() => setSelected(null)}>{selected?.team_only ? 'Close' : 'Cancel'}</Button>
-        {/* The server refuses a team only one (backend teams/activity.py) */}
-        {!selected?.team_only && <Button variant="contained" color="error" disabled={saving} sx={{ minHeight: 44 }}
-          startIcon={saving ? <CircularProgress size={20} /> : undefined} onClick={unlink}>Unlink</Button>}
-      </DialogActions>
-    </Dialog>
-  </Paper>;
+      {/* ========== CONFIRM UNLINK ========== */}
+      <Dialog open={!!selected} onClose={() => { if (!saving) setSelected(null); }}
+        aria-labelledby="team-unlink-title" aria-describedby="team-unlink-description">
+        <DialogTitle id="team-unlink-title" sx={{ overflowWrap: 'anywhere' }}>{selected?.team_only ? `Can't unlink ${selected.name}` : `Unlink ${selected?.name}?`}</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="team-unlink-description">{selected?.team_only
+            ? `This ${selected.kind} is team only, and unlinking it would open it to everyone. Ask its manager to turn Team only off first.`
+            : `It stops counting toward ${team.name}. Nothing else about it changes.`}</DialogContentText>
+          {error && <Alert severity="error">{error}</Alert>}
+        </DialogContent>
+        <DialogActions sx={{ flexWrap: 'wrap' }}>
+          <Button variant="outlined" color="inherit" disabled={saving} sx={{ minHeight: 44 }} onClick={() => setSelected(null)}>{selected?.team_only ? 'Close' : 'Cancel'}</Button>
+          {/* The server refuses a team only one (backend teams/activity.py) */}
+          {!selected?.team_only && <Button variant="contained" color="error" disabled={saving} sx={{ minHeight: 44 }}
+            startIcon={saving ? <CircularProgress size={20} /> : undefined} onClick={unlink}>Unlink</Button>}
+        </DialogActions>
+      </Dialog>
+    </Paper>
+  );
 }

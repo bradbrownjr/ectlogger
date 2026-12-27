@@ -153,7 +153,12 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Who did what, and from where. Addresses and browsers are cleared after a year, and entries are
         removed after three.
       </Typography>
@@ -176,7 +181,9 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
             ))}
           </Select>
         </FormControl>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {loading ? 'Loading…' : `${total} ${total === 1 ? 'entry' : 'entries'}`}
         </Typography>
       </AdminFilterBar>
@@ -228,7 +235,9 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
             {!loading && events.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5}>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>
                     Nothing matches.
                   </Typography>
                 </TableCell>
@@ -250,7 +259,9 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                         {hide(event.actor_label)}
                       </Link>
                     ) : (
-                      <Typography variant="body2" color="text.secondary" component="span">
+                      <Typography variant="body2" component="span" sx={{
+                        color: "text.secondary"
+                      }}>
                         <SensitiveText text={event.actor_label} />{!event.actor_label && 'Automatic'}
                       </Typography>
                     )}
@@ -259,7 +270,9 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                   <TableCell>
                     <Typography variant="body2">{actionLabel(event.action)}</Typography>
                     {event.target_label && (
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         {event.target_type === 'net' && event.net_id != null ? (
                           <Link component="button" onClick={() => setNet({ id: event.net_id as number, label: event.target_label || '' })}>
                             {hide(event.target_label)}
@@ -287,7 +300,13 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
 
                   <TableCell sx={{ maxWidth: 360 }}>
                     {lines.map((line) => (
-                      <Typography key={line} variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                      <Typography
+                        key={line}
+                        variant="body2"
+                        sx={{
+                          color: "text.secondary",
+                          wordBreak: 'break-word'
+                        }}>
                         <SensitiveText text={line} />
                       </Typography>
                     ))}
@@ -304,13 +323,17 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                         </Tooltip>
                         {/* Approximate, from the local DB-IP file (credited below the list) */}
                         {event.location && (
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography variant="body2" sx={{
+                            color: "text.secondary"
+                          }}>
                             {event.location}
                           </Typography>
                         )}
                       </>
                     ) : (
-                      <Typography variant="body2" color="text.secondary" component="span">
+                      <Typography variant="body2" component="span" sx={{
+                        color: "text.secondary"
+                      }}>
                         Not recorded
                       </Typography>
                     )}
@@ -331,7 +354,9 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
         rowsPerPageOptions={PAGE_SIZES}
       />
       {/* Required by the DB-IP City Lite license (CC BY 4.0) wherever locations show */}
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{
+        color: "text.secondary"
+      }}>
         Locations are approximate.{' '}
         <Link href="https://db-ip.com" target="_blank" rel="noopener noreferrer">
           IP Geolocation by DB-IP

@@ -106,7 +106,9 @@ const UpdateOtherLogosDialog: React.FC<UpdateOtherLogosDialogProps> = ({ open, n
                   <Box>
                     <Typography variant="body1">{n.name}</Typography>
                     {n.date && (
-                      <Typography variant="body2" color="text.secondary">{formatDate(n.date)}</Typography>
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>{formatDate(n.date)}</Typography>
                     )}
                   </Box>
                 }

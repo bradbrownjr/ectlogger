@@ -136,7 +136,12 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
           <Button variant="outlined" startIcon={<UploadFileIcon />} onClick={() => fileInput.current?.click()} disabled={loading}>
             Choose file
           </Button>
-          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              overflowWrap: 'anywhere'
+            }}>
             {loading ? 'Reading…' : file ? file.name : 'No file chosen'}
           </Typography>
         </Box>
@@ -177,7 +182,7 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
               {IMPORT_FIELDS.map(({ field, label }) => (
                 <FormControl key={field} size="small" required={field === 'name'}>
                   <InputLabel id={`import-col-${field}`}>{label}</InputLabel>
-                  <Select labelId={`import-col-${field}`} label={label} value={columns[field] ?? ''}
+                  <Select<number | ''> labelId={`import-col-${field}`} label={label} value={columns[field] ?? ''}
                     onChange={(e) => setColumn(field, e.target.value === '' ? null : Number(e.target.value))}>
                     <MenuItem value=""><em>None</em></MenuItem>
                     {headers.map((h, i) => (
@@ -189,10 +194,18 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
               {/* Shows when the list has no state column */}
               {columns.state == null && (
                 <TextField size="small" label="State for every site" placeholder="ME" value={defaultState}
-                  onChange={(e) => setDefaultState(e.target.value)} inputProps={{ maxLength: 20 }} />
+                  onChange={(e) => setDefaultState(e.target.value)} slotProps={{
+                  htmlInput: { maxLength: 20 }
+                }} />
               )}
             </Box>
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block",
+                mb: 2
+              }}>
               The town and state become the site's place, which puts it on the map. Latitude and longitude, when the
               list has them, place it exactly.
             </Typography>
@@ -210,7 +223,13 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
                 label="Our teams staff every site on this list"
               />
             </Box>
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block",
+                mb: 2
+              }}>
               For an EMA's full list, leave this off and mark the sites you'll staff afterward. Sites you don't
               staff, and every site's address, contacts and other columns, are shown only to net staff.
             </Typography>
@@ -252,7 +271,9 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
                   </Table>
                 </Box>
                 {read.sites.length > 5 && (
-                  <Typography variant="caption" color="text.secondary">and {read.sites.length - 5} more</Typography>
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>and {read.sites.length - 5} more</Typography>
                 )}
               </>
             )}

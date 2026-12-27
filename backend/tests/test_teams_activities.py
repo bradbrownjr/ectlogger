@@ -96,10 +96,9 @@ async def test_kinds_that_do_not_add_up(client, db, owner):
     team, *_ = await build(db, owner)
     root, place = f"/{team.id}/tag-boards", {"place_text": "Annex"}
     for bad in ({"kind": "event"}, {"kind": "meeting"}, {"kind": "drill", "place": place}, {"kind": "drill", "notes": "x"},
-                {"kind": "drill", "is_meeting": True, "place": place}, {"purposes": ["training"]}, {"kind": "drill", "seen_open_ids": ["1"]}):
+                {"purposes": ["training"]}, {"kind": "drill", "seen_open_ids": ["1"]}):
         await request(client, "POST", root, owner, {"name": "Bad", **bad}, 422)
-    # What the app sent before there were kinds.
-    _, older = await opened(client, team, owner, is_meeting=True, place=place)
+    _, older = await opened(client, team, owner, kind="meeting", place=place)
     assert older["kind"] == "meeting"
     _, plain = await another(client, team, owner, older)
     assert plain["kind"] is None and not plain["purposes"] and not plain["actions"]["edit_meeting"]

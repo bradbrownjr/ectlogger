@@ -83,7 +83,12 @@ const IdentityVerifyDialog: React.FC<IdentityVerifyDialogProps> = ({ checkIn, on
 
         {!loading && !error && enrolled && (
           <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Ask {checkIn?.callsign} to read the 6-digit code from their authenticator app.
               Compare it to the code below.
             </Typography>
@@ -91,7 +96,9 @@ const IdentityVerifyDialog: React.FC<IdentityVerifyDialogProps> = ({ checkIn, on
               {currentCode}
             </Typography>
             {previousCode && previousCode !== currentCode && (
-              <Typography variant="body2" color="text.secondary" align="center">
+              <Typography variant="body2" align="center" sx={{
+                color: "text.secondary"
+              }}>
                 Just changed from <span style={{ fontFamily: 'monospace' }}>{previousCode}</span> — accept
                 either if it rolled over mid-read.
               </Typography>

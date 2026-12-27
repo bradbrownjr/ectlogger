@@ -7,7 +7,7 @@ import { PAGE_TITLES } from './pageTitle';
 export interface TeamTrailPlace { teamId: number; area?: { path: string; label: string } }
 
 /** Pages whose address doesn't start with their area's. */
-const KEPT_UNDER: Record<string, string> = { members: 'roster', report: 'hours' };
+const KEPT_UNDER: Record<string, string> = { members: 'roster', report: 'hours', 'cert-report': 'hours' };
 
 export function teamTrail(pathname: string, search = ''): TeamTrailPlace | undefined {
   const [, root, id, first, ...rest] = pathname.replace(/\/+$/, '').split('/');

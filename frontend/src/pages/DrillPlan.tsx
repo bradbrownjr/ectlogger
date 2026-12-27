@@ -206,8 +206,12 @@ const DrillPlanPage: React.FC = () => {
           <Typography variant="h5" component="h1">
             {editing ? 'Edit drill plan' : plan?.exercise_name || 'Drill plan'}
           </Typography>
-          {!editing && plan?.exercise_when && <Typography color="text.secondary">{plan.exercise_when}</Typography>}
-          {!editing && plan?.location && <Typography color="text.secondary">{plan.location}</Typography>}
+          {!editing && plan?.exercise_when && <Typography sx={{
+            color: "text.secondary"
+          }}>{plan.exercise_when}</Typography>}
+          {!editing && plan?.location && <Typography sx={{
+            color: "text.secondary"
+          }}>{plan.location}</Typography>}
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           {editing ? (
@@ -233,7 +237,12 @@ const DrillPlanPage: React.FC = () => {
         // ========== NO PLAN YET ==========
         <Paper variant="outlined" sx={{ p: 3 }}>
           <Typography gutterBottom>This net has no drill plan.</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             A drill plan holds the exercise's scenario, its objectives, and a schedule of events, with prepared ICS-213s
             for the sites that send them. Net control marks each message sent as the drill runs, and each site gets a
             printed packet.
@@ -252,13 +261,17 @@ const DrillPlanPage: React.FC = () => {
               )}
               {plan.purpose && (
                 <>
-                  <Typography variant="subtitle1" fontWeight={600}>Purpose</Typography>
+                  <Typography variant="subtitle1" sx={{
+                    fontWeight: 600
+                  }}>Purpose</Typography>
                   <Typography sx={{ whiteSpace: 'pre-wrap', mb: 1.5 }}>{plan.purpose}</Typography>
                 </>
               )}
               {plan.scenario && (
                 <>
-                  <Typography variant="subtitle1" fontWeight={600}>Scenario</Typography>
+                  <Typography variant="subtitle1" sx={{
+                    fontWeight: 600
+                  }}>Scenario</Typography>
                   <Typography sx={{ whiteSpace: 'pre-wrap' }}>{plan.scenario}</Typography>
                 </>
               )}
@@ -271,7 +284,9 @@ const DrillPlanPage: React.FC = () => {
               <Typography variant="h6" gutterBottom>Objectives</Typography>
               {groupObjectives(plan.objectives).map((group, gi) => (
                 <Box key={gi} sx={{ mb: 1.5 }}>
-                  {group.heading && <Typography fontWeight={600}>{group.heading}</Typography>}
+                  {group.heading && <Typography sx={{
+                    fontWeight: 600
+                  }}>{group.heading}</Typography>}
                   <Box component="ol" sx={{ my: 0.5, pl: 3 }}>
                     {group.items.map((o) => (
                       <li key={o.id}>
@@ -281,7 +296,12 @@ const DrillPlanPage: React.FC = () => {
                             <Chip size="small" label={OBJECTIVE_RATING_LABELS[o.rating]}
                               color={o.rating === 'P' ? 'success' : o.rating === 'U' ? 'error' : 'warning'} variant="outlined" />
                             {o.result_note && (
-                              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{o.result_note}</Typography>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  color: "text.secondary",
+                                  mt: 0.5
+                                }}>{o.result_note}</Typography>
                             )}
                           </Box>
                         )}
@@ -297,24 +317,36 @@ const DrillPlanPage: React.FC = () => {
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Typography variant="h6" gutterBottom>Schedule of events</Typography>
             {plan.events.length === 0 && (
-              <Typography color="text.secondary">No events yet.</Typography>
+              <Typography sx={{
+                color: "text.secondary"
+              }}>No events yet.</Typography>
             )}
             {plan.events.map((e, i) => {
               const status = messageStatus(e);
               return (
                 <Box key={e.id} data-drill-event={i} sx={{ borderTop: i ? 1 : 0, borderColor: 'divider', py: 1.5 }}>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                    {e.time_label && <Typography fontWeight={700}>{e.time_label}</Typography>}
+                    {e.time_label && <Typography sx={{
+                      fontWeight: 700
+                    }}>{e.time_label}</Typography>}
                     {e.event_type && <Chip size="small" label={e.event_type} />}
                     {(e.initiator || e.receiver) && (
                       <Typography>{[e.initiator, e.receiver].filter(Boolean).join(' to ')}</Typography>
                     )}
-                    {e.method && <Typography color="text.secondary">{e.method}</Typography>}
+                    {e.method && <Typography sx={{
+                      color: "text.secondary"
+                    }}>{e.method}</Typography>}
                     {e.site_id != null && <Chip size="small" variant="outlined" label={siteName(e.site_id)} />}
                   </Box>
                   {e.description && <Typography sx={{ whiteSpace: 'pre-wrap', mt: 0.5 }}>{e.description}</Typography>}
                   {e.expected_actions && (
-                    <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap', mt: 0.5 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        whiteSpace: 'pre-wrap',
+                        mt: 0.5
+                      }}>
                       Expected: {e.expected_actions}
                     </Typography>
                   )}
@@ -322,8 +354,12 @@ const DrillPlanPage: React.FC = () => {
                     // A prepared ICS-213 and where it is in the chain of custody.
                     <Paper variant="outlined" sx={{ mt: 1, p: 1.5, display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" fontWeight={600}>ICS-213: {e.message.subject || '(no subject)'}</Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="body2" sx={{
+                          fontWeight: 600
+                        }}>ICS-213: {e.message.subject || '(no subject)'}</Typography>
+                        <Typography variant="body2" sx={{
+                          color: "text.secondary"
+                        }}>
                           {[e.message.from_name && `From ${e.message.from_name}`, e.message.to_name && `to ${e.message.to_name}`].filter(Boolean).join(' ')}
                           {e.message.priority && e.message.priority !== 'Routine' ? ` · ${e.message.priority}` : ''}
                         </Typography>
@@ -331,7 +367,9 @@ const DrillPlanPage: React.FC = () => {
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                         <Chip size="small" label={status.label} color={status.tone} />
                         {e.form_id && e.sent_at && (
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>
                             {new Date(e.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
                           </Typography>
                         )}
@@ -358,7 +396,9 @@ const DrillPlanPage: React.FC = () => {
             Files "{sendRow?.message?.subject}" as drill traffic on this net. Log it received and delivered from the Traffic panel.
           </Typography>
           <TextField label="Sent by" value={sentBy} onChange={(e) => setSentBy(e.target.value)} fullWidth margin="dense"
-            helperText="The site or station that sent it" inputProps={{ maxLength: 200 }} />
+            helperText="The site or station that sent it" slotProps={{
+            htmlInput: { maxLength: 200 }
+          }} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setSendRow(null)}>Cancel</Button>
@@ -383,7 +423,9 @@ const DrillPlanPage: React.FC = () => {
             </Select>
           </FormControl>
           <TextField label="Blank ICS-213s" type="number" value={printBlanks} onChange={(e) => setPrintBlanks(e.target.value)}
-            margin="dense" inputProps={{ min: 0, max: 50 }} helperText="Added at the end, with the incident name filled in" />
+            margin="dense" helperText="Added at the end, with the incident name filled in" slotProps={{
+            htmlInput: { min: 0, max: 50 }
+          }} />
           <FormControlLabel sx={{ display: 'flex' }}
             control={<Checkbox checked={printRatings} onChange={(e) => setPrintRatings(e.target.checked)} />}
             label="Include objective results" />

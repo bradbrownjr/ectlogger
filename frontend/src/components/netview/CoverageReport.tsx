@@ -213,14 +213,17 @@ const CoverageReport: React.FC<CoverageReportProps> = ({
   // the latter needs a different message since reports.length > 0.
   if (reports.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
-        No station-to-station coverage reports have been recorded for this net yet.
-      </Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>No station-to-station coverage reports have been recorded for this net yet.
+              </Typography>
     );
   }
 
   const renderCallsign = (callsign: string) => {
-    const text = <Typography variant="body2" fontWeight="medium" component="span">{callsign}</Typography>;
+    const text = <Typography variant="body2" component="span" sx={{
+      fontWeight: "medium"
+    }}>{callsign}</Typography>;
     if (!onCallsignClick) return text;
     return (
       <Box
@@ -302,7 +305,13 @@ const CoverageReport: React.FC<CoverageReportProps> = ({
           {rows.length === 0 ? (
             <TableRow>
               <TableCell colSpan={showFrequencyColumn ? 5 : 4}>
-                <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 1 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    textAlign: 'center',
+                    py: 1
+                  }}>
                   No reports match your filter.
                 </Typography>
               </TableCell>
@@ -356,7 +365,7 @@ const CoverageReport: React.FC<CoverageReportProps> = ({
                 {showFrequencyColumn && (
                   <TableCell>
                     {netFrequencyOptions && netFrequencyOptions.length > 0 && onFrequencyChange && canEditFrequency?.(r) ? (
-                      <Select
+                      <Select<number | ''>
                         size="small"
                         variant="standard"
                         value={r.frequency_id ?? ''}

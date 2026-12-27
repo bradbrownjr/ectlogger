@@ -14,7 +14,7 @@ folded and spaces trimmed, spelled the way most of that team's items spelled it
 and gets one "acquired" ownership row marked from_register, with no date, no
 note and no recorder: nothing is made up about when or how it was acquired.
 An item with no owner text stays without an owner. legal_owner itself is
-left as it was and nothing writes it from now on (STALE.md).
+left as it was; 0068 drops it.
 
 An item or owner already there is skipped, so a database built from the models
 (a test or seeded copy) upgrades cleanly (tests/test_alembic.py).
@@ -175,7 +175,9 @@ def upgrade() -> None:
         if name not in have:
             op.add_column("team_assets", sa.Column(name, type_, nullable=True))
 
-    _owners_from_legal_owner(bind)
+    # A database built from the models is past 0068, which drops the text.
+    if "legal_owner" in {c["name"] for c in sa.inspect(bind).get_columns("team_assets")}:
+        _owners_from_legal_owner(bind)
 
 
 def _owners_from_legal_owner(bind):

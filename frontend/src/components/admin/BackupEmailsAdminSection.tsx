@@ -38,7 +38,13 @@ const BackupEmailsAdminSection: React.FC<{ userId: number }> = ({ userId }) => {
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Backup emails</Typography>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 1
+        }}>
         These also sign in to this account. Email still goes only to the address above.
       </Typography>
       {error && <Typography variant="body2" color="error">{error}</Typography>}

@@ -159,7 +159,10 @@ describe('makeModelLine', () => {
 });
 
 describe('flattenEquipment', () => {
-  const item = (id: number, parentId: number | null = null) => ({ id, parent: parentId ? { id: parentId, name: 'kit' } : null }) as never;
+  const item = (id: number, parentId: number | null = null) => (({
+    id,
+    parent: parentId ? { id: parentId, name: 'kit' } : null
+  }) as never);
 
   it('keeps a kit folded until opened, then lists its contents right after it, one level in', () => {
     const tree = buildEquipmentTree([item(1), item(2, 1), item(3, 2), item(4)]);

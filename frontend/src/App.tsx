@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider, createTheme, enhanceHighContrast } from '@mui/material/styles';
 type PaletteMode = 'light' | 'dark';
 import { CssBaseline, Box, CircularProgress } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
@@ -71,6 +71,7 @@ const TeamSetup = teamsPage('TeamSetup');
 const TeamRoster = teamsPage('TeamRoster');
 const TeamHours = teamsPage('TeamHours');
 const TeamMonthlyReport = teamsPage('TeamMonthlyReport');
+const TeamCertReport = teamsPage('TeamCertReport');
 const TeamImports = teamsPage('TeamImports');
 const TeamImportBatch = teamsPage('TeamImportBatch');
 const MemberProfile = teamsPage('MemberProfile');
@@ -107,6 +108,10 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
   const source = (themeKey === 'custom' && customTheme) ? customTheme : (THEMES[themeKey] ?? THEMES[DEFAULT_THEME_KEY]);
   const variant = source[mode];
   return {
+  // A 2 px outline on the button reached with the keyboard. MUI recolors it on the top bar and alerts.
+  focusVisible: true,
+  // Nothing slides or fades for someone whose device asks for less motion.
+  motion: { reducedMotion: 'system' as const },
   palette: {
     mode,
     primary: {
@@ -125,8 +130,12 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
     ...(mode === 'light' && { warning: { main: LIGHT_WARNING }, info: { main: LIGHT_INFO } }),
   },
   components: {
+    // Drawn inside the heading, since the folded section under it would cut the outline off
+    MuiAccordionSummary: { styleOverrides: { root: { '&.Mui-focusVisible': { outlineOffset: -2 } } } },
     MuiCssBaseline: {
       styleOverrides: {
+        // Browsers leave an icon's own color alone in Windows High Contrast, so a grey one can vanish into the page
+        '@media (forced-colors: active)': { '.MuiSvgIcon-root': { forcedColorAdjust: 'auto' } },
         // The browser draws the calendar and clock icons in these boxes, in black unless told the page is dark.
         'input[type="date"], input[type="time"], input[type="datetime-local"]': { colorScheme: mode },
         body: {
@@ -170,56 +179,58 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
       defaultProps: {
         placement: 'bottom' as const,
         disableInteractive: true,
-        PopperProps: {
-          popperOptions: {
-            modifiers: [
-              { name: 'flip', enabled: false },
-              // boundary must be the viewport, not Popper's own default of
-              // "clippingParents": the toolbars this targets clip their own
-              // overflow (NetViewHeader's collapse ladder, TrafficPanel's
-              // icon row) to a container barely taller than the button row,
-              // and a MUI Tooltip portals to document.body -- it already
-              // renders outside that clipping visually, so constraining its
-              // *position* to fit inside that sliver of a container instead
-              // of the actual screen squeezed it back up over the anchor.
-              { name: 'preventOverflow', options: { altAxis: true, padding: 8, boundary: 'viewport' } },
-              // NetView.tsx applies a CSS `zoom` to <body> on short
-              // viewports to fit the logging panel without scrolling.
-              // getBoundingClientRect() on the anchor already reflects that
-              // zoom (it reports real rendered/visual pixels), so Popper's
-              // math -- entirely built on getBoundingClientRect -- computes
-              // an offset in visual pixels. But the popper element is ALSO
-              // a descendant of the zoomed <body> (Tooltip portals there),
-              // so writing that visual-pixel offset straight into its
-              // `top`/`left` gets scaled DOWN by zoom a second time when the
-              // browser paints it -- Popper has no notion of `zoom` (only of
-              // CSS `transform` scales, which it does compensate for) and
-              // divides for exactly one context, not two. `top: 118px`
-              // painted inside a zoom:0.8 body renders at 94.4px, landing
-              // the tooltip almost on top of its own anchor. The
-              // compensateZoom modifier below undoes that second scaling by
-              // dividing the popper's own top/left back up before it's
-              // written, so it lands where the (already-zoomed) anchor
-              // measurement says it should.
-              { name: 'computeStyles', options: { gpuAcceleration: false } },
-              {
-                name: 'compensateZoom',
-                enabled: true,
-                phase: 'beforeWrite',
-                requires: ['computeStyles'],
-                fn: ({ state }: any) => {
-                  const zoom = parseFloat(document.body.style.zoom) || 1;
-                  if (zoom === 1) return;
-                  const styles = state.styles.popper;
-                  (['top', 'left', 'right', 'bottom'] as const).forEach((prop) => {
-                    if (typeof styles[prop] === 'string' && styles[prop].endsWith('px')) {
-                      styles[prop] = `${parseFloat(styles[prop]) / zoom}px`;
-                    }
-                  });
+        slotProps: {
+          popper: {
+            popperOptions: {
+              modifiers: [
+                { name: 'flip', enabled: false },
+                // boundary must be the viewport, not Popper's own default of
+                // "clippingParents": the toolbars this targets clip their own
+                // overflow (NetViewHeader's collapse ladder, TrafficPanel's
+                // icon row) to a container barely taller than the button row,
+                // and a MUI Tooltip portals to document.body -- it already
+                // renders outside that clipping visually, so constraining its
+                // *position* to fit inside that sliver of a container instead
+                // of the actual screen squeezed it back up over the anchor.
+                { name: 'preventOverflow', options: { altAxis: true, padding: 8, boundary: 'viewport' } },
+                // NetView.tsx applies a CSS `zoom` to <body> on short
+                // viewports to fit the logging panel without scrolling.
+                // getBoundingClientRect() on the anchor already reflects that
+                // zoom (it reports real rendered/visual pixels), so Popper's
+                // math -- entirely built on getBoundingClientRect -- computes
+                // an offset in visual pixels. But the popper element is ALSO
+                // a descendant of the zoomed <body> (Tooltip portals there),
+                // so writing that visual-pixel offset straight into its
+                // `top`/`left` gets scaled DOWN by zoom a second time when the
+                // browser paints it -- Popper has no notion of `zoom` (only of
+                // CSS `transform` scales, which it does compensate for) and
+                // divides for exactly one context, not two. `top: 118px`
+                // painted inside a zoom:0.8 body renders at 94.4px, landing
+                // the tooltip almost on top of its own anchor. The
+                // compensateZoom modifier below undoes that second scaling by
+                // dividing the popper's own top/left back up before it's
+                // written, so it lands where the (already-zoomed) anchor
+                // measurement says it should.
+                { name: 'computeStyles', options: { gpuAcceleration: false } },
+                {
+                  name: 'compensateZoom',
+                  enabled: true,
+                  phase: 'beforeWrite',
+                  requires: ['computeStyles'],
+                  fn: ({ state }: any) => {
+                    const zoom = parseFloat(document.body.style.zoom) || 1;
+                    if (zoom === 1) return;
+                    const styles = state.styles.popper;
+                    (['top', 'left', 'right', 'bottom'] as const).forEach((prop) => {
+                      if (typeof styles[prop] === 'string' && styles[prop].endsWith('px')) {
+                        styles[prop] = `${parseFloat(styles[prop]) / zoom}px`;
+                      }
+                    });
+                  },
                 },
-              },
-            ],
-          },
+              ],
+            },
+          }
         },
       },
     },
@@ -392,6 +403,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
             <Route path="/teams/:teamId/hours" element={<TeamHours />} />
             <Route path="/teams/:teamId/report" element={<TeamMonthlyReport />} />
+            <Route path="/teams/:teamId/cert-report" element={<TeamCertReport />} />
             <Route path="/teams/:teamId/roster/import" element={<TeamImports />} />
             <Route path="/teams/:teamId/roster/import/:batchId" element={<TeamImportBatch />} />
             <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
@@ -456,6 +468,10 @@ const AppRoutes: React.FC = () => {
 // theme preference; falls back to the system default (fetched once from
 // the public /settings/theme endpoint) for guests and users who haven't
 // picked one.
+/** The app's theme. High contrast goes last: it adds to the finished theme for Windows' forced colors. */
+const buildTheme = (mode: PaletteMode, themeKey: string, customTheme: ThemeDefinition | null) =>
+  enhanceHighContrast(createTheme(getDesignTokens(mode, themeKey, customTheme)));
+
 const ThemedApp: React.FC = () => {
   const { user } = useAuth();
   // Captured once at construction time (before the persist-effect below ever
@@ -507,7 +523,7 @@ const ThemedApp: React.FC = () => {
 
   const themeKey = previewThemeKey !== undefined ? (previewThemeKey || systemDefaultTheme) : (user?.theme || systemDefaultTheme);
 
-  const theme = useMemo(() => createTheme(getDesignTokens(mode, themeKey, customTheme)), [mode, themeKey, customTheme]);
+  const theme = useMemo(() => buildTheme(mode, themeKey, customTheme), [mode, themeKey, customTheme]);
 
   return (
     <ThemeContext.Provider value={{ mode, toggleColorMode, systemDefaultTheme, setSystemDefaultTheme, customTheme, setCustomTheme, customLogoUrl, setCustomLogoUrl, previewThemeKey, setPreviewThemeKey }}>
@@ -533,7 +549,7 @@ const App: React.FC = () => {
   // The sign-in tablet is outside the app: no account, no top bar, no routes
   // to leave by, and none of the requests those make.
   if (isTabletPath(window.location.pathname)) {
-    return <Tablet makeTheme={(mode, key, custom) => createTheme(getDesignTokens(mode, key, custom))} />;
+    return <Tablet makeTheme={buildTheme} />;
   }
   return (
     <Router>

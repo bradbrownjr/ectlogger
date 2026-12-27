@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import ArchiveIcon from '@mui/icons-material/Archive';
 import DeleteIcon from '@mui/icons-material/Delete';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import type { UseDialogResult } from '../../hooks/useDialog';
 import DeleteNetWarning from '../DeleteNetWarning';
 
@@ -96,7 +96,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
         open={archiveHelp.open}
         onClose={archiveHelp.onClose}
         maxWidth="sm"
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Archive vs. Delete</DialogTitle>
         <DialogContent>
@@ -127,7 +129,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
         onClose={archiveDeleteConfirm.onClose}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -143,7 +147,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
           <DeleteNetWarning logDue={logDue} />
           {/* Shows only for a closed net, the one status Archive accepts */}
           {netStatus === 'closed' && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               If you only want to hide this net from the active list while keeping the log, choose
               <strong> Archive Instead</strong>. Archived nets stay searchable in the Archived Nets
               list and can be restored at any time.

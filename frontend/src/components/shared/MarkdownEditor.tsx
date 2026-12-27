@@ -51,37 +51,43 @@ export default function MarkdownEditor({ label, value, onChange, disabled, error
     if (url) insert('[', `](${url})`, 'link text');
   };
 
-  return <Box>
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-      <Typography variant="body2" color="text.secondary" component="label" htmlFor={textId}>{label}</Typography>
-      {/* Preview shows the text as it stands, not the last save. */}
-      <ToggleButtonGroup size="small" exclusive value={previewing ? 'preview' : 'write'} aria-label="Write or preview"
-        onChange={(_, next: string | null) => { if (next) setPreviewing(next === 'preview'); }}>
-        <ToggleButton value="write" sx={{ px: 1.5, minHeight: 36 }}>Write</ToggleButton>
-        <ToggleButton value="preview" sx={{ px: 1.5, minHeight: 36 }}>Preview</ToggleButton>
-      </ToggleButtonGroup>
-    </Box>
-    {previewing
-      ? <Box sx={{ border: 1, borderColor: error ? 'error.main' : 'divider', borderRadius: 1, p: 2, minHeight: 200, overflowWrap: 'anywhere' }}>
-        <MarkdownRender content={value} emptyText="Nothing to preview yet." variant="colored" sx={renderSx} imagesAsText />
+  return (
+    <Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
+        <Typography variant="body2" component="label" htmlFor={textId} sx={{
+          color: "text.secondary"
+        }}>{label}</Typography>
+        {/* Preview shows the text as it stands, not the last save. */}
+        <ToggleButtonGroup size="small" exclusive value={previewing ? 'preview' : 'write'} aria-label="Write or preview"
+          onChange={(_, next: string | null) => { if (next) setPreviewing(next === 'preview'); }}>
+          <ToggleButton value="write" sx={{ px: 1.5, minHeight: 36 }}>Write</ToggleButton>
+          <ToggleButton value="preview" sx={{ px: 1.5, minHeight: 36 }}>Preview</ToggleButton>
+        </ToggleButtonGroup>
       </Box>
-      : <>
-        {/* ---------- Formatting toolbar ---------- */}
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 0.5 }}>
-          <Tooltip title="Heading"><span><IconButton size="small" disabled={disabled} aria-label="Heading" onClick={() => insert('## ', '', 'Heading', true)} sx={{ fontWeight: 'bold', fontSize: '0.85rem' }}>H</IconButton></span></Tooltip>
-          <Tooltip title="Bold"><span><IconButton size="small" disabled={disabled} aria-label="Bold" onClick={() => insert('**', '**', 'bold text')}><FormatBoldIcon fontSize="small" /></IconButton></span></Tooltip>
-          <Tooltip title="Italic"><span><IconButton size="small" disabled={disabled} aria-label="Italic" onClick={() => insert('*', '*', 'italic text')}><FormatItalicIcon fontSize="small" /></IconButton></span></Tooltip>
-          <Tooltip title="Link"><span><IconButton size="small" disabled={disabled} aria-label="Link" onClick={addLink}><LinkIcon fontSize="small" /></IconButton></span></Tooltip>
-          <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-          <Tooltip title="Bullet list"><span><IconButton size="small" disabled={disabled} aria-label="Bullet list" onClick={() => insert('- ', '', 'List item', true)}><FormatListBulletedIcon fontSize="small" /></IconButton></span></Tooltip>
-          <Tooltip title="Numbered list"><span><IconButton size="small" disabled={disabled} aria-label="Numbered list" onClick={() => insert('1. ', '', 'List item', true)}><FormatListNumberedIcon fontSize="small" /></IconButton></span></Tooltip>
-          {/* A checklist item shows as a box; the boxes are for reading and printing, and are not saved ticked. */}
-          <Tooltip title="Checklist item"><span><IconButton size="small" disabled={disabled} aria-label="Checklist item" onClick={() => insert('- [ ] ', '', 'Checklist item', true)}><ChecklistIcon fontSize="small" /></IconButton></span></Tooltip>
-          <Tooltip title="Divider"><span><IconButton size="small" disabled={disabled} aria-label="Divider" onClick={() => insert('\n---\n')}><HorizontalRuleIcon fontSize="small" /></IconButton></span></Tooltip>
+      {previewing
+        ? <Box sx={{ border: 1, borderColor: error ? 'error.main' : 'divider', borderRadius: 1, p: 2, minHeight: 200, overflowWrap: 'anywhere' }}>
+          <MarkdownRender content={value} emptyText="Nothing to preview yet." variant="colored" sx={renderSx} imagesAsText />
         </Box>
-        <TextField id={textId} multiline minRows={minRows} maxRows={24} fullWidth value={value} disabled={disabled}
-          error={error} helperText={helperText} inputRef={textArea} onChange={(event) => onChange(event.target.value)}
-          sx={{ '& textarea': { fontFamily: 'monospace', fontSize: '0.85rem' } }} />
-      </>}
-  </Box>;
+        : <>
+          {/* ---------- Formatting toolbar ---------- */}
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 0.5 }}>
+            <Tooltip title="Heading"><span><IconButton size="small" disabled={disabled} aria-label="Heading" onClick={() => insert('## ', '', 'Heading', true)} sx={{ fontWeight: 'bold', fontSize: '0.85rem' }}>H</IconButton></span></Tooltip>
+            <Tooltip title="Bold"><span><IconButton size="small" disabled={disabled} aria-label="Bold" onClick={() => insert('**', '**', 'bold text')}><FormatBoldIcon fontSize="small" /></IconButton></span></Tooltip>
+            <Tooltip title="Italic"><span><IconButton size="small" disabled={disabled} aria-label="Italic" onClick={() => insert('*', '*', 'italic text')}><FormatItalicIcon fontSize="small" /></IconButton></span></Tooltip>
+            <Tooltip title="Link"><span><IconButton size="small" disabled={disabled} aria-label="Link" onClick={addLink}><LinkIcon sx={{
+              fontSize: "small"
+            }} /></IconButton></span></Tooltip>
+            <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+            <Tooltip title="Bullet list"><span><IconButton size="small" disabled={disabled} aria-label="Bullet list" onClick={() => insert('- ', '', 'List item', true)}><FormatListBulletedIcon fontSize="small" /></IconButton></span></Tooltip>
+            <Tooltip title="Numbered list"><span><IconButton size="small" disabled={disabled} aria-label="Numbered list" onClick={() => insert('1. ', '', 'List item', true)}><FormatListNumberedIcon fontSize="small" /></IconButton></span></Tooltip>
+            {/* A checklist item shows as a box; the boxes are for reading and printing, and are not saved ticked. */}
+            <Tooltip title="Checklist item"><span><IconButton size="small" disabled={disabled} aria-label="Checklist item" onClick={() => insert('- [ ] ', '', 'Checklist item', true)}><ChecklistIcon fontSize="small" /></IconButton></span></Tooltip>
+            <Tooltip title="Divider"><span><IconButton size="small" disabled={disabled} aria-label="Divider" onClick={() => insert('\n---\n')}><HorizontalRuleIcon fontSize="small" /></IconButton></span></Tooltip>
+          </Box>
+          <TextField id={textId} multiline minRows={minRows} maxRows={24} fullWidth value={value} disabled={disabled}
+            error={error} helperText={helperText} inputRef={textArea} onChange={(event) => onChange(event.target.value)}
+            sx={{ '& textarea': { fontFamily: 'monospace', fontSize: '0.85rem' } }} />
+        </>}
+    </Box>
+  );
 }

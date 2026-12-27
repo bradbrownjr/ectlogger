@@ -31,17 +31,23 @@ const NCSStaffSubscribersTab: React.FC<NCSStaffSubscribersTabProps> = ({
 }) => {
   if (!hasTemplateContext || templateId == null) {
     return (
-      <Typography color="text.secondary" sx={{ py: 2 }}>
-        This net is not linked to a schedule, so it has no subscriber list.
-      </Typography>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          py: 2
+        }}>This net is not linked to a schedule, so it has no subscriber list.
+              </Typography>
     );
   }
 
   if (!canViewSubscribers) {
     return (
-      <Typography color="text.secondary" sx={{ py: 2 }}>
-        Subscriber details are visible to admins, schedule managers, and co-managers.
-      </Typography>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          py: 2
+        }}>Subscriber details are visible to admins, schedule managers, and co-managers.
+              </Typography>
     );
   }
 
@@ -53,7 +59,11 @@ const NCSStaffSubscribersTab: React.FC<NCSStaffSubscribersTabProps> = ({
       </Box>
       <SubscribeLinkField scheduleId={templateId} />
       {subscribers.length === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 2 }}>
+        <Typography
+          sx={{
+            color: "text.secondary",
+            py: 2
+          }}>
           No subscribers yet.
         </Typography>
       ) : (
@@ -66,8 +76,12 @@ const NCSStaffSubscribersTab: React.FC<NCSStaffSubscribersTabProps> = ({
               <ListItemText
                 primary={
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                    <Typography fontWeight="bold">{subscriber.user_callsign || 'Unknown callsign'}</Typography>
-                    {subscriber.user_name && <Typography color="text.secondary">({subscriber.user_name})</Typography>}
+                    <Typography sx={{
+                      fontWeight: "bold"
+                    }}>{subscriber.user_callsign || 'Unknown callsign'}</Typography>
+                    {subscriber.user_name && <Typography sx={{
+                      color: "text.secondary"
+                    }}>({subscriber.user_name})</Typography>}
                   </Box>
                 }
               />

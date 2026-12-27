@@ -32,7 +32,9 @@ const EarlyStartDialog: React.FC<EarlyStartDialogProps> = ({
   onOpenLobby,
   onStartNow,
 }) => (
-  <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+  <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth slotProps={{
+    paper: { sx: { m: { xs: 1, sm: 4 } } }
+  }}>
     <DialogTitle>Start the net early?</DialogTitle>
     <DialogContent>
       <Typography sx={{ mb: 2 }}>
@@ -40,7 +42,9 @@ const EarlyStartDialog: React.FC<EarlyStartDialogProps> = ({
         <strong>{scheduledStartTime ? formatDateTime(scheduledStartTime, preferUtc) : 'a later time'}</strong>.
         Starting it now begins the net.
       </Typography>
-      <Typography color="text.secondary">
+      <Typography sx={{
+        color: "text.secondary"
+      }}>
         Open the lobby instead to let stations check in and chat until the scheduled start.
       </Typography>
     </DialogContent>

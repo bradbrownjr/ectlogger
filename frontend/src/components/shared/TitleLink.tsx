@@ -11,7 +11,8 @@ import { Link, type LinkProps } from '@mui/material';
 //   onClick a dialog or a download, which has no address
 // With none of the three (the viewer may not open it) the name is shown as plain text.
 
-type TitleLinkProps = Pick<LinkProps, 'variant' | 'fontWeight' | 'sx'> & {
+type TitleLinkProps = Pick<LinkProps, 'variant' | 'sx'> & {
+  fontWeight?: 'normal' | 'medium' | 'bold' | number;
   to?: string;
   href?: string;
   onClick?: () => void;
@@ -21,10 +22,10 @@ type TitleLinkProps = Pick<LinkProps, 'variant' | 'fontWeight' | 'sx'> & {
 // A button does not inherit its font or alignment from the text around it.
 const asText = { font: 'inherit', letterSpacing: 'inherit', textAlign: 'left', verticalAlign: 'baseline' } as const;
 
-export default function TitleLink({ to, href, onClick, sx, children, ...typography }: TitleLinkProps) {
+export default function TitleLink({ to, href, onClick, sx, children, fontWeight, ...typography }: TitleLinkProps) {
   if (!to && !href && !onClick) return <>{children}</>;
   const look = { color: 'inherit', underline: 'hover', ...typography } as const;
-  const styles = [{ overflowWrap: 'anywhere' }, ...(Array.isArray(sx) ? sx : [sx])];
+  const styles = [{ overflowWrap: 'anywhere' }, ...(fontWeight === undefined ? [] : [{ fontWeight }]), ...(Array.isArray(sx) ? sx : [sx])];
   if (to) return <Link component={RouterLink} to={to} {...look} sx={styles}>{children}</Link>;
   if (href) return <Link href={href} target="_blank" rel="noopener noreferrer" {...look} sx={styles}>{children}</Link>;
   // The caller's sx comes after the button reset, so its size and weight win.

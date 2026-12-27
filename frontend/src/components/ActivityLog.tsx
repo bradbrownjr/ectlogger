@@ -157,7 +157,12 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ netId, minimized, onMinimize,
       }}
     >
       {messages.length === 0 ? (
-        <Typography variant="caption" color="text.secondary" sx={{ p: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            p: 1
+          }}>
           No activity yet.
         </Typography>
       ) : (
@@ -167,9 +172,11 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ netId, minimized, onMinimize,
             <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
               <Typography
                 variant="caption"
-                color="text.secondary"
-                sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-              >
+                sx={{
+                  color: "text.secondary",
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap'
+                }}>
                 {formatTimeWithDate(msg.created_at)}
               </Typography>
               <Typography variant="caption" sx={{ lineHeight: 1.4 }}>

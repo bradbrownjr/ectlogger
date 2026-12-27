@@ -7,12 +7,13 @@ import { keyframes } from '@mui/system';
 import CheckIcon from '@mui/icons-material/Check';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { useAuth } from '../../contexts/AuthContext';
 import type { TopicPollAction } from './NetControlDialogs';
 import { arrangeNetToolbar, computeToolbarLayout } from './netToolbarLayout';
 import type { ToolbarItem, ToolbarItemDef, ToolbarMenuEntry } from './netToolbarLayout';
+import { attention } from '../../utils/motion';
 
 const shimmerYellow = keyframes`
   0% { background-color: rgba(255, 193, 7, 0.3); }
@@ -193,7 +194,7 @@ export default function NetToolbarBar({
         aria-label="Set the topic or poll question"
         onClick={sample ? undefined : () => onOpenTopicPollConfig(item.key === 'go-live' ? 'go-live' : 'start')}
         sx={{ p: 0.5, minWidth: touch ? 44 / fit.scale : 0, minHeight: touch ? 44 / fit.scale : 0,
-          animation: `${shimmerYellow} 2s ease-in-out infinite` }}
+          ...attention(`${shimmerYellow} 2s ease-in-out infinite`, { backgroundColor: 'rgba(255, 193, 7, 0.5)' }) }}
       >
         <HelpOutlineIcon fontSize="small" sx={{ color: 'warning.dark' }} />
       </IconButton>
@@ -293,7 +294,9 @@ export default function NetToolbarBar({
       </Box>
 
       {/* Extra groups open from More using the same menus as their bar buttons. */}
-      <Menu {...menuProps} open={moreOpen} MenuListProps={{ id: `${id}-more`, 'aria-label': 'More' }}>
+      <Menu {...menuProps} open={moreOpen} slotProps={{
+        list: { id: `${id}-more`, 'aria-label': 'More' }
+      }}>
         {overflow.map(renderEntry)}
         {more && overflow.length > 0 && <Divider />}
         {more && renderEntry(more)}
@@ -304,7 +307,9 @@ export default function NetToolbarBar({
           open={!!popup}
           transformOrigin={{ vertical: 'top', horizontal: currentMenu.key === 'you' && modes.get('you') !== 'overflow' ? 'right' : 'left' }}
           anchorOrigin={{ vertical: 'bottom', horizontal: currentMenu.key === 'you' && modes.get('you') !== 'overflow' ? 'right' : 'left' }}
-          MenuListProps={{ id: `${id}-${currentMenu.key}`, 'aria-label': currentMenu.label }}
+          slotProps={{
+            list: { id: `${id}-${currentMenu.key}`, 'aria-label': currentMenu.label }
+          }}
         >
           {currentMenu.menuHeading && <ListSubheader component="li" disableSticky>{currentMenu.menuHeading}</ListSubheader>}
           {currentMenu.menu.flatMap((group, i) => [

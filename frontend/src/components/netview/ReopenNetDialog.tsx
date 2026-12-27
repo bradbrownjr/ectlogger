@@ -16,7 +16,9 @@ interface ReopenNetDialogProps {
 }
 
 const ReopenNetDialog: React.FC<ReopenNetDialogProps> = ({ open, logSent, busy, onClose, onReopen }) => (
-  <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+  <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth slotProps={{
+    paper: { sx: { m: { xs: 1, sm: 4 } } }
+  }}>
     <DialogTitle>Reopen this net?</DialogTitle>
     <DialogContent>
       <Typography sx={{ mb: logSent ? 2 : 0 }}>

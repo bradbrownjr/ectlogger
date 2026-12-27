@@ -84,7 +84,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
         </Typography>
 
         <Box sx={{ mb: 2 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Choose a color theme for your account, or follow the system default.
           </Typography>
           <ThemeSwatchPicker
@@ -96,7 +101,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             allowSystemDefault
             allowCustom={false}
           />
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 0.5
+            }}>
             Applies instantly as a preview — click Save Changes to keep it, or leave without saving to revert.
           </Typography>
 
@@ -105,7 +115,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             control={<Switch checked={mode === 'dark'} onChange={toggleColorMode} />}
             label="Dark mode"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4
+            }}>
             Switch between light and dark display. Applies immediately — also available from the navbar icon.
           </Typography>
         </Box>
@@ -135,7 +150,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             }
             label="Display times in UTC"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4
+            }}>
             Show all timestamps in UTC instead of your local timezone
           </Typography>
         </Box>
@@ -150,7 +170,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             }
             label="Show activity in chat"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4
+            }}>
             Display check-in/out and net events as system messages in chat (IRC-style)
           </Typography>
         </Box>
@@ -167,7 +192,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             }
             label="Hide my callsign while watching a net"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4
+            }}>
             Until you check in, net control and admins see you counted, not named.
           </Typography>
         </Box>
@@ -182,13 +212,20 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             }
             label="Enable location awareness"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4
+            }}>
             Show your Maidenhead grid square and town in the navbar, and fill in your town as your location on check-ins.
             Your browser will prompt for location permission.
           </Typography>
           {formData.location_awareness && user?.live_location && (
             <Box sx={{ ml: 4, mt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Current GPS-derived location: <strong>{user.live_location_town ? `${user.live_location_town} (${user.live_location})` : user.live_location}</strong>
                 {user.live_location_updated && (
                   <> (last updated {new Date(user.live_location_updated).toLocaleString()})</>
@@ -230,7 +267,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             }
             label="Remember Net View Layout"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4
+            }}>
             Whether Chat, Activity Log, Script, Announcements, Notes, and the Map stay
             docked, floating, minimized, or popped out, along with panel and column
             sizes, is saved on this device so each net opens the way you left it.
@@ -239,7 +281,12 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
           </Typography>
         </Box>
 
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           If a net's layout gets into a state you don't like, reset it back to defaults here.
         </Typography>
         <Button

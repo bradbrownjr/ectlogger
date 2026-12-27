@@ -22,48 +22,58 @@ async function loadShare(id: number) {
 
 function SharePreview({ teamId }: { teamId: number }) {
   const { data, error } = useManagementData(teamId, loadShare, 'Could not load the section preview.');
-  return <Stack spacing={1.5} component="section" aria-label="Section preview">
-    <Typography variant="subtitle1" component="h3">Preview</Typography>
-    {!data && <ManagementFeedback error={error} label="Loading section preview" />}
-    {/* The preview shows the parts this team shares. */}
-    {data && (data.leadership || data.member_list
-      ? <SectionSummary share={data} />
-      : <Typography color="text.secondary">No leadership or member list is shared.</Typography>)}
-    {data?.meeting_attendance && <Box component="section" sx={{ overflowWrap: 'anywhere' }}>
-      <Typography variant="subtitle2" component="h4">Meeting attendance</Typography>
-      {data.meeting_attendance.length === 0
-        ? <Typography color="text.secondary">No meeting attendance to share.</Typography>
-        : <Stack component="ul" spacing={1} sx={{ pl: 2.5 }}>
-          {data.meeting_attendance.map((meeting, index) => <Box component="li" key={index}>
-            <Typography>{recordDate(meeting.date)} · {meeting.name}</Typography>
-            <Typography variant="body2">{meeting.who.map(representativeLabel).join(' · ')}</Typography>
-          </Box>)}
-        </Stack>}
-    </Box>}
-    {/* Omitted when switched off, null while the team has no active share. */}
-    {data?.capabilities !== undefined && <Box component="section">
-      <Typography variant="subtitle2" component="h4">Capability counts</Typography>
-      {data.capabilities ? <>
-        <Typography variant="body2">{data.capabilities.active_members} active members</Typography>
-        <Stack component="ul" spacing={0.5} sx={{ pl: 2.5 }}>
-          {data.capabilities.headings.map(({ label, definition }, index) => <Typography component="li" variant="body2" key={label} title={definition}>
-            <strong>{label}</strong> · {memberDetail(data.capabilities?.counts[index] ?? null, 'shared')}
-          </Typography>)}
-        </Stack>
-      </> : <Typography color="text.secondary">Not shared</Typography>}
-    </Box>}
-    {data?.exercises !== undefined && <Box component="section" sx={{ overflowWrap: 'anywhere' }}>
-      <Typography variant="subtitle2" component="h4">Exercises this year</Typography>
-      {/* Null with no active link to a section. */}
-      {!data.exercises ? <Typography color="text.secondary">Not shared</Typography>
-        : !data.exercises.exercises.length ? <Typography variant="body2">None</Typography>
-          : <Stack component="ul" spacing={0.5} sx={{ pl: 2.5 }}>
-            {data.exercises.exercises.map((line, index) => <Typography component="li" variant="body2" key={index}>
-              <strong>{line.name}</strong>, {recordDate(line.date)} · {exerciseSummary(line)}
-            </Typography>)}
+  return (
+    <Stack spacing={1.5} component="section" aria-label="Section preview">
+      <Typography variant="subtitle1" component="h3">Preview</Typography>
+      {!data && <ManagementFeedback error={error} label="Loading section preview" />}
+      {/* The preview shows the parts this team shares. */}
+      {data && (data.leadership || data.member_list
+        ? <SectionSummary share={data} />
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>No leadership or member list is shared.</Typography>)}
+      {data?.meeting_attendance && <Box component="section" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography variant="subtitle2" component="h4">Meeting attendance</Typography>
+        {data.meeting_attendance.length === 0
+          ? <Typography sx={{
+          color: "text.secondary"
+        }}>No meeting attendance to share.</Typography>
+          : <Stack component="ul" spacing={1} sx={{ pl: 2.5 }}>
+            {data.meeting_attendance.map((meeting, index) => <Box component="li" key={index}>
+              <Typography>{recordDate(meeting.date)} · {meeting.name}</Typography>
+              <Typography variant="body2">{meeting.who.map(representativeLabel).join(' · ')}</Typography>
+            </Box>)}
           </Stack>}
-    </Box>}
-  </Stack>;
+      </Box>}
+      {/* Omitted when switched off, null while the team has no active share. */}
+      {data?.capabilities !== undefined && <Box component="section">
+        <Typography variant="subtitle2" component="h4">Capability counts</Typography>
+        {data.capabilities ? <>
+          <Typography variant="body2">{data.capabilities.active_members} active members</Typography>
+          <Stack component="ul" spacing={0.5} sx={{ pl: 2.5 }}>
+            {data.capabilities.headings.map(({ label, definition }, index) => <Typography component="li" variant="body2" key={label} title={definition}>
+              <strong>{label}</strong> · {memberDetail(data.capabilities?.counts[index] ?? null, 'shared')}
+            </Typography>)}
+          </Stack>
+        </> : <Typography sx={{
+          color: "text.secondary"
+        }}>Not shared</Typography>}
+      </Box>}
+      {data?.exercises !== undefined && <Box component="section" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography variant="subtitle2" component="h4">Exercises this year</Typography>
+        {/* Null with no active link to a section. */}
+        {!data.exercises ? <Typography sx={{
+          color: "text.secondary"
+        }}>Not shared</Typography>
+          : !data.exercises.exercises.length ? <Typography variant="body2">None</Typography>
+            : <Stack component="ul" spacing={0.5} sx={{ pl: 2.5 }}>
+              {data.exercises.exercises.map((line, index) => <Typography component="li" variant="body2" key={index}>
+                <strong>{line.name}</strong>, {recordDate(line.date)} · {exerciseSummary(line)}
+              </Typography>)}
+            </Stack>}
+      </Box>}
+    </Stack>
+  );
 }
 
 function ShareSettings({ team }: { team: TeamDetail }) {
@@ -131,36 +141,42 @@ function OwnSectionLink({ team, refreshTeam }: { team: TeamDetail; refreshTeam: 
     }
   };
 
-  return <Stack spacing={1.5} component="section">
-    <Typography variant="h6" component="h2">Section link</Typography>
-    {link
-      ? <Typography sx={{ overflowWrap: 'anywhere' }}>{link.name} · {link.status === 'pending' ? 'Waiting for the section to accept' : 'Linked'}</Typography>
-      : <Typography color="text.secondary">Not linked to a section.</Typography>}
-    {/* Says what linking shares, in the tense that fits the link's state. */}
-    <Typography variant="body2" color="text.secondary">{link?.status === 'active'
-      ? 'The section\u2019s leaders can see what you share below.'
-      : 'Once a section accepts, its leaders can see what you share below.'}</Typography>
-    {loadError && <Box><Alert severity="error">{loadError}</Alert><ManagementButton onClick={reload}>Retry</ManagementButton></Box>}
-    {link
-      ? <Box><ManagementButton variant="outlined" color="error" onClick={() => setDialog('end')}>{link.status === 'pending' ? 'Withdraw request' : 'End link'}</ManagementButton></Box>
-      : candidates && <Box><ManagementButton variant="contained" onClick={() => { setTarget(undefined); setDialog('request'); }}>Request a link</ManagementButton></Box>}
+  return (
+    <Stack spacing={1.5} component="section">
+      <Typography variant="h6" component="h2">Section link</Typography>
+      {link
+        ? <Typography sx={{ overflowWrap: 'anywhere' }}>{link.name} · {link.status === 'pending' ? 'Waiting for the section to accept' : 'Linked'}</Typography>
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>Not linked to a section.</Typography>}
+      {/* Says what linking shares, in the tense that fits the link's state. */}
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{link?.status === 'active'
+        ? 'The section\u2019s leaders can see what you share below.'
+        : 'Once a section accepts, its leaders can see what you share below.'}</Typography>
+      {loadError && <Box><Alert severity="error">{loadError}</Alert><ManagementButton onClick={reload}>Retry</ManagementButton></Box>}
+      {link
+        ? <Box><ManagementButton variant="outlined" color="error" onClick={() => setDialog('end')}>{link.status === 'pending' ? 'Withdraw request' : 'End link'}</ManagementButton></Box>
+        : candidates && <Box><ManagementButton variant="contained" onClick={() => { setTarget(undefined); setDialog('request'); }}>Request a link</ManagementButton></Box>}
 
-    {/* ========== REQUEST OR END THE LINK ========== */}
-    {dialog === 'request' && <MemberDialog title="Request a link" action="Request"
-      busy={Boolean(busy)} disabled={target == null} error={error} onReload={() => { close(); refreshTeam(); }} onClose={close} onSubmit={submit}>
-      <Autocomplete options={candidates ?? []} value={candidates?.find(({ id }) => id === target) ?? null}
-        getOptionLabel={(section) => [section.name, section.region].filter(Boolean).join(' · ')}
-        isOptionEqualToValue={(option, value) => option.id === value.id}
-        noOptionsText="No section teams found." disabled={Boolean(busy)}
-        onChange={(_, section) => setTarget(section?.id)}
-        renderInput={(params) => <TextField {...params} label="Section" required autoFocus />} />
-    </MemberDialog>}
-    {dialog === 'end' && <MemberDialog title={link?.status === 'pending' ? 'Withdraw request' : 'End link'}
-      action={link?.status === 'pending' ? 'Withdraw request' : 'End link'} color="error"
-      busy={Boolean(busy)} error={error} onReload={() => { close(); refreshTeam(); }} onClose={close} onSubmit={submit}>
-      <Typography>{link?.status === 'pending' ? 'Withdraw the request to link to ' + link.name + '?' : 'End the link to ' + (link?.name ?? 'the section') + '? Its leaders will no longer see your team\u2019s share.'}</Typography>
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== REQUEST OR END THE LINK ========== */}
+      {dialog === 'request' && <MemberDialog title="Request a link" action="Request"
+        busy={Boolean(busy)} disabled={target == null} error={error} onReload={() => { close(); refreshTeam(); }} onClose={close} onSubmit={submit}>
+        <Autocomplete options={candidates ?? []} value={candidates?.find(({ id }) => id === target) ?? null}
+          getOptionLabel={(section) => [section.name, section.region].filter(Boolean).join(' · ')}
+          isOptionEqualToValue={(option, value) => option.id === value.id}
+          noOptionsText="No section teams found." disabled={Boolean(busy)}
+          onChange={(_, section) => setTarget(section?.id)}
+          renderInput={(params) => <TextField {...params} label="Section" required autoFocus />} />
+      </MemberDialog>}
+      {dialog === 'end' && <MemberDialog title={link?.status === 'pending' ? 'Withdraw request' : 'End link'}
+        action={link?.status === 'pending' ? 'Withdraw request' : 'End link'} color="error"
+        busy={Boolean(busy)} error={error} onReload={() => { close(); refreshTeam(); }} onClose={close} onSubmit={submit}>
+        <Typography>{link?.status === 'pending' ? 'Withdraw the request to link to ' + link.name + '?' : 'End the link to ' + (link?.name ?? 'the section') + '? Its leaders will no longer see your team\u2019s share.'}</Typography>
+      </MemberDialog>}
+    </Stack>
+  );
 }
 
 // ========== SECTION TEAM SIDE ==========
@@ -186,22 +202,28 @@ function SectionRequests({ teamId }: { teamId: number }) {
   }
 
   function linkRow(link: TeamSectionLinkResponse) {
-    return <Box key={link.id} component="li" sx={managementRow}>
-      <Box sx={{ flex: '1 1 150px', minWidth: 0 }}>
-        {/* The server says whether this viewer may open the other team. */}
-        <Typography><TitleLink to={link.may_open ? `/teams/${link.team_id}` : undefined}>{link.name}</TitleLink></Typography>
-        {link.region && <Typography variant="body2" color="text.secondary">{link.region}</Typography>}
+    return (
+      <Box key={link.id} component="li" sx={managementRow}>
+        <Box sx={{ flex: '1 1 150px', minWidth: 0 }}>
+          {/* The server says whether this viewer may open the other team. */}
+          <Typography><TitleLink to={link.may_open ? `/teams/${link.team_id}` : undefined}>{link.name}</TitleLink></Typography>
+          {link.region && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{link.region}</Typography>}
+        </Box>
+        {/* Pending requests need an answer. Active links can be ended. */}
+        {link.status === 'pending'
+          ? <Stack direction="row" spacing={1} useFlexGap sx={{
+          flexWrap: "wrap"
+        }}>
+            <ManagementButton variant="outlined" busy={busy === busyId(link, 'decline')} disabled={Boolean(busy)}
+              onClick={() => change(link, 'decline')}>Decline</ManagementButton>
+            <ManagementButton variant="contained" busy={busy === busyId(link, 'accept')} disabled={Boolean(busy)}
+              onClick={() => change(link, 'accept')}>Accept</ManagementButton>
+          </Stack>
+          : <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)} onClick={() => { clearError(); setEnd(link); }}>End link</ManagementButton>}
       </Box>
-      {/* Pending requests need an answer. Active links can be ended. */}
-      {link.status === 'pending'
-        ? <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <ManagementButton variant="outlined" busy={busy === busyId(link, 'decline')} disabled={Boolean(busy)}
-            onClick={() => change(link, 'decline')}>Decline</ManagementButton>
-          <ManagementButton variant="contained" busy={busy === busyId(link, 'accept')} disabled={Boolean(busy)}
-            onClick={() => change(link, 'accept')}>Accept</ManagementButton>
-        </Stack>
-        : <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)} onClick={() => { clearError(); setEnd(link); }}>End link</ManagementButton>}
-    </Box>;
+    );
   }
 
   const match = (link: TeamSectionLinkResponse, query: string) => `${link.name} ${link.region ?? ''}`.toLocaleLowerCase().includes(query);

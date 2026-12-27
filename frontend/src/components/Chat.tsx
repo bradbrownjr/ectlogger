@@ -44,6 +44,7 @@ import { sneakInFade, SNEAK_IN_HIGHLIGHT_MS } from './netview/sneakInHighlight';
 import UserAvatar from './UserAvatar';
 import ImageLightbox from './ImageLightbox';
 import { TEAM_ONLY_NO_CHAT } from './netview/TeamOnlyChip';
+import { scrollBehavior } from '../utils/motion';
 
 interface ChatProps {
   netId: number;
@@ -507,7 +508,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
   const scrollToMessage = (messageId: number) => {
     const node = messageRefs.current.get(messageId);
     if (!node) return;
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    node.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
     flashMessage(messageId);
   };
 
@@ -755,7 +756,9 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
             backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
           }}
         >
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             <VolumeOffIcon sx={{ fontSize: '0.9rem', verticalAlign: 'text-bottom', mr: 0.5 }} />
             {totalMutedCount} station{totalMutedCount !== 1 ? 's' : ''} muted in this net's chat
           </Typography>
@@ -790,7 +793,13 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
         }}
       >
         {filteredMessages.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: 4 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              textAlign: 'center',
+              mt: 4
+            }}>
             No messages yet.{canPost && ' Start the conversation!'}
           </Typography>
         ) : (
@@ -821,7 +830,9 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                         <Typography 
                           component="span" 
                           variant="caption" 
-                          color="text.secondary"
+                          sx={{
+                            color: "text.secondary"
+                          }}
                         >
                           {formatTimeWithDate(message.created_at, user?.prefer_utc || false, netStartedAt)}
                         </Typography>
@@ -883,9 +894,10 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                           <Typography
                             component="span"
                             variant="caption"
-                            color="text.secondary"
-                            sx={{ whiteSpace: 'nowrap' }}
-                          >
+                            sx={{
+                              color: "text.secondary",
+                              whiteSpace: 'nowrap'
+                            }}>
                             {formatTimeWithDate(message.created_at, user?.prefer_utc || false, netStartedAt)}
                           </Typography>
                           {/* Marks a message whose text was overwritten after sending */}
@@ -893,16 +905,17 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                             <Typography
                               component="span"
                               variant="caption"
-                              color="text.secondary"
-                              sx={{ fontStyle: 'italic', whiteSpace: 'nowrap' }}
-                            >
+                              sx={{
+                                color: "text.secondary",
+                                fontStyle: 'italic',
+                                whiteSpace: 'nowrap'
+                              }}>
                               (edited)
                             </Typography>
                           )}
                         </Box>
                       </Box>
                     }
-                    secondaryTypographyProps={{ component: 'div' }}
                     secondary={
                       <Box component="span">
                         {/* Quoted message this one replies to (Signal-style:
@@ -932,9 +945,14 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                               <Typography
                                 component="span"
                                 variant="caption"
-                                color="text.secondary"
-                                sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontStyle: replyMuted ? 'italic' : 'normal' }}
-                              >
+                                sx={{
+                                  color: "text.secondary",
+                                  display: 'block',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  fontStyle: replyMuted ? 'italic' : 'normal'
+                                }}>
                                 {replyMuted ? 'Message hidden (muted)' : formatChatMessageText(message.reply_to.message)}
                               </Typography>
                             </Box>
@@ -1045,6 +1063,9 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                         )}
                       </Box>
                     }
+                    slotProps={{
+                      secondary: { component: 'div' }
+                    }}
                   />
                   {/* Hover action toolbar — hidden on closed/archived nets and
                       while this message is being edited. Reactions only appear
@@ -1132,7 +1153,15 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
 
       {/* Outside a team only net's team: why there is no message box */}
       {!netClosed && !mayTakePart && (
-        <Typography variant="body2" color="text.secondary" sx={{ p: 1, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            p: 1,
+            borderTop: 1,
+            borderColor: 'divider',
+            flexShrink: 0
+          }}>
           {TEAM_ONLY_NO_CHAT}
         </Typography>
       )}
@@ -1161,7 +1190,13 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                 <Typography variant="caption" color="primary" sx={{ display: 'block', fontWeight: 'bold' }}>
                   Replying to {replyingTo.callsign}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                <Typography
+                  variant="caption"
+                  noWrap
+                  sx={{
+                    color: "text.secondary",
+                    display: 'block'
+                  }}>
                   {replyingTo.message}
                 </Typography>
               </Box>
@@ -1191,7 +1226,13 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
               {uploadingImage ? <CircularProgress size={20} /> : <SendIcon />}
             </IconButton>
           </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: 'block',
+              mt: 0.5
+            }}>
             {uploadingImage ? 'Uploading pasted image...' : 'Tip: paste PNG/JPEG/WEBP images into chat.'}
           </Typography>
 
@@ -1230,11 +1271,19 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
         <DialogTitle>Muted Stations</DialogTitle>
         <DialogContent>
           <Typography variant="subtitle2" sx={{ mt: 0.5 }}>Your personal mutes</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: 'block',
+              mb: 1
+            }}>
             Hides a station's chat messages from your own view of this net only.
           </Typography>
           {mutedUsers.size === 0 ? (
-            <Typography variant="body2" color="text.secondary">No stations muted in this net.</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>No stations muted in this net.</Typography>
           ) : (
             Array.from(mutedUsers.entries()).map(([userId, callsign]) => (
               <Box key={userId} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
@@ -1247,19 +1296,29 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
           {(netMutes.size > 0 || canManageCheckIns) && (
             <>
               <Typography variant="subtitle2" sx={{ mt: 2 }}>Muted for everyone</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: 'block',
+                  mb: 1
+                }}>
                 {canManageCheckIns
                   ? "Hides a station's messages live for every viewer in this net. Net control, logger, the net's manager, and admins can apply one. It doesn't carry over to the next net."
                   : "Hidden from every viewer in this net by staff."}
               </Typography>
               {netMutes.size === 0 ? (
-                <Typography variant="body2" color="text.secondary">No stations muted for everyone.</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>No stations muted for everyone.</Typography>
               ) : canManageCheckIns ? (
                 Array.from(netMutes.values()).map((mute) => (
                   <Box key={mute.muted_user_id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
                     <Box>
                       <Typography variant="body2">{mute.callsign || `User ${mute.muted_user_id}`}</Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>
                         by {mute.applied_by_callsign || `User ${mute.applied_by_user_id}`} · {formatTimeWithDate(mute.created_at)}
                       </Typography>
                     </Box>
@@ -1270,7 +1329,9 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                 // Non-staff sees that a net-wide mute is in effect (so a
                 // vanished station doesn't read as a bug), but not who
                 // applied it -- that audit detail is staff-only.
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   {netMutes.size} station{netMutes.size !== 1 ? 's' : ''} muted for everyone by staff.
                 </Typography>
               )}

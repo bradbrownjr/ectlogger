@@ -179,7 +179,9 @@ const RelayLogDialog: React.FC<RelayLogDialogProps> = ({ open, formId, defaultAc
               fullWidth
               size="small"
               required
-              inputProps={{ maxLength: 255 }}
+              slotProps={{
+                htmlInput: { maxLength: 255 }
+              }}
             />
           )}
 
@@ -191,7 +193,9 @@ const RelayLogDialog: React.FC<RelayLogDialogProps> = ({ open, formId, defaultAc
             fullWidth
             size="small"
             helperText="Defaults to you — change it if someone else told you they did this"
-            inputProps={{ maxLength: 200 }}
+            slotProps={{
+              htmlInput: { maxLength: 200 }
+            }}
           />
 
           <TextField
@@ -201,7 +205,9 @@ const RelayLogDialog: React.FC<RelayLogDialogProps> = ({ open, formId, defaultAc
             placeholder="Pine Tree Net, 146.940 W1MTW, NTSD MPG..."
             fullWidth
             size="small"
-            inputProps={{ maxLength: 200 }}
+            slotProps={{
+              htmlInput: { maxLength: 200 }
+            }}
           />
 
           <Autocomplete
@@ -224,7 +230,9 @@ const RelayLogDialog: React.FC<RelayLogDialogProps> = ({ open, formId, defaultAc
             size="small"
             disabled={!!handedToUser}
             helperText={handedToUser ? 'Using the selected account above' : ' '}
-            inputProps={{ maxLength: 200 }}
+            slotProps={{
+              htmlInput: { maxLength: 200 }
+            }}
           />
 
           <TextField
@@ -234,7 +242,9 @@ const RelayLogDialog: React.FC<RelayLogDialogProps> = ({ open, formId, defaultAc
             onChange={(e) => setOccurredAt(e.target.value)}
             fullWidth
             size="small"
-            InputLabelProps={{ shrink: true }}
+            slotProps={{
+              inputLabel: { shrink: true }
+            }}
           />
 
           <TextField
@@ -245,7 +255,9 @@ const RelayLogDialog: React.FC<RelayLogDialogProps> = ({ open, formId, defaultAc
             multiline
             rows={2}
             size="small"
-            inputProps={{ maxLength: 2000 }}
+            slotProps={{
+              htmlInput: { maxLength: 2000 }
+            }}
           />
         </Box>
       </DialogContent>

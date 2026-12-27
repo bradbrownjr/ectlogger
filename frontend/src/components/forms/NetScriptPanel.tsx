@@ -95,7 +95,9 @@ const NetScriptPanel: React.FC<NetScriptPanelProps> = ({ script, setScript }) =>
   return (
     <>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, mb: 2 }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Enter the net script that NCS operators will follow. Use the formatting toolbar for markdown styling.
         </Typography>
         <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_e, v) => v && setMode(v)} sx={{ flexShrink: 0 }}>
@@ -156,7 +158,9 @@ const NetScriptPanel: React.FC<NetScriptPanelProps> = ({ script, setScript }) =>
           />
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               {script.length} characters • Supports Markdown formatting
             </Typography>
             <Button type="button" size="small" startIcon={<UploadFileIcon />} onClick={() => fileInputRef.current?.click()}>

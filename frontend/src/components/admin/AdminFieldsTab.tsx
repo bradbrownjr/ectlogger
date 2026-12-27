@@ -271,11 +271,15 @@ const AdminFieldsTab: React.FC<Props> = ({ showSnackbar }) => {
             onChange={(e) => setShowArchived(e.target.checked)}
             size="small"
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Show archived
           </Typography>
         </Box>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {sortedFields.filter(f => showArchived || !f.is_archived).length} of {fields.length} fields
         </Typography>
       </AdminFilterBar>

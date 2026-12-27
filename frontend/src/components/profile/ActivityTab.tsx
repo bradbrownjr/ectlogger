@@ -166,9 +166,10 @@ const ActivityTab: React.FC = () => {
 
   if (!userStats) {
     return (
-      <Typography color="text.secondary">
-        No activity statistics available yet. Check into some nets to build your history!
-      </Typography>
+      <Typography sx={{
+        color: "text.secondary"
+      }}>No activity statistics available yet. Check into some nets to build your history!
+              </Typography>
     );
   }
 
@@ -210,7 +211,12 @@ const ActivityTab: React.FC = () => {
               ? [{ key: 'traffic_pending' as const, value: pendingItems.length, label: 'Traffic Pending' }]
               : []),
           ] as const).map(({ key, value, label }) => (
-            <Grid item xs={6} sm={3} key={key}>
+            <Grid
+              key={key}
+              size={{
+                xs: 6,
+                sm: 3
+              }}>
               <Card
                 variant="outlined"
                 onClick={() => handleStatCardClick(key)}
@@ -224,7 +230,9 @@ const ActivityTab: React.FC = () => {
               >
                 <CardContent sx={{ textAlign: 'center' }}>
                   <Typography variant="h4" color="primary">{value}</Typography>
-                  <Typography variant="body2" color="text.secondary">{label}</Typography>
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>{label}</Typography>
                 </CardContent>
               </Card>
             </Grid>
@@ -240,7 +248,9 @@ const ActivityTab: React.FC = () => {
                 </IconButton>
               </Tooltip>
               <Typography variant="subtitle2">{dd.label}</Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
                 ({dd.rows.length} {isTrafficStat ? 'item' : 'net'}{dd.rows.length !== 1 ? 's' : ''})
               </Typography>
             </Box>
@@ -290,7 +300,12 @@ const ActivityTab: React.FC = () => {
               <EmojiEventsIcon color="warning" />
               <Typography variant="h6">Your Favorite Nets</Typography>
             </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Nets you check into the most.
             </Typography>
             <TableContainer>

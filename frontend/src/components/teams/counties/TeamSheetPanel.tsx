@@ -27,24 +27,28 @@ export default function TeamSheetPanel({ teamId }: { teamId: number }) {
     close();
   });
 
-  return <Stack spacing={1.5} component="section">
-    <Typography variant="h6" component="h2">County sheet</Typography>
-    <Typography variant="body2" color="text.secondary">
-      {sheet && !sheet.shared ? 'Not shared with the section. Turn on sharing above to send it.' : 'What your section reads about your county.'} The EC, agencies and nets come from the roster, Agencies and your schedules.
-    </Typography>
-    {!sheet && <ManagementFeedback error={loadError} label="Loading the county sheet" />}
-    {sheet && <>
-      <CountySheetView row={rowOfSheet(sheet)} />
-      {!draft && error && <Typography color="error" role="alert">{error}</Typography>}
-      {sheet.may_edit && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <ManagementButton variant="outlined" disabled={Boolean(busy)} onClick={() => { clearError(); setDraft(sheet.fields); }}>Edit</ManagementButton>
-        <ManagementButton variant="contained" busy={busy === 'confirm'} disabled={Boolean(busy)} onClick={() => save('confirm', { confirm: true })}>Confirm it&apos;s correct</ManagementButton>
-      </Box>}
-    </>}
-    {draft && <MemberDialog title="County sheet" action="Save" maxWidth="sm" busy={Boolean(busy)} error={error}
-      disabled={badLink(draft.website) || badLink(draft.meeting_link)} onClose={close}
-      onReload={() => { setSaved(undefined); close(); reload(); }} onSubmit={() => save('save', { fields: draft })}>
-      <SheetFields value={draft} onChange={setDraft} />
-    </MemberDialog>}
-  </Stack>;
+  return (
+    <Stack spacing={1.5} component="section">
+      <Typography variant="h6" component="h2">County sheet</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        {sheet && !sheet.shared ? 'Not shared with the section. Turn on sharing above to send it.' : 'What your section reads about your county.'} The EC, agencies and nets come from the roster, Agencies and your schedules.
+      </Typography>
+      {!sheet && <ManagementFeedback error={loadError} label="Loading the county sheet" />}
+      {sheet && <>
+        <CountySheetView row={rowOfSheet(sheet)} />
+        {!draft && error && <Typography color="error" role="alert">{error}</Typography>}
+        {sheet.may_edit && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <ManagementButton variant="outlined" disabled={Boolean(busy)} onClick={() => { clearError(); setDraft(sheet.fields); }}>Edit</ManagementButton>
+          <ManagementButton variant="contained" busy={busy === 'confirm'} disabled={Boolean(busy)} onClick={() => save('confirm', { confirm: true })}>Confirm it&apos;s correct</ManagementButton>
+        </Box>}
+      </>}
+      {draft && <MemberDialog title="County sheet" action="Save" maxWidth="sm" busy={Boolean(busy)} error={error}
+        disabled={badLink(draft.website) || badLink(draft.meeting_link)} onClose={close}
+        onReload={() => { setSaved(undefined); close(); reload(); }} onSubmit={() => save('save', { fields: draft })}>
+        <SheetFields value={draft} onChange={setDraft} />
+      </MemberDialog>}
+    </Stack>
+  );
 }

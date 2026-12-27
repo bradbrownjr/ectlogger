@@ -20,7 +20,7 @@ export default function TextsAgreement({ notice, number, onNumber, agreed, onAgr
   return <Stack component="form" spacing={1.5} noValidate aria-label="Sign up for texts" sx={{ maxWidth: 640 }}
     onSubmit={(event) => { event.preventDefault(); onSubmit?.(); }}>
     <SensitiveTextField kind="phone" mask={!sample} label="Cell phone for texts" type="tel" autoComplete="tel" value={number} disabled={busy || sample}
-      onChange={(event) => onNumber?.(event.target.value)} inputProps={{ maxLength: 40 }} sx={{ maxWidth: 320 }} />
+      onChange={(event) => onNumber?.(event.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} sx={{ maxWidth: 320 }} />
     <FormControlLabel sx={{ alignItems: 'flex-start', mr: 0 }} disabled={busy}
       control={<Checkbox checked={agreed} disabled={busy || sample} onChange={(event) => onAgreed?.(event.target.checked)} sx={{ mt: -1 }} />}
       label={<Typography variant="body2">{notice}</Typography>} disableTypography />

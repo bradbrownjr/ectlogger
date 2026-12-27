@@ -23,6 +23,13 @@ export function normalizeMarkdownDelimiters(text: string): string {
     .replace(/\*(?!\*)(.*?)\s+\*(?!\*)/g, '*$1*');
 }
 
+// A table has ruled cells the width of the page, so its blanks can be written in on paper. Words stay whole
+// inside it, whatever the page around it does; one too wide for a phone scrolls sideways in its own box.
+const tableStyles = {
+  '& table': { width: '100%', my: 1, borderCollapse: 'collapse', overflowWrap: 'normal', wordBreak: 'normal' },
+  '& th, & td': { px: 1, py: 0.5, border: 1, borderColor: 'divider', textAlign: 'left', verticalAlign: 'top' },
+};
+
 // "bordered": h1 gets a divider underline, no heading color (NetScript dialog)
 // "colored": headings use primary.main, no underline (Announcements / ScheduleAnnouncements dialogs)
 const borderedHeadingStyles: SxProps<Theme> = {
@@ -38,6 +45,7 @@ const borderedHeadingStyles: SxProps<Theme> = {
   '& em': { fontStyle: 'italic' },
   '& a': { color: 'primary.main' },
   '& mark': { backgroundColor: '#fff59d', color: 'rgba(0, 0, 0, 0.87)', borderRadius: '2px', px: '2px' },
+  ...tableStyles,
 };
 
 const coloredHeadingStyles: SxProps<Theme> = {
@@ -51,6 +59,7 @@ const coloredHeadingStyles: SxProps<Theme> = {
   '& em': { fontStyle: 'italic' },
   '& a': { color: 'primary.main' },
   '& mark': { backgroundColor: '#fff59d', color: 'rgba(0, 0, 0, 0.87)', borderRadius: '2px', px: '2px' },
+  ...tableStyles,
 };
 
 interface MarkdownRenderProps {
@@ -70,6 +79,7 @@ const MarkdownRender: React.FC<MarkdownRenderProps> = ({ content, emptyText, var
         remarkPlugins={[remarkGfm, remarkBreaks, remarkFlexibleMarkers]}
         components={{
           a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
+          table: ({ node: _node, ...props }) => <Box sx={{ overflowX: 'auto' }}><table {...props} /></Box>,
           // A task list's boxes have no label of their own for a screen reader.
           input: ({ node: _node, ...props }) => <input {...props} aria-label={props.checked ? 'Done' : 'Not done'} />,
           ...(imagesAsText ? { img: ({ alt }: { alt?: string }) => <>{alt}</> } : {}),
@@ -78,7 +88,11 @@ const MarkdownRender: React.FC<MarkdownRenderProps> = ({ content, emptyText, var
         {normalizeMarkdownDelimiters(content)}
       </ReactMarkdown>
     ) : (
-      <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>{emptyText}</Typography>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          fontStyle: 'italic'
+        }}>{emptyText}</Typography>
     )}
   </Box>
 );

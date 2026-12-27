@@ -918,6 +918,17 @@ Tests: `backend/tests/test_teams_monthly_report.py`, with a month worked by hand
 
 **The reminder** (`teams/report_reminders.py`) runs in `TeamReviewReminderService`'s daily loop. It emails an ARES team's administrators weekly while last month isn't marked, and records `Team.report_reminded_at` before sending.
 
+## Teams: annual CERT report
+
+`teams/cert_report.py` puts together the yearly report MEMA's CERT Guidebook (January 2025) asks of Maine teams, for the page (`routers/teams_cert_report.py`) and one `.xlsx` with four sheets. There is no table and nothing is saved. The guidebook lists what the report holds and publishes no form for it, so the layout is ours.
+
+- **Which teams.** `applies()`: country US, region ME or Maine, a program of ARES, RACES or CERT, and not a section. Any other team's address answers 404, and the Hours response leaves `actions.cert_report` out.
+- **Who.** `may_see_cert_report`: a team administrator or whole-team roster manager, archived team or not, never a support session. The page's JSON has no address. Only `build(addresses=True)`, for the download, does, and the download goes in the team history as `report.cert_exported` with column names and a row count.
+- **Activities** come from `hours.load_activities`, and their type from the monthly report's `default_row`, so the figures agree with Hours and Form 2. Change the type there, not here.
+- **Scheduled training** lists a series once, because a series holds only its next date.
+
+Tests: `backend/tests/test_teams_cert_report.py`, with a year worked by hand in `year()`, and `frontend/src/utils/certReport.test.ts`.
+
 ## Teams: a new administrator
 
 `teams/admin_requests.py` covers a team whose administrators can't act. A teammate proposes someone (`TeamAdminRequest`, Alembic `0044`, one pending per team). A site administrator in admin mode may approve it after `WAIT`, or sooner with `early_reason`. This is the only thing support access can write on a team, and it only adds a `team_admin` grant, so never widen `may_decide_admin_request` to take a permission away. Giving the permission on **Permissions** closes a matching request (`close_when_given`). The reason can be about somebody's health, so it is shown on the team's page and never emailed. Tests: `backend/tests/test_teams_admin_requests.py`.
@@ -1719,13 +1730,19 @@ Upgraded 2026-12-01 to clear `npm audit` (jsPDF advisories, GitHub #17): Vite 8,
   config keeps `build.reportCompressedSize: false` and the `write-version-file`
   plugin, both unchanged. A build took about 5 s instead of about 35 s on beta's
   host, with peak memory down from about 1.6 GB to 1.1 GB.
-- **MUI icon alias.** `vite.config.ts` points `@mui/icons-material/<Name>` at
-  `@mui/icons-material/esm/<Name>`. In MUI v5 the per-icon file is CommonJS, and
-  since Vite 8 a default import of CommonJS from a `"type": "module"` package is the
-  whole `module.exports` object (Vite 8 migration guide, "Consistent CommonJS
-  Interop"), so every icon rendered as an object and React threw error #130 on the
-  first page. Remove the alias when moving to an MUI release whose icons package has
-  an `exports` map.
+- **MUI 9** (2026-12-26, from 5). `react-is` is pinned to 18 in `package.json` `overrides`
+  until React itself moves to 19 (MUI's own advice for React 18). Things that fail with no error:
+  - `Typography` ignores a dotted color (`warning.main`, `text.secondary`). Use `warning`,
+    `textSecondary` or `sx`. A lint rule catches a literal one.
+  - `inputProps`, `InputProps` and `InputLabelProps` are gone from `TextField`: use `slotProps`
+    (`htmlInput`, `input`, `inputLabel`). The typecheck misses them inside an object that is
+    spread in. A component that sets `slotProps` itself must spread its caller's first.
+  - `Autocomplete`'s `renderInput` params carry `slotProps`: spread `params.slotProps`, and
+    `params.slotProps.htmlInput` when adding to it.
+  - Icons have no `data-testid`, and joined class names such as `MuiChip-outlinedPrimary` are two
+    classes now. Figure requests find a button by its label.
+  MUI 9 supports Safari 17, Chrome 117 and Firefox 121 or later. The newest feature found in its
+  code is `color-mix` (Safari 16.2), so 16.6 should still work; not tested there.
 - **One Vite process per project.** Since Vite 8.4, a second `vite preview` (or
   `vite`, or `vite build`) for the same checkout and mode exits with "Found another
   Vite preview process for this project". Beta's service already runs `vite preview`
@@ -2039,6 +2056,18 @@ shared `auth.signed_in` IP. The rule was set from production's accounts on
 2026-10-27: first-name matches flagged 16 pairs of mostly different people, and
 /suffix alone flagged the WS1EC station accounts; with the rule above it finds 5
 pairs, all real. Fetched with the users list but not on its 30 s background poll.
+
+**Deleting an account** (`services/account_delete.py::forget_account`, after
+`teams/accounts.py::unlink_deleted_account`) reads the same foreign keys. A row whose
+account column can't be null, or is declared `ON DELETE CASCADE`, goes; any other
+column is set to null. So a new column naming an account needs a foreign key, and its
+`nullable`/`ondelete` decide what a delete does. Net roles on a net that ended become
+a `NetCallsignRole` (credit only), rotations are re-anchored, and a swap to the
+account is deleted, because a swap with no replacement means a cancelled night.
+Until 2026-12-26 the route listed tables by hand and missed net roles, staff,
+rotations and admin sessions, which the next account given the id could have had.
+Deleting 160 accounts from a copy of production's database left nothing behind.
+Tests: `tests/test_account_delete.py`.
 
 **Account ids can be reused, so every token that names one is dated.** `users`
 has no `AUTOINCREMENT`, so SQLite gives the next new account the highest id again
@@ -3065,8 +3094,7 @@ work session, and "tag board" for the live view inside it. In code both are a
 - `may_log_meeting` (**Add a past activity**, any kind) is for team administrators
   and whole-team roster managers, whatever `tag_board.who_may_open` says.
 - `tag_boards.activity_url` and `utils/activities.ts::activityPath` spell the
-  address, `/teams/{id}/activities/{board}`. The older `?tab=activities&activity=` and
-  `?tab=board&board=` still open (`movedActivityPath`), for links and QR codes already out.
+  address, `/teams/{id}/activities/{board}`.
 
 Tests: `backend/tests/test_teams_activities.py`, `frontend/src/utils/activities.test.ts`.
 `backend/tests/test_teams_presence_gate.py` attacks all of it. Its `problems()`

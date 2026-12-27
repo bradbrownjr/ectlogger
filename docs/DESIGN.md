@@ -138,6 +138,14 @@ Code and API names (`keeper`, `stage`) stay as they are.
 
 Text and the icons that carry meaning are at least 4.5:1 on whatever is behind them, striped rows included. MUI's own light-mode orange (`#ed6c02`, 3.1:1 on white) and light blue (`#0288d1`, 3.9:1) are below that, so `theme/themes.ts` sets darker ones (`LIGHT_WARNING`, `LIGHT_INFO`), and `stripedRows` darkens blue links and buttons on a tinted row. `theme/contrast.test.ts` measures them. Use the theme's colors, never a hex value of your own.
 
+### Keyboard Outline, Less Motion and High Contrast
+
+The theme (`App.tsx::buildTheme`) turns on three things for every MUI control:
+
+- **Outline.** The button reached with Tab gets a 2 px outline. A box that hides its overflow and is only as tall as its buttons cuts it off: draw it inside there, with `outlineOffset: '-2px'` on `&.Mui-focusVisible` (`PageToolbar.tsx`). Never set `outline: 'none'`.
+- **Less motion.** Menus and dialogs open without moving when the device asks for that. An animation that repeats uses `attention()` from `utils/motion.ts`, which takes the still look that stands in for it, and scrolling to a row uses `scrollBehavior()`. A one-time color flash stays, because it tells the reader something.
+- **Windows High Contrast.** The browser replaces colors, so nothing may depend on a fill alone: keep a border or a word. A color that is the thing being chosen keeps itself with `forcedColorAdjust: 'none'` (`ThemeSwatchPicker.tsx`).
+
 ### Browser Tab Names
 
 Every route has a name in `utils/pageTitle.ts::PAGE_TITLES`; the test fails for one without. A page about one thing adds that thing's name with `usePageName(net?.name)`, so several open tabs can be told apart.
@@ -1249,6 +1257,10 @@ Minimum interactive touch target: 44 × 44 px (Apple HIG / WCAG). MUI `size="sma
 buttons are 30 px — only acceptable in dense data tables where space is the constraint.
 Never use `size="small"` for primary actions accessible from a net view.
 
+### Panels follow their own width
+
+A panel can be docked, floating or in its own window, so the screen's width says little about its room. Inside one, use a container query: `containerType: 'inline-size'` on the panel's wrapper, and `'@container (max-width: 560px)'` in the `sx` of something inside it. In the check-in list the legend stays on one scrolling line at 700 px or less, and the Actions column scrolls with its row at 560 px or less, where it would cover the callsigns. The entry boxes need no query: they wrap onto a second line before they get too narrow to read.
+
 ### Breakpoints in use
 The app uses MUI's default breakpoints (`xs: 0, sm: 600, md: 900, lg: 1200`).
 - Mobile-first content layout: single column at `xs`, two or three columns from `md`.
@@ -1389,7 +1401,8 @@ instead, so no extra flag is needed. The viewer's own check-in never
 triggers the highlight (no point flashing "you checked in" back at
 yourself), and the very first population of the check-in list (page load,
 reconnect, net switch) never flashes either — only genuinely new arrivals
-after a baseline is established do.
+after a baseline is established do. A row whose status leaves Away for anything
+but Checked out flashes too, except to the station itself (`rowsToFlash`).
 
 **The list follows new check-ins only from its end** (`useFollowArrivals`, GitHub
 #28), as chat does. Scrolled anywhere else it stays put and the arrow points the

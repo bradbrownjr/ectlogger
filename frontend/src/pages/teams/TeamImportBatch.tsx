@@ -217,111 +217,129 @@ function ImportBatchPage() {
   const reviewFilter = detail?.status === 'reversed' && (detail.counts.reversal?.kept ?? 0) > 0 ? 'kept' : undefined;
   const backTo = `/teams/${id}/roster/import`;
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
-    <TeamTrail />
-    <Stack spacing={2}>
-    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <BackArrow to={backTo} label="Back to imports" />Import unavailable</Typography></Paper>}
-    {error && <TeamError message={error} onReload={reload} />}
-    {!detail && !error && !unavailable && <CircularProgress aria-label="Loading the import" />}
-    {detail && parts && <>
-      {/* ========== PAGE HEADER ========== */}
-      <Box>
-        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-          <BackArrow to={backTo} label="Back to imports" />Import
-        </Typography>
-        <Typography sx={{ overflowWrap: 'anywhere' }}>{detail.source_name}</Typography>
-        {importHasSource(detail.kind) && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Source: {detail.namespace}</Typography>}
-      </Box>
-      <ImportBatchFacts batch={detail} preferUtc={user?.prefer_utc} />
-      {/* Past activities use the team's time zone, including for submitted months. */}
-      {detail.kind === 'past_activities' && <Box>
-        {detail.timezone && <Typography color="text.secondary">Dates and times are in {zoneName(detail.timezone)}.</Typography>}
-        <Button href={PAST_ACTIVITIES_GUIDE} sx={{ minHeight: 44 }}>
-          How to import past activities
-        </Button>
-      </Box>}
-      {/* Submitted reports keep their figures when attendance changes. */}
-      {draft && !!detail.submitted_months?.length && <Alert severity="info">
-        This file has activities in a month whose report was already submitted: {detail.submitted_months.map(monthLabel).join(', ')}. The submitted figures stay the same.
-      </Alert>}
-      {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
-      {/* A radio plan import leaves drafts, which are adopted on the plans' own pages. */}
-      {detail.kind === 'radio_plans' && detail.status === 'committed' && (detail.counts.created ?? 0) > 0 && <Alert severity="info"
-        action={<Button color="inherit" component={RouterLink} to={`/teams/${id}/radio-plans`} sx={{ minHeight: 44 }}>Radio plans</Button>}>
-        The imported plans are drafts until someone adopts them.
-      </Alert>}
+  return (
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+      <TeamTrail />
+      <Stack spacing={2}>
+      {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <BackArrow to={backTo} label="Back to imports" />Import unavailable</Typography></Paper>}
+      {error && <TeamError message={error} onReload={reload} />}
+      {!detail && !error && !unavailable && <CircularProgress aria-label="Loading the import" />}
+      {detail && parts && <>
+        {/* ========== PAGE HEADER ========== */}
+        <Box>
+          <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
+            <BackArrow to={backTo} label="Back to imports" />Import
+          </Typography>
+          <Typography sx={{ overflowWrap: 'anywhere' }}>{detail.source_name}</Typography>
+          {importHasSource(detail.kind) && <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              overflowWrap: 'anywhere'
+            }}>Source: {detail.namespace}</Typography>}
+        </Box>
+        <ImportBatchFacts batch={detail} preferUtc={user?.prefer_utc} />
+        {/* Past activities use the team's time zone, including for submitted months. */}
+        {detail.kind === 'past_activities' && <Box>
+          {detail.timezone && <Typography sx={{
+            color: "text.secondary"
+          }}>Dates and times are in {zoneName(detail.timezone)}.</Typography>}
+          <Button href={PAST_ACTIVITIES_GUIDE} sx={{ minHeight: 44 }}>
+            How to import past activities
+          </Button>
+        </Box>}
+        {/* Submitted reports keep their figures when attendance changes. */}
+        {draft && !!detail.submitted_months?.length && <Alert severity="info">
+          This file has activities in a month whose report was already submitted: {detail.submitted_months.map(monthLabel).join(', ')}. The submitted figures stay the same.
+        </Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
+        {/* A radio plan import leaves drafts, which are adopted on the plans' own pages. */}
+        {detail.kind === 'radio_plans' && detail.status === 'committed' && (detail.counts.created ?? 0) > 0 && <Alert severity="info"
+          action={<Button color="inherit" component={RouterLink} to={`/teams/${id}/radio-plans`} sx={{ minHeight: 44 }}>Radio plans</Button>}>
+          The imported plans are drafts until someone adopts them.
+        </Alert>}
 
-      {/* ========== STEPPER (a draft) ========== */}
-      {draft && <Stepper nonLinear alternativeLabel activeStep={step} aria-label="Import steps">
-        {STEPS.map((label, index) => <Step key={label}><StepButton disabled={busy} onClick={() => void go(index)}>{label}</StepButton></Step>)}
-      </Stepper>}
+        {/* ========== STEPPER (a draft) ========== */}
+        {draft && <Stepper nonLinear alternativeLabel activeStep={step} aria-label="Import steps">
+          {STEPS.map((label, index) => <Step key={label}><StepButton disabled={busy} onClick={() => void go(index)}>{label}</StepButton></Step>)}
+        </Stepper>}
 
-      {/* ========== STEP 1: COLUMNS ========== */}
-      {draft && step === 0 && <ColumnsStep detail={detail} columns={columns} dateFormat={dateFormat} updatePolicy={updatePolicy} disabled={busy}
-        onColumns={setColumns} onDateFormat={setDateFormat} onUpdatePolicy={setUpdatePolicy} />}
+        {/* ========== STEP 1: COLUMNS ========== */}
+        {draft && step === 0 && <ColumnsStep detail={detail} columns={columns} dateFormat={dateFormat} updatePolicy={updatePolicy} disabled={busy}
+          onColumns={setColumns} onDateFormat={setDateFormat} onUpdatePolicy={setUpdatePolicy} />}
 
-      {/* ========== STEP 2: VALUES ========== */}
-      {draft && step === 1 && <ValuesStep detail={detail} choices={choices} units={units} disabled={busy} onChoices={setChoices} />}
+        {/* ========== STEP 2: VALUES ========== */}
+        {draft && step === 1 && <ValuesStep detail={detail} choices={choices} units={units} disabled={busy} onChoices={setChoices} />}
 
-      {/* ========== STEP 3: REVIEW, OR THE ROWS OF A FINISHED IMPORT ========== */}
-      {(!draft || step === REVIEW) && <ReviewStep key={detail.status} teamId={id} detail={detail} canDecide={Boolean(draft)} initialFilter={reviewFilter}
-        onDecided={onDecided} onReload={reload} />}
+        {/* ========== STEP 3: REVIEW, OR THE ROWS OF A FINISHED IMPORT ========== */}
+        {(!draft || step === REVIEW) && <ReviewStep key={detail.status} teamId={id} detail={detail} canDecide={Boolean(draft)} initialFilter={reviewFilter}
+          onDecided={onDecided} onReload={reload} />}
 
-      {/* ========== BUTTONS ========== */}
-      {/* One right-aligned row: back out first, the main action last (DESIGN.md "Dialog Button Colors"). */}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
-        {draft && step > 0 && <Button variant="outlined" color="inherit" disabled={busy} onClick={() => void go(step - 1)} sx={{ minHeight: 44 }}>Back</Button>}
-        {draft && <Button variant="outlined" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'delete' }); }} sx={{ minHeight: 44 }}>Delete draft</Button>}
-        {draft && step < REVIEW && <Button variant="contained" color="primary" disabled={busy} onClick={() => void go(step + 1)}
-          startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Next</Button>}
-        {draft && step === REVIEW && <Button variant="contained" color="primary" disabled={busy || (actionable === 0 && !canFinishSkipping)}
-          onClick={() => { setDialogError(''); setConfirm({ kind: 'import' }); }} sx={{ minHeight: 44 }}>Import</Button>}
-        {canReverse && <Button variant="contained" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'reverse' }); }} sx={{ minHeight: 44 }}>Reverse import</Button>}
-      </Box>
-      {draft && step === REVIEW && actionable === 0 && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'right' }}>
-        No row will be added or updated yet.
-      </Typography>}
-      {detail.status === 'committed' && detail.purged && <Typography variant="body2" color="text.secondary">
-        The original cells were removed, so this import can no longer be reversed.
-      </Typography>}
+        {/* ========== BUTTONS ========== */}
+        {/* One right-aligned row: back out first, the main action last (DESIGN.md "Dialog Button Colors"). */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
+          {draft && step > 0 && <Button variant="outlined" color="inherit" disabled={busy} onClick={() => void go(step - 1)} sx={{ minHeight: 44 }}>Back</Button>}
+          {draft && <Button variant="outlined" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'delete' }); }} sx={{ minHeight: 44 }}>Delete draft</Button>}
+          {draft && step < REVIEW && <Button variant="contained" color="primary" disabled={busy} onClick={() => void go(step + 1)}
+            startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Next</Button>}
+          {draft && step === REVIEW && <Button variant="contained" color="primary" disabled={busy || (actionable === 0 && !canFinishSkipping)}
+            onClick={() => { setDialogError(''); setConfirm({ kind: 'import' }); }} sx={{ minHeight: 44 }}>Import</Button>}
+          {canReverse && <Button variant="contained" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'reverse' }); }} sx={{ minHeight: 44 }}>Reverse import</Button>}
+        </Box>
+        {draft && step === REVIEW && actionable === 0 && <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            textAlign: 'right'
+          }}>
+          No row will be added or updated yet.
+        </Typography>}
+        {detail.status === 'committed' && detail.purged && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          The original cells were removed, so this import can no longer be reversed.
+        </Typography>}
 
-      {/* ========== CONFIRMATIONS ========== */}
-      {confirm?.kind === 'import' && <MemberDialog title="Import this file?" action="Import" busy={busy} error={dialogError} onReload={() => { setConfirm(null); reload(); }}
-        onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>{commitSummary(detail.counts, detail.kind)}</Typography>
-        <Typography>
-          {detail.kind === 'radio_plans' ? 'Each plan is saved as a draft. Members, nets and printed cards keep the adopted plan until someone adopts the draft.'
-            : detail.kind === 'sweeps' ? 'This import records past tests only. It never completes a maintenance task.'
-            : detail.kind === 'past_activities' ? 'Activities are saved as closed. To change existing details or attendance, open the activity.'
-            : detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
-            ? 'Values that differ from what is on a record are replaced.'
-            : 'A value already on a record is never changed.'}
-        </Typography>
-        {detail.kind === 'assets' && <Typography>Existing items keep their kit, holder, location, status and owner.</Typography>}
-        {/* The shared list is the whole site's, so this part takes effect at once. */}
-        {detail.kind === 'radio_plans' && <Typography>A channel missing from the site's shared frequency list is added to it now.</Typography>}
-        {detail.kind === 'members' && <Typography>The import does not invite anyone, send email, link accounts or give permissions.</Typography>}
-        {busy && <Typography color="text.secondary" aria-live="polite">Importing. Stay on this page until it finishes.</Typography>}
-      </MemberDialog>}
-      {confirm?.kind === 'reverse' && <MemberDialog title="Reverse this import?" action="Reverse" color="error" busy={busy} error={dialogError}
-        onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>{detail?.kind === 'radio_plans'
-          ? 'Drafts it made that nobody has changed or adopted are deleted, with any shared frequency it added that nothing else uses. The rest stay and are listed.'
-          : detail?.kind === 'past_activities'
-            ? 'This removes untouched activities and visits added by the import. Activities with later changes or linked records stay and are listed.'
-          : 'Records it added that nobody has changed since are removed. Values it changed are put back unless someone changed them since; those stay and are listed.'}</Typography>
-      </MemberDialog>}
-      {confirm?.kind === 'delete' && <MemberDialog title="Delete this draft?" action="Delete draft" color="error" busy={busy} error={dialogError}
-        onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>The file's rows are deleted. Nothing has been imported.</Typography>
-      </MemberDialog>}
-      {confirm?.kind === 'clear' && <MemberDialog title="Save these changes?" action="Save and clear" color="warning" busy={busy}
-        onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>Saving new columns or values clears the choices you made on the Review step: rows you skipped and matches you accepted.</Typography>
-      </MemberDialog>}
-    </>}
-  </Stack></Container>;
+        {/* ========== CONFIRMATIONS ========== */}
+        {confirm?.kind === 'import' && <MemberDialog title="Import this file?" action="Import" busy={busy} error={dialogError} onReload={() => { setConfirm(null); reload(); }}
+          onClose={() => setConfirm(null)} onSubmit={confirmed}>
+          <Typography>{commitSummary(detail.counts, detail.kind)}</Typography>
+          <Typography>
+            {detail.kind === 'radio_plans' ? 'Each plan is saved as a draft. Members, nets and printed cards keep the adopted plan until someone adopts the draft.'
+              : detail.kind === 'sweeps' ? 'This import records past tests only. It never completes a maintenance task.'
+              : detail.kind === 'past_activities' ? 'Activities are saved as closed. To change existing details or attendance, open the activity.'
+              : detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
+              ? 'Values that differ from what is on a record are replaced.'
+              : 'A value already on a record is never changed.'}
+          </Typography>
+          {detail.kind === 'assets' && <Typography>Existing items keep their kit, holder, location, status and owner.</Typography>}
+          {/* The shared list is the whole site's, so this part takes effect at once. */}
+          {detail.kind === 'radio_plans' && <Typography>A channel missing from the site's shared frequency list is added to it now.</Typography>}
+          {detail.kind === 'members' && <Typography>The import does not invite anyone, send email, link accounts or give permissions.</Typography>}
+          {busy && <Typography aria-live="polite" sx={{
+            color: "text.secondary"
+          }}>Importing. Stay on this page until it finishes.</Typography>}
+        </MemberDialog>}
+        {confirm?.kind === 'reverse' && <MemberDialog title="Reverse this import?" action="Reverse" color="error" busy={busy} error={dialogError}
+          onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
+          <Typography>{detail?.kind === 'radio_plans'
+            ? 'Drafts it made that nobody has changed or adopted are deleted, with any shared frequency it added that nothing else uses. The rest stay and are listed.'
+            : detail?.kind === 'past_activities'
+              ? 'This removes untouched activities and visits added by the import. Activities with later changes or linked records stay and are listed.'
+            : 'Records it added that nobody has changed since are removed. Values it changed are put back unless someone changed them since; those stay and are listed.'}</Typography>
+        </MemberDialog>}
+        {confirm?.kind === 'delete' && <MemberDialog title="Delete this draft?" action="Delete draft" color="error" busy={busy} error={dialogError}
+          onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
+          <Typography>The file's rows are deleted. Nothing has been imported.</Typography>
+        </MemberDialog>}
+        {confirm?.kind === 'clear' && <MemberDialog title="Save these changes?" action="Save and clear" color="warning" busy={busy}
+          onClose={() => setConfirm(null)} onSubmit={confirmed}>
+          <Typography>Saving new columns or values clears the choices you made on the Review step: rows you skipped and matches you accepted.</Typography>
+        </MemberDialog>}
+      </>}
+    </Stack></Container>
+  );
 }
 
 // The result line after a commit: what happened, in the counts' own words.

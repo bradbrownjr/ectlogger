@@ -24,29 +24,37 @@ export default function ComingUp({ team, plans, empty, start, record, answered, 
   answered: () => void;
 }) {
   if (!plans.length && !empty) return null;
-  return <Paper component="section" aria-labelledby={activitySections.coming} variant={dashboard ? 'outlined' : undefined} sx={dashboard ? undefined : { p: { xs: 2, sm: 3 } }}>
-    {dashboard ? <Box sx={dashboardHeading}>
-      <EventOutlinedIcon color="primary" fontSize="small" />
-      <Typography id={activitySections.coming} component="h2" variant="subtitle1">Coming up</Typography>
-    </Box> : <Typography id={activitySections.coming} tabIndex={-1} component="h2" variant="h6" gutterBottom>Coming up</Typography>}
-    {!plans.length && <Typography color="text.secondary">{empty}</Typography>}
-    <Stack component="ul" spacing={0.5} sx={[stripedRows, Boolean(dashboard) && { p: 1 }]}>
-      {plans.map(plan => <Box component="li" key={plan.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box sx={{ minWidth: 0, flex: '1 1 220px', overflowWrap: 'anywhere' }}>
-          <Typography component="h3" sx={{ textDecoration: plan.cancelled ? 'line-through' : undefined }}><TitleLink to={plannedPath(team, plan.id)}>{plan.name}</TitleLink></Typography>
-          <Typography variant="body2">{planWhen(plan)}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {[kindLabels[plan.kind], plan.place, plan.repeat && repeatLabel(plan.repeat, plan.repeat_last, plan.repeat_from)].filter(Boolean).join(' · ')}
-          </Typography>
-          {!plan.cancelled && !plan.past && comingText(plan) && <Typography variant="body2" color="text.secondary">{comingText(plan)}</Typography>}
-        </Box>
-        <ComingAnswer team={team} plan={plan} done={answered} />
-        {plan.cancelled && <Chip size="small" label="Cancelled" />}
-        {/* Passed and never started. Only those who can record or remove it are sent it. */}
-        {plan.past && <Chip size="small" variant="outlined" label="Not started here" />}
-        {plan.actions.start && isToday(plan) && <Button variant="contained" aria-label={`Start ${plan.name}`} onClick={() => start(plan)}>Start</Button>}
-        {plan.actions.record && record && <Button variant="outlined" aria-label={`Add ${plan.name} to past activities`} onClick={() => record(plan)}>Add to past</Button>}
-      </Box>)}
-    </Stack>
-  </Paper>;
+  return (
+    <Paper component="section" aria-labelledby={activitySections.coming} variant={dashboard ? 'outlined' : undefined} sx={dashboard ? undefined : { p: { xs: 2, sm: 3 } }}>
+      {dashboard ? <Box sx={dashboardHeading}>
+        <EventOutlinedIcon color="primary" fontSize="small" />
+        <Typography id={activitySections.coming} component="h2" variant="subtitle1">Coming up</Typography>
+      </Box> : <Typography id={activitySections.coming} tabIndex={-1} component="h2" variant="h6" gutterBottom>Coming up</Typography>}
+      {!plans.length && <Typography sx={{
+        color: "text.secondary"
+      }}>{empty}</Typography>}
+      <Stack component="ul" spacing={0.5} sx={[stripedRows, Boolean(dashboard) && { p: 1 }]}>
+        {plans.map(plan => <Box component="li" key={plan.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ minWidth: 0, flex: '1 1 220px', overflowWrap: 'anywhere' }}>
+            <Typography component="h3" sx={{ textDecoration: plan.cancelled ? 'line-through' : undefined }}><TitleLink to={plannedPath(team, plan.id)}>{plan.name}</TitleLink></Typography>
+            <Typography variant="body2">{planWhen(plan)}</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
+              {[kindLabels[plan.kind], plan.place, plan.repeat && repeatLabel(plan.repeat, plan.repeat_last, plan.repeat_from)].filter(Boolean).join(' · ')}
+            </Typography>
+            {!plan.cancelled && !plan.past && comingText(plan) && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{comingText(plan)}</Typography>}
+          </Box>
+          <ComingAnswer team={team} plan={plan} done={answered} />
+          {plan.cancelled && <Chip size="small" label="Cancelled" />}
+          {/* Passed and never started. Only those who can record or remove it are sent it. */}
+          {plan.past && <Chip size="small" variant="outlined" label="Not started here" />}
+          {plan.actions.start && isToday(plan) && <Button variant="contained" aria-label={`Start ${plan.name}`} onClick={() => start(plan)}>Start</Button>}
+          {plan.actions.record && record && <Button variant="outlined" aria-label={`Add ${plan.name} to past activities`} onClick={() => record(plan)}>Add to past</Button>}
+        </Box>)}
+      </Stack>
+    </Paper>
+  );
 }

@@ -3,7 +3,7 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Chip, CircularProgress, Container, Fab, Link, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
@@ -86,54 +86,64 @@ export default function LibraryReferences() {
     load();
   });
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    {/* ========== LIST PAGE HEADER ========== */}
-    {/* Title on the left; a page under the Teams list has the back arrow before it. */}
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <BackArrow to="/teams" label="Back to Teams" />
-        <LibraryBooksIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Shared library
-      </Typography>
-    </Box>
-    <Typography color="text.secondary">Public manuals, task books, plans and forms from other organizations. Each team can pin the ones it uses.</Typography>
-    {pinTeam && <Alert severity="info">Pinning for {pinTeam.name}. <Link component={RouterLink} to={`/teams/${pinTeam.id}/library`}>Back to its library</Link></Alert>}
-    {pinning.error && <Alert severity="error" onClose={pinning.clearError}>{pinning.error}</Alert>}
-    {error && <Alert severity="error">{error}</Alert>}
-    {!references && !error && <CircularProgress aria-label="Loading the library" />}
-    {references && <>
-      {/* ========== SEARCH AND FILTER CHIPS ========== */}
-      <Box>
-        <AdminFilterBar value={filter.query} onChange={(query) => setFilter((current) => ({ ...current, query }))} placeholder="Search the shared library…" />
-        <ProgramChips programs={programs} total={filterReferences(references, filter, 'tag').length} value={filter.tag}
-          onChange={(tag) => setFilter((current) => ({ ...current, tag }))} />
+  return (
+    <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+      {/* ========== LIST PAGE HEADER ========== */}
+      {/* Title on the left; a page under the Teams list has the back arrow before it. */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <BackArrow to="/teams" label="Back to Teams" />
+          <LibraryBooksIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Shared library
+        </Typography>
       </Box>
-      {/* ========== THE ENTRIES ========== */}
-      <ReferenceList references={matching} label="Shared references"
-        empty={references.length ? 'No references match.' : 'The library has no references yet.'}
-        entry={(ref) => <ReferenceEntry key={ref.id} reference={ref} byId={lookup}
-          actions={(adminModeOpen || pinTeam) && <>
-            {pinTeam && !pinTeam.pinned.has(ref.id) && !ref.retired && <CardActionButton icon={<BookmarkBorderIcon />} label="Pin" tooltip={`Pin ${ref.title} for ${pinTeam.name}`}
-              disabled={Boolean(pinning.busy)} onClick={() => pin(ref)} />}
-            {pinTeam?.pinned.has(ref.id) && <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center', px: 0.5 }}>Pinned for {pinTeam.name}</Typography>}
-            {adminModeOpen && <>
-            <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${ref.title}`} onClick={() => { retiring.clearError(); setDialog({ edit: ref }); }} />
-            <CardActionButton icon={<DeleteOutlineIcon />} label="Retire" color="error" tooltip={`Retire ${ref.title}`} onClick={() => { retiring.clearError(); setDialog({ retire: ref }); }} />
-            </>}
-          </>} />} />
-    </>}
+      <Typography sx={{
+        color: "text.secondary"
+      }}>Public manuals, task books, plans and forms from other organizations. Each team can pin the ones it uses.</Typography>
+      {pinTeam && <Alert severity="info">Pinning for {pinTeam.name}. <Link component={RouterLink} to={`/teams/${pinTeam.id}/library`}>Back to its library</Link></Alert>}
+      {pinning.error && <Alert severity="error" onClose={pinning.clearError}>{pinning.error}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {!references && !error && <CircularProgress aria-label="Loading the library" />}
+      {references && <>
+        {/* ========== SEARCH AND FILTER CHIPS ========== */}
+        <Box>
+          <AdminFilterBar value={filter.query} onChange={(query) => setFilter((current) => ({ ...current, query }))} placeholder="Search the shared library…" />
+          <ProgramChips programs={programs} total={filterReferences(references, filter, 'tag').length} value={filter.tag}
+            onChange={(tag) => setFilter((current) => ({ ...current, tag }))} />
+        </Box>
+        {/* ========== THE ENTRIES ========== */}
+        <ReferenceList references={matching} label="Shared references"
+          empty={references.length ? 'No references match.' : 'The library has no references yet.'}
+          entry={(ref) => <ReferenceEntry key={ref.id} reference={ref} byId={lookup}
+            actions={(adminModeOpen || pinTeam) && <>
+              {pinTeam && !pinTeam.pinned.has(ref.id) && !ref.retired && <CardActionButton icon={<BookmarkBorderIcon />} label="Pin" tooltip={`Pin ${ref.title} for ${pinTeam.name}`}
+                disabled={Boolean(pinning.busy)} onClick={() => pin(ref)} />}
+              {pinTeam?.pinned.has(ref.id) && <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  alignSelf: 'center',
+                  px: 0.5
+                }}>Pinned for {pinTeam.name}</Typography>}
+              {adminModeOpen && <>
+              <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${ref.title}`} onClick={() => { retiring.clearError(); setDialog({ edit: ref }); }} />
+              <CardActionButton icon={<DeleteOutlineIcon />} label="Retire" color="error" tooltip={`Retire ${ref.title}`} onClick={() => { retiring.clearError(); setDialog({ retire: ref }); }} />
+              </>}
+            </>} />} />
+      </>}
 
-    {/* ========== FLOATING ACTION BUTTON: a site admin in admin mode adds an entry ========== */}
-    {adminModeOpen && <Tooltip title="Add a reference"><Fab color="primary" aria-label="Add a reference" sx={{ position: 'fixed', bottom: 16, right: 16 }}
-      onClick={() => setDialog('add')}><AddIcon /></Fab></Tooltip>}
+      {/* ========== FLOATING ACTION BUTTON: a site admin in admin mode adds an entry ========== */}
+      {adminModeOpen && <Tooltip title="Add a reference"><Fab color="primary" aria-label="Add a reference" sx={{ position: 'fixed', bottom: 16, right: 16 }}
+        onClick={() => setDialog('add')}><AddIcon /></Fab></Tooltip>}
 
-    {/* ========== DIALOGS ========== */}
-    {dialog === 'add' && references && <ReferenceDialog others={references} onClose={() => setDialog(undefined)} onSaved={load} />}
-    {dialog && typeof dialog === 'object' && 'edit' in dialog && references && <ReferenceDialog reference={dialog.edit} others={references}
-      onClose={() => setDialog(undefined)} onSaved={load} />}
-    {dialog && typeof dialog === 'object' && 'retire' in dialog && <MemberDialog title={`Retire ${dialog.retire.title}?`} action="Retire" color="error"
-      busy={Boolean(retiring.busy)} error={retiring.error} onClose={() => setDialog(undefined)} onSubmit={() => retire(dialog.retire)}
-      onReload={() => { setDialog(undefined); load(); }}>
-      <Typography>It leaves the shared library. A team that pinned it still shows it, marked as no longer in the shared library.</Typography>
-    </MemberDialog>}
-  </Stack></Container>;
+      {/* ========== DIALOGS ========== */}
+      {dialog === 'add' && references && <ReferenceDialog others={references} onClose={() => setDialog(undefined)} onSaved={load} />}
+      {dialog && typeof dialog === 'object' && 'edit' in dialog && references && <ReferenceDialog reference={dialog.edit} others={references}
+        onClose={() => setDialog(undefined)} onSaved={load} />}
+      {dialog && typeof dialog === 'object' && 'retire' in dialog && <MemberDialog title={`Retire ${dialog.retire.title}?`} action="Retire" color="error"
+        busy={Boolean(retiring.busy)} error={retiring.error} onClose={() => setDialog(undefined)} onSubmit={() => retire(dialog.retire)}
+        onReload={() => { setDialog(undefined); load(); }}>
+        <Typography>It leaves the shared library. A team that pinned it still shows it, marked as no longer in the shared library.</Typography>
+      </MemberDialog>}
+    </Stack></Container>
+  );
 }

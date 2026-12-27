@@ -102,7 +102,9 @@ const SearchCheckIns: React.FC<SearchCheckInsProps> = ({
             flexShrink: 0,
           }}
         >
-          <Typography variant="subtitle1" fontWeight="bold">
+          <Typography variant="subtitle1" sx={{
+            fontWeight: "bold"
+          }}>
             🔍 Search
           </Typography>
           <Box>
@@ -136,19 +138,21 @@ const SearchCheckIns: React.FC<SearchCheckInsProps> = ({
               value={searchQuery}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value)}
               autoFocus
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-                endAdornment: searchQuery && (
-                  <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => onSearchChange('')}>
-                      <ClearIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                ),
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon fontSize="small" color="action" />
+                    </InputAdornment>
+                  ),
+                  endAdornment: searchQuery && (
+                    <InputAdornment position="end">
+                      <IconButton size="small" onClick={() => onSearchChange('')}>
+                        <ClearIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }
               }}
             />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -160,7 +164,9 @@ const SearchCheckIns: React.FC<SearchCheckInsProps> = ({
                   variant="outlined"
                 />
               ) : (
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>
                   Filters check-ins, chat, and map
                 </Typography>
               )}

@@ -124,78 +124,91 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   const own = (callout.included || callout.my_answers.length > 0) && <OwnAnswer key={revision.number} teamId={teamId} callout={callout} onSaved={saved} onReload={reload} />;
   const calls = staff && <StillToCall callout={callout} onRecord={setRecording} />;
 
-  return <Stack spacing={2}>
-    {title}
-    {callout.exercise && <ExerciseBanner />}
-    <Box>
-      <CalloutChips exercise={callout.exercise} stage={revision.stage} program={revision.program} />
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-        Version {revision.number}, {zoned(revision.created_at)}{revision.created_by && ` by ${revision.created_by}`}
-        {revision.number > 1 && ` · Opened ${zoned(callout.opened_at)}`}{callout.closed_at && ` · Closed ${zoned(callout.closed_at)}`}
-      </Typography>
-      {revision.audience && <Typography variant="body2" color="text.secondary">To: {audienceText(revision.audience)}</Typography>}
-    </Box>
-    {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-    {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
-    {/* A member taken off it: what they read is the last version that named them. */}
-    {replaced && <Alert severity="warning">This deployment no longer includes you. This version was replaced {zoned(revision.replaced_at!)}.</Alert>}
-    {!callout.closed_at && !replaced && isExpired(revision) && <Alert severity="warning">This deployment expired {zoned(revision.valid_until!)}. {staff ? 'Change it or close it.' : 'Your team has not closed it yet.'}</Alert>}
-
-    {/* ========== ACTIONS: staff ========== */}
-    {(actions.change || actions.reopen || actions.print) && <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-      {(actions.change || actions.reopen) && <Button variant="outlined" startIcon={<EditOutlinedIcon />} component={RouterLink} to={`/teams/${teamId}/deployments/${calloutId}/edit`} sx={{ minHeight: 44 }}>{actions.reopen ? 'Reopen' : 'Change'}</Button>}
-      {actions.change && <ManagementButton variant="outlined" startIcon={<PersonAddAltOutlinedIcon />} onClick={() => setDialog('people')}>Add people</ManagementButton>}
-      {actions.print && <ManagementButton variant="outlined" startIcon={<PictureAsPdfIcon />} busy={printing} onClick={() => void print()}>Print call list</ManagementButton>}
-      {actions.change && <ManagementButton variant="outlined" color="error" onClick={() => setDialog('close')}>Close</ManagementButton>}
-    </Stack>}
-
-    {/* ========== COUNTS: staff ========== */}
-    {counts && <Box role="group" aria-label="Counts" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-      <Chip label={peopleText(counts)} />
-      {countItems(counts).map(({ label, value }) => <Chip key={label} variant="outlined" label={`${label}: ${value}`} />)}
-    </Box>}
-
-    {/* The call list leads once the answer-by time has passed; until then, what is asked does. */}
-    {staff && callsFirst(callout) ? <>{calls}{ask}{own}</> : <>{ask}{own}{calls}</>}
-    {staff && <AnsweredList callout={callout} onRecord={setRecording} />}
-
-    {/* ========== WHO ASKED, AND WHAT GOES WITH IT ========== */}
-    {!replaced && <ServiceRequestCard teamId={teamId} request={callout.request} zone={zone} onReload={reload}
-      save={actions.change || actions.reopen ? async (data) => show((await api.request(calloutId, data)).data) : undefined} />}
-    {(activity || net || actions.change || actions.reopen) && <Paper component="section" aria-label="Activity and net" variant="outlined" sx={{ p: 2 }}>
-      <Box sx={managementRow}>
-        <Typography variant="h6" component="h2">Activity and net</Typography>
-        {(actions.change || actions.reopen) && <ManagementButton variant="outlined" onClick={() => setDialog('links')}>{activity || net ? 'Edit' : 'Link'}</ManagementButton>}
+  return (
+    <Stack spacing={2}>
+      {title}
+      {callout.exercise && <ExerciseBanner />}
+      <Box>
+        <CalloutChips exercise={callout.exercise} stage={revision.stage} program={revision.program} />
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>
+          Version {revision.number}, {zoned(revision.created_at)}{revision.created_by && ` by ${revision.created_by}`}
+          {revision.number > 1 && ` · Opened ${zoned(callout.opened_at)}`}{callout.closed_at && ` · Closed ${zoned(callout.closed_at)}`}
+        </Typography>
+        {revision.audience && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>To: {audienceText(revision.audience)}</Typography>}
       </Box>
-      {activity && <Typography>Activity: <Link component={RouterLink} to={activityPath(teamId, activity.id)}>{activity.name}</Link>{activity.closed && ' (closed)'}</Typography>}
-      {net && <Typography>Net: <Link component={RouterLink} to={`/nets/${net.id}`}>{net.name}</Link></Typography>}
-      {!activity && !net && <Typography variant="body2" color="text.secondary">None linked.</Typography>}
-    </Paper>}
+      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+      {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
+      {/* A member taken off it: what they read is the last version that named them. */}
+      {replaced && <Alert severity="warning">This deployment no longer includes you. This version was replaced {zoned(revision.replaced_at!)}.</Alert>}
+      {!callout.closed_at && !replaced && isExpired(revision) && <Alert severity="warning">This deployment expired {zoned(revision.valid_until!)}. {staff ? 'Change it or close it.' : 'Your team has not closed it yet.'}</Alert>}
 
-    {/* ========== EARLIER VERSIONS ========== */}
-    {callout.earlier.length > 0 && <Paper component="section" aria-label="Earlier versions" variant="outlined" sx={{ p: 2 }}>
-      <Typography variant="h6" component="h2">Earlier versions</Typography>
-      {callout.earlier.map((old) => <Box component="details" key={old.number} sx={{ borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
-        <Typography component="summary" sx={{ cursor: 'pointer', py: 1.25 }}>Version {old.number}, {zoned(old.created_at)}. Replaced {zoned(old.replaced_at!)}</Typography>
-        <Stack spacing={1} sx={{ pb: 2 }}>
-          <Typography variant="subtitle1" component="h3">{callout.exercise && 'EXERCISE: '}{old.title}</Typography>
-          <CalloutNotice teamId={teamId} revision={old} zone={zone} />
-          {old.audience && <Typography variant="body2">To: {audienceText(old.audience)}{old.audience.people && `. ${old.audience.people.map(personLabel).join('; ')}`}</Typography>}
-        </Stack>
-      </Box>)}
-    </Paper>}
+      {/* ========== ACTIONS: staff ========== */}
+      {(actions.change || actions.reopen || actions.print) && <Stack direction="row" useFlexGap spacing={1} sx={{
+        flexWrap: "wrap"
+      }}>
+        {(actions.change || actions.reopen) && <Button variant="outlined" startIcon={<EditOutlinedIcon />} component={RouterLink} to={`/teams/${teamId}/deployments/${calloutId}/edit`} sx={{ minHeight: 44 }}>{actions.reopen ? 'Reopen' : 'Change'}</Button>}
+        {actions.change && <ManagementButton variant="outlined" startIcon={<PersonAddAltOutlinedIcon />} onClick={() => setDialog('people')}>Add people</ManagementButton>}
+        {actions.print && <ManagementButton variant="outlined" startIcon={<PictureAsPdfIcon />} busy={printing} onClick={() => void print()}>Print call list</ManagementButton>}
+        {actions.change && <ManagementButton variant="outlined" color="error" onClick={() => setDialog('close')}>Close</ManagementButton>}
+      </Stack>}
 
-    {/* ========== DIALOGS ========== */}
-    {recording && <RecordDialog key={recording.membership_id} teamId={teamId} callout={callout} person={recording} onClose={() => setRecording(undefined)} onSaved={saved} onReload={reload} />}
-    {dialog === 'people' && <AddPeopleDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
-    {dialog === 'links' && <LinksDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
-    {dialog === 'close' && <MemberDialog title="Close this deployment?" action="Close deployment" color="error" busy={Boolean(action.busy)} error={action.error}
-      onClose={() => { setDialog(undefined); action.clearError(); }} onSubmit={close} onReload={reload}>
-      <Typography>Nobody can answer it or record a call. Everything on it stays readable, and you can reopen it. {activity || net ? 'The linked activity and net stay as they are.' : ''}</Typography>
-      {actions.text && callout.people?.some(wasTexted) && <AlsoText teamId={teamId} label="Also text those who were texted about it" checked={alsoText} onChange={setAlsoText}
-        ask={{ ...textAsk(callout), stage: 'closed' }} />}
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== COUNTS: staff ========== */}
+      {counts && <Box role="group" aria-label="Counts" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+        <Chip label={peopleText(counts)} />
+        {countItems(counts).map(({ label, value }) => <Chip key={label} variant="outlined" label={`${label}: ${value}`} />)}
+      </Box>}
+
+      {/* The call list leads once the answer-by time has passed; until then, what is asked does. */}
+      {staff && callsFirst(callout) ? <>{calls}{ask}{own}</> : <>{ask}{own}{calls}</>}
+      {staff && <AnsweredList callout={callout} onRecord={setRecording} />}
+
+      {/* ========== WHO ASKED, AND WHAT GOES WITH IT ========== */}
+      {!replaced && <ServiceRequestCard teamId={teamId} request={callout.request} zone={zone} onReload={reload}
+        save={actions.change || actions.reopen ? async (data) => show((await api.request(calloutId, data)).data) : undefined} />}
+      {(activity || net || actions.change || actions.reopen) && <Paper component="section" aria-label="Activity and net" variant="outlined" sx={{ p: 2 }}>
+        <Box sx={managementRow}>
+          <Typography variant="h6" component="h2">Activity and net</Typography>
+          {(actions.change || actions.reopen) && <ManagementButton variant="outlined" onClick={() => setDialog('links')}>{activity || net ? 'Edit' : 'Link'}</ManagementButton>}
+        </Box>
+        {activity && <Typography>Activity: <Link component={RouterLink} to={activityPath(teamId, activity.id)}>{activity.name}</Link>{activity.closed && ' (closed)'}</Typography>}
+        {net && <Typography>Net: <Link component={RouterLink} to={`/nets/${net.id}`}>{net.name}</Link></Typography>}
+        {!activity && !net && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>None linked.</Typography>}
+      </Paper>}
+
+      {/* ========== EARLIER VERSIONS ========== */}
+      {callout.earlier.length > 0 && <Paper component="section" aria-label="Earlier versions" variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2">Earlier versions</Typography>
+        {callout.earlier.map((old) => <Box component="details" key={old.number} sx={{ borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
+          <Typography component="summary" sx={{ cursor: 'pointer', py: 1.25 }}>Version {old.number}, {zoned(old.created_at)}. Replaced {zoned(old.replaced_at!)}</Typography>
+          <Stack spacing={1} sx={{ pb: 2 }}>
+            <Typography variant="subtitle1" component="h3">{callout.exercise && 'EXERCISE: '}{old.title}</Typography>
+            <CalloutNotice teamId={teamId} revision={old} zone={zone} />
+            {old.audience && <Typography variant="body2">To: {audienceText(old.audience)}{old.audience.people && `. ${old.audience.people.map(personLabel).join('; ')}`}</Typography>}
+          </Stack>
+        </Box>)}
+      </Paper>}
+
+      {/* ========== DIALOGS ========== */}
+      {recording && <RecordDialog key={recording.membership_id} teamId={teamId} callout={callout} person={recording} onClose={() => setRecording(undefined)} onSaved={saved} onReload={reload} />}
+      {dialog === 'people' && <AddPeopleDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
+      {dialog === 'links' && <LinksDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
+      {dialog === 'close' && <MemberDialog title="Close this deployment?" action="Close deployment" color="error" busy={Boolean(action.busy)} error={action.error}
+        onClose={() => { setDialog(undefined); action.clearError(); }} onSubmit={close} onReload={reload}>
+        <Typography>Nobody can answer it or record a call. Everything on it stays readable, and you can reopen it. {activity || net ? 'The linked activity and net stay as they are.' : ''}</Typography>
+        {actions.text && callout.people?.some(wasTexted) && <AlsoText teamId={teamId} label="Also text those who were texted about it" checked={alsoText} onChange={setAlsoText}
+          ask={{ ...textAsk(callout), stage: 'closed' }} />}
+      </MemberDialog>}
+    </Stack>
+  );
 }
 
 export default function TeamCallout() {

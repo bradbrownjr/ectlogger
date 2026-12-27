@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link as RouterLink, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { Link as RouterLink, Outlet, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Box, Button, Chip, CircularProgress, Link, Stack, Typography } from '@mui/material';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
-import { movedActivityPath } from '../../utils/activities';
 import { activitiesTileText } from '../../utils/teamHome';
 import PageToolbar from '../shared/PageToolbar';
 import { ProgramChips } from './TeamIdentity';
@@ -17,10 +16,7 @@ export default function TeamWorkspace() {
   const { teamId } = useParams();
   const { user, isAuthenticated, adminModeOpen } = useAuth();
   const { pathname, search, hash } = useLocation();
-  // Old activity addresses are still in emails and on QR codes.
   const current = teamAreaAt(pathname, search, hash);
-  const moved = current === '' && movedActivityPath(teamId, new URLSearchParams(search));
-  if (moved) return <Navigate replace to={moved} />;
   // A new user or support session gets a fresh cache before anything is painted.
   return <Workspace key={`${teamId}:${user?.id}:${isAuthenticated}:${adminModeOpen}`} id={Number(teamId)}
     current={current} segment={pathname.split('/')[3] ?? ''} authenticated={isAuthenticated} adminModeOpen={adminModeOpen} />;
@@ -89,30 +85,49 @@ function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
   const overview = current === '';
   const region = [team?.region, team?.country].filter(Boolean).join(', ');
 
-  return <TeamWorkspaceContext.Provider value={{ team, error, readTeam, updateTeam, boards, plans, plansError, locations, callouts: summaries.callouts, reloadCallouts, reloadActivities, hasBar }}>
-    {hasBar && team && <Box component="header" sx={{ displayPrint: 'none' }}>
-      <Box sx={{ px: { xs: 1.5, sm: 2 }, py: overview ? 1.5 : 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
-        <Typography component={overview ? 'h1' : 'p'} variant={overview ? 'h5' : 'h6'} sx={{ overflowWrap: 'anywhere' }}>{team.name}</Typography>
-        {/* An area page has the name alone, so its own title and contents stay near the top. */}
-        {overview && (team.description || region || team.section) && <Typography variant="body2" color="text.secondary"
-          sx={{ flex: '1 1 180px', minWidth: 0, overflowWrap: 'anywhere', order: { xs: 2, md: 0 }, flexBasis: { xs: '100%', md: 180 } }}>
-          {team.description}
-          {team.description && (region || team.section) && ' '}
-          {region}
-          {region && team.section && ' · '}
-          {team.section && <>Reports to <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link>.</>}
-        </Typography>}
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75} sx={{ ml: { sm: 'auto' }, minWidth: 0, display: { xs: overview ? 'flex' : 'none', sm: 'flex' } }}>
-          <ProgramChips programs={team.programs} />
-          {team.stats && <Chip label={`${team.stats.member_count} ${team.stats.member_count === 1 ? 'member' : 'members'}`} size="small" variant="outlined" />}
-          {!!open?.length && <Chip label={`${open.reduce((count, board) => count + board.in_count, 0)} in now`} size="small" color="success" variant="outlined" />}
-        </Stack>
-        {overview && team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained"
-          startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
-      </Box>
-      <PageToolbar label="Team areas" items={items} navigation />
-    </Box>}
-    {/* Only the area body waits for its code, so the title and bar stay in view. */}
-    <Suspense fallback={<Box sx={{ p: 2 }}><CircularProgress aria-label="Loading page" /></Box>}><Outlet /></Suspense>
-  </TeamWorkspaceContext.Provider>;
+  return (
+    <TeamWorkspaceContext.Provider value={{ team, error, readTeam, updateTeam, boards, plans, plansError, locations, callouts: summaries.callouts, reloadCallouts, reloadActivities, hasBar }}>
+      {hasBar && team && <Box component="header" sx={{ displayPrint: 'none' }}>
+        <Box sx={{ px: { xs: 1.5, sm: 2 }, py: overview ? 1.5 : 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
+          <Typography component={overview ? 'h1' : 'p'} variant={overview ? 'h5' : 'h6'} sx={{ overflowWrap: 'anywhere' }}>{team.name}</Typography>
+          {/* An area page has the name alone, so its own title and contents stay near the top. */}
+          {overview && (team.description || region || team.section) && <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              flex: '1 1 180px',
+              minWidth: 0,
+              overflowWrap: 'anywhere',
+              order: { xs: 2, md: 0 },
+              flexBasis: { xs: '100%', md: 180 }
+            }}>
+            {team.description}
+            {team.description && (region || team.section) && ' '}
+            {region}
+            {region && team.section && ' · '}
+            {team.section && <>Reports to <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link>.</>}
+          </Typography>}
+          <Stack
+            direction="row"
+            useFlexGap
+            spacing={0.75}
+            sx={{
+              flexWrap: "wrap",
+              ml: { sm: 'auto' },
+              minWidth: 0,
+              display: { xs: overview ? 'flex' : 'none', sm: 'flex' }
+            }}>
+            <ProgramChips programs={team.programs} />
+            {team.stats && <Chip label={`${team.stats.member_count} ${team.stats.member_count === 1 ? 'member' : 'members'}`} size="small" variant="outlined" />}
+            {!!open?.length && <Chip label={`${open.reduce((count, board) => count + board.in_count, 0)} in now`} size="small" color="success" variant="outlined" />}
+          </Stack>
+          {overview && team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained"
+            startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
+        </Box>
+        <PageToolbar label="Team areas" items={items} navigation />
+      </Box>}
+      {/* Only the area body waits for its code, so the title and bar stay in view. */}
+      <Suspense fallback={<Box sx={{ p: 2 }}><CircularProgress aria-label="Loading page" /></Box>}><Outlet /></Suspense>
+    </TeamWorkspaceContext.Provider>
+  );
 }

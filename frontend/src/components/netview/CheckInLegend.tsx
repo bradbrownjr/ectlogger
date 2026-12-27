@@ -33,7 +33,10 @@ interface CheckInLegendProps {
 }
 
 const CheckInLegend: React.FC<CheckInLegendProps> = ({ showActiveFrequency, showEditHint }) => (
-  <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
+  <Box sx={{ containerType: 'inline-size' }}>
+  {/* In a narrow panel or window it stays on one line that scrolls, so the stations keep the room */}
+  <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
+    '@container (max-width: 700px)': { flexWrap: 'nowrap', justifyContent: 'flex-start', overflowX: 'auto', whiteSpace: 'nowrap', '& > *': { flexShrink: 0 } } }}>
     <Typography variant="caption" sx={{ fontWeight: 'bold' }}>Legend:</Typography>
     {LEGEND_ITEMS.map(({ icon, label, tooltip }) => (
       <Tooltip key={label} title={tooltip} placement="top" arrow>
@@ -56,6 +59,7 @@ const CheckInLegend: React.FC<CheckInLegendProps> = ({ showActiveFrequency, show
         </Typography>
       </Tooltip>
     )}
+  </Box>
   </Box>
 );
 

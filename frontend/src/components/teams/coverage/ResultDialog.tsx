@@ -48,28 +48,59 @@ export default function ResultDialog({ teamId, entry, locations, onClose, onSave
     onClose();
   });
 
-  return <MemberDialog title={entry ? 'Edit a result' : 'Add a result'} action={entry ? 'Save' : 'Add'} busy={Boolean(busy)} error={error} disabled={!ready}
-    onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
-    <TextField select required label="Location" value={from} onChange={(e) => setFrom(Number(e.target.value))} fullWidth>
-      {locations.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
-    </TextField>
-    <TextField select required label="Other end" value={to} onChange={(e) => setTo(e.target.value === OTHER ? OTHER : Number(e.target.value))} fullWidth>
-      {locations.filter((l) => l.id !== from).map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
-      <MenuItem value={OTHER}>A station or place not on the list</MenuItem>
-    </TextField>
-    {to === OTHER && <TextField required label="Who was at the other end" value={toText} onChange={(e) => setToText(e.target.value)} fullWidth
-      helperText="A callsign, a repeater or a place" inputProps={{ maxLength: 100 }} />}
-    <TextField select required label="Result" value={result} onChange={(e) => setResult(e.target.value as CoverageResult)} fullWidth helperText="From the first location's end">
-      {RESULTS.map((r) => <MenuItem key={r} value={r}>{RESULT_LABELS[r]}</MenuItem>)}
-    </TextField>
-    <TextField label="Channel" placeholder="146.52 simplex" value={channel} onChange={(e) => setChannel(e.target.value)} fullWidth
-      InputLabelProps={{ shrink: true }} inputProps={{ maxLength: 100 }} />
-    <TextField required type="date" label="Date tested" value={testedOn} onChange={(e) => setTestedOn(e.target.value)} fullWidth
-      InputLabelProps={{ shrink: true }} inputProps={{ max: todayInput() }} />
-    <TextField label="Where this came from" placeholder="2024 SET report" value={source} onChange={(e) => setSource(e.target.value)} fullWidth
-      InputLabelProps={{ shrink: true }} inputProps={{ maxLength: 200 }} />
-    <RadioFields value={radio} onChange={setRadio} />
-    <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} helperText="Only team staff see it" inputProps={{ maxLength: 1000 }} />
-    {entry && <Button color="error" sx={{ alignSelf: 'flex-start', minHeight: 44 }} disabled={Boolean(busy)} onClick={remove}>Remove this result</Button>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={entry ? 'Edit a result' : 'Add a result'} action={entry ? 'Save' : 'Add'} busy={Boolean(busy)} error={error} disabled={!ready}
+      onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
+      <TextField select required label="Location" value={from} onChange={(e) => setFrom(Number(e.target.value))} fullWidth>
+        {locations.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
+      </TextField>
+      <TextField select required label="Other end" value={to} onChange={(e) => setTo(e.target.value === OTHER ? OTHER : Number(e.target.value))} fullWidth>
+        {locations.filter((l) => l.id !== from).map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
+        <MenuItem value={OTHER}>A station or place not on the list</MenuItem>
+      </TextField>
+      {to === OTHER && <TextField required label="Who was at the other end" value={toText} onChange={(e) => setToText(e.target.value)} fullWidth
+        helperText="A callsign, a repeater or a place" slotProps={{
+        htmlInput: { maxLength: 100 }
+      }} />}
+      <TextField select required label="Result" value={result} onChange={(e) => setResult(e.target.value as CoverageResult)} fullWidth helperText="From the first location's end">
+        {RESULTS.map((r) => <MenuItem key={r} value={r}>{RESULT_LABELS[r]}</MenuItem>)}
+      </TextField>
+      <TextField
+        label="Channel"
+        placeholder="146.52 simplex"
+        value={channel}
+        onChange={(e) => setChannel(e.target.value)}
+        fullWidth
+        slotProps={{
+          htmlInput: { maxLength: 100 },
+          inputLabel: { shrink: true }
+        }} />
+      <TextField
+        required
+        type="date"
+        label="Date tested"
+        value={testedOn}
+        onChange={(e) => setTestedOn(e.target.value)}
+        fullWidth
+        slotProps={{
+          htmlInput: { max: todayInput() },
+          inputLabel: { shrink: true }
+        }} />
+      <TextField
+        label="Where this came from"
+        placeholder="2024 SET report"
+        value={source}
+        onChange={(e) => setSource(e.target.value)}
+        fullWidth
+        slotProps={{
+          htmlInput: { maxLength: 200 },
+          inputLabel: { shrink: true }
+        }} />
+      <RadioFields value={radio} onChange={setRadio} />
+      <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} helperText="Only team staff see it" slotProps={{
+        htmlInput: { maxLength: 1000 }
+      }} />
+      {entry && <Button color="error" sx={{ alignSelf: 'flex-start', minHeight: 44 }} disabled={Boolean(busy)} onClick={remove}>Remove this result</Button>}
+    </MemberDialog>
+  );
 }

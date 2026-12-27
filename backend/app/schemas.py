@@ -9089,9 +9089,8 @@ class MeetingFields(TagBoardInput):
 
 class TeamTagBoardOpen(MeetingFields):
     name: TagLabel
-    # Left out: a meeting when is_meeting says so, else an activity of no stated kind.
+    # Left out: an activity of no stated kind.
     kind: ActivityKind | None = None
-    is_meeting: bool = Field(False, strict=True)
     # The open activities the person was shown before starting another. One
     # that is missing here refuses the start (tag_boards.open_board).
     seen_open_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list, max_length=500)
@@ -9104,14 +9103,14 @@ class TeamTagBoardOpen(MeetingFields):
     # Left out: the team's setting, or 0 for a meeting. 0 turns the timer off for this board.
     check_minutes: Annotated[int, Field(strict=True, ge=0, le=1440)] | None = None
 
+    @property
+    def is_meeting(self) -> bool:
+        """Run as a meeting: a place of its own, and everyone tagged out at the end."""
+        return self.kind in MEETING_KINDS
+
     @model_validator(mode="after")
     def meeting_fields(self):
-        if self.kind is None and self.is_meeting:
-            self.kind = "meeting"
-        meeting = self.kind in MEETING_KINDS
-        if self.is_meeting and not meeting:
-            raise ValueError("A drill or activation is not a meeting.")
-        self.is_meeting = meeting
+        meeting = self.is_meeting
         if meeting and self.place is None:
             raise ValueError("Choose the meeting's place.")
         if not meeting and (self.place or self.notes or (self.purposes and self.kind is None)):
@@ -9966,6 +9965,73 @@ class TeamMonthlyReportResponse(BaseModel):
     fingerprint: str
     # edit, submit, reopen, export_csv (access.may_*_monthly_report and the month's state).
     actions: dict[str, bool]
+
+
+# ---------- Maine's annual CERT report (app/teams/cert_report.py) ----------
+
+class CertReportSummary(BaseModel):
+    members: int
+    exercises: int
+    deployments: int
+    training_events: int
+    nets: int
+    person_hours: float
+    courses: int
+
+
+class CertReportActivity(BaseModel):
+    key: str
+    date: date
+    name: str
+    type: str
+    people: int
+    person_hours: float
+    details: str  # what was recorded about an exercise, or ""
+
+
+class CertReportCompleted(BaseModel):
+    membership_id: int
+    name: str
+    callsign: str
+    course: str
+    completed_on: date
+    checked: bool
+
+
+class CertReportScheduled(BaseModel):
+    id: int
+    date: date
+    name: str
+    place: str
+    courses: str
+    repeats: str
+
+
+class CertReportMember(BaseModel):
+    """No date of birth (not kept) and no address: only the download has those columns."""
+    membership_id: int
+    name: str
+    callsign: str
+    status: str
+    certifications: str
+    unit: str
+    duties: str
+
+
+class TeamCertReport(BaseModel):
+    team_name: str
+    timezone: str
+    ending: date
+    first_day: date
+    last_day: date
+    next_first_day: date
+    next_last_day: date
+    summary: CertReportSummary
+    unrecorded: int  # entries Hours can't count yet, so in no figure here
+    activities: list[CertReportActivity]
+    completed: list[CertReportCompleted]
+    scheduled: list[CertReportScheduled]
+    roster: list[CertReportMember]
 
 
 # ---------- A section's monthly report, ARRL Form 4 (teams/section_report.py) ----------

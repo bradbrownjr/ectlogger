@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, TextField, type TextFieldProps, Typography } from '@mui/material';
 import type { LongStaysForm } from '../../hooks/useLongStays';
 import {
   applyToEveryone, EMPTY_DRAFT, StayDraft, StayDrafts, stayError, stayKey, stayLength, stayTime, toTimeInput,
@@ -37,7 +37,7 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
     setDrafts(next);
   };
 
-  const timeBox = (label: string, value: string, onChange: (value: string) => void, extra: object = {}, width = 235) => (
+  const timeBox = (label: string, value: string, onChange: (value: string) => void, { slotProps, ...extra }: TextFieldProps = {}, width = 235) => (
     <TextField
       type="datetime-local"
       size="small"
@@ -45,10 +45,11 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
-      InputLabelProps={{ shrink: true }}
       {...extra}
       sx={{ width: { xs: '100%', sm: width } }}
-    />
+      slotProps={{
+        ...slotProps, inputLabel: { shrink: true }
+      }} />
   );
 
   return (
@@ -98,7 +99,9 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
         <Box key={person.callsign} sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
           <Typography component="h3" variant="body1" sx={{ fontWeight: 600 }}>
             {person.callsign}
-            {person.name && <Typography component="span" variant="body2" color="text.secondary"> {person.name}</Typography>}
+            {person.name && <Typography component="span" variant="body2" sx={{
+              color: "text.secondary"
+            }}> {person.name}</Typography>}
           </Typography>
           {person.stays.map((stay) => {
             const key = stayKey(stay);
@@ -109,14 +112,16 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
                 <Typography variant="body2">
                   {stayLength(stay.seconds)}, from {stayTime(stay.started_at, preferUtc)}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   Last heard {stayTime(stay.last_heard_at, preferUtc)}
                   {stay.last_heard_in === 'chat' ? ', in chat' : ', checking in'}
                 </Typography>
                 <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, alignItems: 'flex-start' }}>
                   {timeBox('Checked out', draft.whole ? '' : draft.time, (time) => change(key, { time }), {
                     disabled: disabled || draft.whole, error: !!error, helperText: error ?? undefined,
-                    inputProps: { 'aria-label': `${person.callsign} checked out` },
+                    slotProps: { htmlInput: { 'aria-label': `${person.callsign} checked out` } },
                   })}
                   <Button
                     variant="outlined" color="inherit" disabled={disabled || draft.whole} sx={{ minHeight: 40 }}

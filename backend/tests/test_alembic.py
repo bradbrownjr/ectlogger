@@ -169,3 +169,20 @@ def test_adopted_library_items_become_version_1(tmp_path):
         ]
         assert set(conn.execute(text("SELECT confirm_requested, confirm_from_number FROM team_library_items")).fetchall()) == {(0, None)}
     assert _differences(engine) == []
+
+
+def test_photos_keep_their_rows_and_may_lose_their_account(tmp_path):
+    """0068 rebuilds chat_images so user_id can be null, and drops two columns."""
+    engine = _baseline_engine(tmp_path)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO chat_images (id, net_id, user_id, message_id, image_path, thumb_path, mime_type, "
+                          "width, height, size_bytes, created_at) VALUES (9, 3, 7, 41, '3/a.png', '3/a.webp', 'image/png', "
+                          "4, 5, 6, '2026-12-01 10:00:00')"))
+    _upgrade(engine)
+    with engine.begin() as conn:
+        assert [tuple(r) for r in conn.execute(text("SELECT * FROM chat_images"))] == [
+            (9, 3, 7, 41, "3/a.png", "3/a.webp", "image/png", 4, 5, 6, "2026-12-01 10:00:00")]
+        rules = {r[3]: r[6] for r in conn.execute(text("PRAGMA foreign_key_list(chat_images)"))}
+        assert rules == {"net_id": "CASCADE", "user_id": "SET NULL", "message_id": "SET NULL"}
+        conn.execute(text("UPDATE chat_images SET user_id = NULL"))
+        assert not {"held_note", "legal_owner"} & {r[1] for r in conn.execute(text("PRAGMA table_info(team_assets)"))}

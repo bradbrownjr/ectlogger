@@ -45,43 +45,51 @@ export default function ExerciseDialog({ team, kind, id, name, dismiss, done }: 
       setBusy(false);
     }
   };
-  const countBox = { type: 'number', size: 'small', disabled: busy, inputProps: { min: 0, max: 1000000, step: 1 }, sx: { flex: '1 1 130px' } } as const;
+  const countBox = { type: 'number', size: 'small', disabled: busy, slotProps: { htmlInput: { min: 0, max: 1000000, step: 1 } }, sx: { flex: '1 1 130px' } } as const;
 
-  return <MemberDialog title="Exercise details" action="Save" busy={busy} disabled={!data} error={error} onClose={dismiss} onSubmit={() => void submit()}>
-    <Typography>{name}</Typography>
-    {!data && !error && <CircularProgress aria-label="Loading exercise details" />}
-    {data && <>
-      {/* Shows when its kind and purposes don't already make it one, such as Field Day. */}
-      {data.may_mark && <FormControlLabel label="Counts as an exercise" sx={{ minHeight: 44 }}
-        control={<Switch checked={data.counts_as_exercise} disabled={busy} onChange={(_, value) => change({ counts_as_exercise: value })} />} />}
-      <TextField select size="small" label="Type" value={data.exercise_type ?? ''} disabled={busy}
-        onChange={(event) => change({ exercise_type: (event.target.value || null) as ExerciseType | null })}
-        SelectProps={{ renderValue: (value) => typeLabel(value as ExerciseType) }}
-        helperText={data.exercise_type ? exerciseTypes[data.exercise_type].about : undefined}>
-        <MenuItem value="">None</MenuItem>
-        {Object.entries(exerciseTypes).map(([type, { label, about }]) => <MenuItem key={type} value={type}>
-          <ListItemText primary={label} secondary={about} secondaryTypographyProps={{ sx: { whiteSpace: 'normal' } }} />
-        </MenuItem>)}
-      </TextField>
-      <Box component="fieldset" sx={{ m: 0, p: 0, border: 0 }}>
-        <FormLabel component="legend">How people take part</FormLabel>
-        <FormGroup>
-          {(Object.keys(exerciseModes) as ExerciseMode[]).map((mode) => <FormControlLabel key={mode} label={exerciseModes[mode]}
-            control={<Checkbox checked={data.modes.includes(mode)} disabled={busy}
-              onChange={(_, on) => change({ modes: (Object.keys(exerciseModes) as ExerciseMode[]).filter((item) => item === mode ? on : data.modes.includes(item)) })} />} />)}
-        </FormGroup>
-      </Box>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-        <TextField {...countBox} label="Message goal" value={goal} onChange={(event) => setGoal(event.target.value)} />
-        {/* A date still to come has no result. */}
-        {kind !== 'planned' && <TextField {...countBox} label="Messages passed" value={passed} onChange={(event) => setPassed(event.target.value)} />}
-      </Box>
-      {/* A suggestion from its net. Nothing is filled in until it is chosen. */}
-      {!!data.filed_messages && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1 }}>
-        <Typography variant="body2" color="text.secondary">Drill messages logged on the net: {data.filed_messages}</Typography>
-        <Button size="small" disabled={busy || passed === String(data.filed_messages)} sx={{ minHeight: 44 }}
-          onClick={() => setPassed(String(data.filed_messages))}>Use {data.filed_messages}</Button>
-      </Box>}
-    </>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title="Exercise details" action="Save" busy={busy} disabled={!data} error={error} onClose={dismiss} onSubmit={() => void submit()}>
+      <Typography>{name}</Typography>
+      {!data && !error && <CircularProgress aria-label="Loading exercise details" />}
+      {data && <>
+        {/* Shows when its kind and purposes don't already make it one, such as Field Day. */}
+        {data.may_mark && <FormControlLabel label="Counts as an exercise" sx={{ minHeight: 44 }}
+          control={<Switch checked={data.counts_as_exercise} disabled={busy} onChange={(_, value) => change({ counts_as_exercise: value })} />} />}
+        <TextField select size="small" label="Type" value={data.exercise_type ?? ''} disabled={busy}
+          onChange={(event) => change({ exercise_type: (event.target.value || null) as ExerciseType | null })}
+          helperText={data.exercise_type ? exerciseTypes[data.exercise_type].about : undefined}
+          slotProps={{
+            select: { renderValue: (value) => typeLabel(value as ExerciseType) }
+          }}>
+          <MenuItem value="">None</MenuItem>
+          {Object.entries(exerciseTypes).map(([type, { label, about }]) => <MenuItem key={type} value={type}>
+            <ListItemText primary={label} secondary={about} slotProps={{
+              secondary: { sx: { whiteSpace: 'normal' } }
+            }} />
+          </MenuItem>)}
+        </TextField>
+        <Box component="fieldset" sx={{ m: 0, p: 0, border: 0 }}>
+          <FormLabel component="legend">How people take part</FormLabel>
+          <FormGroup>
+            {(Object.keys(exerciseModes) as ExerciseMode[]).map((mode) => <FormControlLabel key={mode} label={exerciseModes[mode]}
+              control={<Checkbox checked={data.modes.includes(mode)} disabled={busy}
+                onChange={(_, on) => change({ modes: (Object.keys(exerciseModes) as ExerciseMode[]).filter((item) => item === mode ? on : data.modes.includes(item)) })} />} />)}
+          </FormGroup>
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+          <TextField {...countBox} label="Message goal" value={goal} onChange={(event) => setGoal(event.target.value)} />
+          {/* A date still to come has no result. */}
+          {kind !== 'planned' && <TextField {...countBox} label="Messages passed" value={passed} onChange={(event) => setPassed(event.target.value)} />}
+        </Box>
+        {/* A suggestion from its net. Nothing is filled in until it is chosen. */}
+        {!!data.filed_messages && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1 }}>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Drill messages logged on the net: {data.filed_messages}</Typography>
+          <Button size="small" disabled={busy || passed === String(data.filed_messages)} sx={{ minHeight: 44 }}
+            onClick={() => setPassed(String(data.filed_messages))}>Use {data.filed_messages}</Button>
+        </Box>}
+      </>}
+    </MemberDialog>
+  );
 }

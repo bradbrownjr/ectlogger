@@ -39,23 +39,37 @@ export default function HintNote({ hint, folded = false }: {
     <Typography variant="body2">{hint.text}</Typography>
     {/* Shows when two sources disagree. */}
     {hint.conflict && <Typography variant="body2" sx={{ mt: 0.5 }}><strong>Sources differ.</strong> {hint.conflict}</Typography>}
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+    <Typography
+      variant="body2"
+      sx={{
+        color: "text.secondary",
+        mt: 0.5
+      }}>
       <Link href={hint.url} target="_blank" rel="noopener noreferrer">{hint.source_title}</Link>, {hint.edition}.
       {hint.stale && ` Last checked ${recordDate(hint.reviewed)}, over a year ago. The source may have changed.`}
     </Typography>
   </Box>;
 
-  return <Box sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5, py: 0.25, minWidth: 0 }}>
-    {folded
-      ? <ButtonBase onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? bodyId : undefined}
-        sx={{ width: '100%', minHeight: 44, justifyContent: 'flex-start', gap: 1, textAlign: 'left', borderRadius: 1 }}>
-        <StrengthChip strength={hint.strength} />
-        <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0, flex: 1 }}>{hint.source_title}</Typography>
-        <ExpandMoreIcon fontSize="small" color="action" sx={{ transform: open ? 'rotate(180deg)' : undefined }} />
-      </ButtonBase>
-      : <StrengthChip strength={hint.strength} />}
-    {open && body}
-  </Box>;
+  return (
+    <Box sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5, py: 0.25, minWidth: 0 }}>
+      {folded
+        ? <ButtonBase onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? bodyId : undefined}
+          sx={{ width: '100%', minHeight: 44, justifyContent: 'flex-start', gap: 1, textAlign: 'left', borderRadius: 1 }}>
+          <StrengthChip strength={hint.strength} />
+          <Typography
+            variant="body2"
+            noWrap
+            sx={{
+              color: "text.secondary",
+              minWidth: 0,
+              flex: 1
+            }}>{hint.source_title}</Typography>
+          <ExpandMoreIcon fontSize="small" color="action" sx={{ transform: open ? 'rotate(180deg)' : undefined }} />
+        </ButtonBase>
+        : <StrengthChip strength={hint.strength} />}
+      {open && body}
+    </Box>
+  );
 }
 
 // ========== WHY ==========
@@ -63,6 +77,10 @@ export default function HintNote({ hint, folded = false }: {
 export const REASON_MAX = 500;
 
 export function ReasonField({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange: (value: string) => void }) {
-  return <TextField label="Why (optional)" size="small" fullWidth multiline maxRows={4} value={value} disabled={disabled}
-    inputProps={{ maxLength: REASON_MAX }} onChange={(event) => onChange(event.target.value)} />;
+  return (
+    <TextField label="Why (optional)" size="small" fullWidth multiline maxRows={4} value={value} disabled={disabled}
+      onChange={(event) => onChange(event.target.value)} slotProps={{
+      htmlInput: { maxLength: REASON_MAX }
+    }} />
+  );
 }

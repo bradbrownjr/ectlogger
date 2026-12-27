@@ -34,7 +34,7 @@ import {
   People,
   Radio,
   Event,
-  PlayCircleOutline,
+  PlayCircleOutlineOutlined as PlayCircleOutline,
   PictureAsPdf,
   Image as ImageIcon,
   Mail as MailIcon,
@@ -146,14 +146,20 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon, color
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
+            <Typography variant="body2" gutterBottom sx={{
+              color: "text.secondary"
+            }}>
               {title}
             </Typography>
-            <Typography variant="h4" component="div" fontWeight="bold">
+            <Typography variant="h4" component="div" sx={{
+              fontWeight: "bold"
+            }}>
               {typeof value === 'number' ? value.toLocaleString() : value}
             </Typography>
             {subtitle && (
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
                 {subtitle}
               </Typography>
             )}
@@ -286,7 +292,14 @@ const Statistics: React.FC = () => {
         </Typography>
         <Grid container spacing={3}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Grid item xs={12} sm={6} md={4} lg={2} key={i}>
+            <Grid
+              key={i}
+              size={{
+                xs: 12,
+                sm: 6,
+                md: 4,
+                lg: 2
+              }}>
               <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 1 }} />
             </Grid>
           ))}
@@ -387,7 +400,9 @@ const Statistics: React.FC = () => {
         <Box sx={{ mb: 1.5 }}>
           <Typography variant="h6">All-time totals</Typography>
           {firstNetDate && (
-            <Typography variant="body2" color="text.secondary">On the air since {firstNetDate}</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>On the air since {firstNetDate}</Typography>
           )}
         </Box>
         {/* Net counts from held nets, active templates, and nets in progress */}
@@ -490,10 +505,17 @@ const Statistics: React.FC = () => {
           >
             {periodFigures.map(f => (
               <Box key={f.label}>
-                <Typography variant="h5" fontWeight="bold" sx={{ color: f.color }}>
+                <Typography
+                  variant="h5"
+                  sx={{
+                    fontWeight: "bold",
+                    color: f.color
+                  }}>
                   {f.value.toLocaleString()}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">{f.label}</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>{f.label}</Typography>
               </Box>
             ))}
           </Box>
@@ -551,7 +573,11 @@ const Statistics: React.FC = () => {
 
         {/* ===== Scoreboards (side by side on desktop; stacked on mobile) ===== */}
         <Grid container spacing={2} sx={{ mb: 4 }}>
-          <Grid item xs={12} md={6}>
+          <Grid
+            size={{
+              xs: 12,
+              md: 6
+            }}>
             {/* Most-attended nets: one row per schedule */}
             <Paper sx={{ p: 2, height: '100%' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
@@ -559,7 +585,9 @@ const Statistics: React.FC = () => {
                 <Typography variant="h6">Most-Attended Nets</Typography>
               </Box>
               {stats.top_nets.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   No scheduled-net activity in this period.
                 </Typography>
               ) : (
@@ -575,10 +603,17 @@ const Statistics: React.FC = () => {
                       <ListItemText
                         primary={`${i + 1}. ${entry.template_name}`}
                         title={entry.template_name}
-                        primaryTypographyProps={{ noWrap: true }}
                         sx={{ minWidth: 0 }}
+                        slotProps={{
+                          primary: { noWrap: true }
+                        }}
                       />
-                      <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          whiteSpace: 'nowrap'
+                        }}>
                         {`${entry.occurrence_count} net${entry.occurrence_count === 1 ? '' : 's'}`}
                       </Typography>
                       <Chip size="small" label={`${entry.total_check_ins} check-ins`} color="primary" variant="outlined" />
@@ -589,7 +624,11 @@ const Statistics: React.FC = () => {
             </Paper>
           </Grid>
 
-          <Grid item xs={12} md={6}>
+          <Grid
+            size={{
+              xs: 12,
+              md: 6
+            }}>
             {/* Most-active operators: distinct nets attended per callsign.
                 The callsign opens the operator's profile popup. */}
             <Paper sx={{ p: 2, height: '100%' }}>
@@ -598,7 +637,9 @@ const Statistics: React.FC = () => {
                 <Typography variant="h6">Most-Active Operators</Typography>
               </Box>
               {stats.top_operators.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   No check-ins in this period.
                 </Typography>
               ) : (
@@ -613,13 +654,14 @@ const Statistics: React.FC = () => {
                               component="button"
                               variant="body2"
                               underline="hover"
-                              fontWeight="bold"
                               onClick={() => {
                                 if (op.user_id) setProfileUserId(op.user_id);
                                 else setProfileCallsign(op.callsign);
                               }}
-                              sx={{ verticalAlign: 'baseline' }}
-                            >
+                              sx={{
+                                fontWeight: "bold",
+                                verticalAlign: 'baseline'
+                              }}>
                               {op.callsign}
                             </Link>
                             {op.first_name && ` ${op.first_name}`}

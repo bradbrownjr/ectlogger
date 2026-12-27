@@ -60,7 +60,9 @@ const TrafficInbox: React.FC<TrafficInboxProps> = ({ limit, onEmptyText }) => {
 
   if (displayed.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         {onEmptyText || 'Nothing in your traffic inbox.'}
       </Typography>
     );
@@ -90,9 +92,13 @@ const TrafficInbox: React.FC<TrafficInboxProps> = ({ limit, onEmptyText }) => {
                 {item.form_type}{item.message_number ? ` NR ${item.message_number}` : ''}
               </Typography>
               {item.precedence && <Chip size="small" label={item.precedence} />}
-              <Typography variant="caption" color="text.secondary">{formatAge(item.held_since)}</Typography>
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>{formatAge(item.held_since)}</Typography>
             </Box>
-            <Typography variant="body2" color="text.secondary" noWrap>
+            <Typography variant="body2" noWrap sx={{
+              color: "text.secondary"
+            }}>
               {item.subject || item.addressee_display || '(no subject)'}
             </Typography>
           </Box>

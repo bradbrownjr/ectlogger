@@ -253,7 +253,13 @@ const NetStatistics: React.FC = () => {
         <Skeleton variant="text" width={300} height={40} />
         <Grid container spacing={3} sx={{ mt: 2 }}>
           {[1, 2, 3, 4].map((i) => (
-            <Grid item xs={12} sm={6} md={3} key={i}>
+            <Grid
+              key={i}
+              size={{
+                xs: 12,
+                sm: 6,
+                md: 3
+              }}>
               <Skeleton variant="rectangular" height={100} sx={{ borderRadius: 1 }} />
             </Grid>
           ))}
@@ -319,7 +325,9 @@ const NetStatistics: React.FC = () => {
               size="small"
             />
             {stats.started_at && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {formatDateTime(stats.started_at, user?.prefer_utc || false)}
                 {stats.closed_at && ` — ${formatDateTime(stats.closed_at, user?.prefer_utc || false)}`}
               </Typography>
@@ -378,53 +386,85 @@ const NetStatistics: React.FC = () => {
       <Box id="net-stats-content">
         {/* Summary Cards */}
         <Grid container spacing={2} sx={{ mb: 4 }}>
-          <Grid item xs={6} sm={3}>
+          <Grid
+            size={{
+              xs: 6,
+              sm: 3
+            }}>
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
               <TrendingUp color="primary" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.total_check_ins}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Total Check-ins
               </Typography>
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <People color="info" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.unique_callsigns}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Unique Operators
               </Typography>
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <Refresh color="warning" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.rechecks}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Re-checks
               </Typography>
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <Timer color="secondary" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.duration_minutes ? formatDuration(stats.duration_minutes) : '—'}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Duration
               </Typography>
             </CardContent>
@@ -432,14 +472,22 @@ const NetStatistics: React.FC = () => {
         </Grid>
         {/* Assisted Traffic Handling tile — only shown when this net has any */}
         {stats.traffic_handled > 0 && (
-          <Grid item xs={6} sm={3}>
+          <Grid
+            size={{
+              xs: 6,
+              sm: 3
+            }}>
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
                 <MailIcon color="error" sx={{ fontSize: 32 }} />
-                <Typography variant="h4" fontWeight="bold">
+                <Typography variant="h4" sx={{
+                  fontWeight: "bold"
+                }}>
                   {stats.traffic_handled}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   Traffic Handled
                 </Typography>
               </CardContent>
@@ -451,7 +499,7 @@ const NetStatistics: React.FC = () => {
       <Grid container spacing={3}>
         {/* ========== GRAPHS ========== */}
         {chartCount > 0 && (
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
             <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <TrendingUp /> Graphs
@@ -467,7 +515,11 @@ const NetStatistics: React.FC = () => {
           >
         {/* Status Breakdown */}
         {statusData.length > 0 && (
-          <Grid item xs={12} md={chartMd}>
+          <Grid
+            size={{
+              xs: 12,
+              md: chartMd
+            }}>
             <Paper id="net-stats-chart-status" sx={{ p: 3, height: '100%' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <Typography variant="h6">Check-in Status</Typography>
@@ -507,7 +559,11 @@ const NetStatistics: React.FC = () => {
         {/* ========== CHECK-IN ACTIVITY CHART ========== */}
         {/* Binned area chart showing check-in flow over time */}
         {timelineData.length >= 2 && (
-          <Grid item xs={12} md={chartMd}>
+          <Grid
+            size={{
+              xs: 12,
+              md: chartMd
+            }}>
             <Paper id="net-stats-chart-activity" sx={{ p: 3, height: '100%' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
                 <Typography variant="h6">Check-in Activity</Typography>
@@ -517,7 +573,13 @@ const NetStatistics: React.FC = () => {
                     </IconButton>
                   </Tooltip>
               </Box>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 1
+                }}>
                 Check-ins per {binSize}-min window
               </Typography>
               <ResponsiveContainer width="100%" height={262}>
@@ -563,7 +625,11 @@ const NetStatistics: React.FC = () => {
 
         {/* Check-ins by Frequency — only shown when net has multiple frequencies */}
         {showFrequency && (
-          <Grid item xs={12} md={chartMd}>
+          <Grid
+            size={{
+              xs: 12,
+              md: chartMd
+            }}>
             <Paper id="net-stats-chart-frequency" sx={{ p: 3, height: '100%' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <Typography variant="h6">Check-ins by Frequency</Typography>
@@ -597,7 +663,7 @@ const NetStatistics: React.FC = () => {
 
         {/* ========== CHECK-IN LOCATION MAP ========== */}
         {(mappedCheckIns.length > 0 || mapLoading) && (
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Paper
               id="net-stats-map"
               sx={{ p: 2, height: '100%' }}
@@ -608,7 +674,9 @@ const NetStatistics: React.FC = () => {
                   Check-in Locations
                 </Typography>
                 {mappedCheckIns.length > 0 && (
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     ({mappedCheckIns.length} plotted)
                     {dualMapData && ' — split view: cluster detail (left) and full overview (right)'}
                   </Typography>
@@ -629,10 +697,16 @@ const NetStatistics: React.FC = () => {
                   // ---- DUAL MAP: cluster detail + full overview side-by-side ----
                   <Grid container spacing={2}>
                     {/* Left: cluster zoom (stacked on top during a PNG export) */}
-                    <Grid item xs={12} md={6}>
+                    <Grid
+                      size={{
+                        xs: 12,
+                        md: 6
+                      }}>
                       <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                         <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider' }}>
-                          <Typography variant="caption" fontWeight="medium">
+                          <Typography variant="caption" sx={{
+                            fontWeight: "medium"
+                          }}>
                             📍 Cluster Detail ({dualMapData.clusterPositions.length} stations)
                           </Typography>
                         </Box>
@@ -662,10 +736,16 @@ const NetStatistics: React.FC = () => {
                       </Paper>
                     </Grid>
                     {/* Right: full overview (stacked underneath during a PNG export) */}
-                    <Grid item xs={12} md={6}>
+                    <Grid
+                      size={{
+                        xs: 12,
+                        md: 6
+                      }}>
                       <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                         <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider' }}>
-                          <Typography variant="caption" fontWeight="medium">
+                          <Typography variant="caption" sx={{
+                            fontWeight: "medium"
+                          }}>
                             🌐 Full Overview ({dualMapData.allPositions.length} stations)
                           </Typography>
                         </Box>
@@ -744,7 +824,7 @@ const NetStatistics: React.FC = () => {
 
         {/* ========== OPERATORS TABLE ========== */}
         {/* Lists all operators; name/location pulled from the already-fetched checkIns list */}
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Paper id="net-stats-operators" sx={{ p: 3, height: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
               <Typography variant="h6">
@@ -775,7 +855,9 @@ const NetStatistics: React.FC = () => {
                   {stats.top_operators.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={3} align="center">
-                        <Typography color="text.secondary">No check-ins yet</Typography>
+                        <Typography sx={{
+                          color: "text.secondary"
+                        }}>No check-ins yet</Typography>
                       </TableCell>
                     </TableRow>
                   )}
@@ -870,7 +952,11 @@ const NetStatistics: React.FC = () => {
           {expandedCard === 'map' && mappedCheckIns.length > 0 && (
             dualMapData ? (
               <Grid container spacing={2} sx={{ flex: 1, overflow: 'hidden' }}>
-                <Grid item xs={12} md={6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 6
+                  }}>
                   <Box sx={{ height: 'calc(100vh - 130px)', borderRadius: 1, overflow: 'hidden' }}>
                     <MapContainer key="exp-cluster" center={[39.8283, -98.5795]} zoom={4}
                       style={{ height: '100%', width: '100%' }} scrollWheelZoom>
@@ -890,7 +976,11 @@ const NetStatistics: React.FC = () => {
                     </MapContainer>
                   </Box>
                 </Grid>
-                <Grid item xs={12} md={6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 6
+                  }}>
                   <Box sx={{ height: 'calc(100vh - 130px)', borderRadius: 1, overflow: 'hidden' }}>
                     <MapContainer key="exp-overview" center={[39.8283, -98.5795]} zoom={4}
                       style={{ height: '100%', width: '100%' }} scrollWheelZoom>

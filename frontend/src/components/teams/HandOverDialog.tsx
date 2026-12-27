@@ -27,11 +27,15 @@ function useHoldings(teamId: number, memberId: number, version?: number) {
 // One titled list of the dialog; nothing when the person holds none of it.
 function Held({ title, note, rows }: { title: string; note?: ReactNode; rows: { key: string; content: ReactNode }[] }) {
   if (!rows.length) return null;
-  return <Box component="section" aria-label={title}>
-    <Typography variant="subtitle1" component="h3">{title}</Typography>
-    {note && <Typography variant="body2" color="text.secondary">{note}</Typography>}
-    <Box component="ul" sx={{ m: 0, pl: 3 }}>{rows.map((row) => <Typography component="li" key={row.key} sx={{ overflowWrap: 'anywhere' }}>{row.content}</Typography>)}</Box>
-  </Box>;
+  return (
+    <Box component="section" aria-label={title}>
+      <Typography variant="subtitle1" component="h3">{title}</Typography>
+      {note && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{note}</Typography>}
+      <Box component="ul" sx={{ m: 0, pl: 3 }}>{rows.map((row) => <Typography component="li" key={row.key} sx={{ overflowWrap: 'anywhere' }}>{row.content}</Typography>)}</Box>
+    </Box>
+  );
 }
 
 // ========== HAND OVER (team administrators) ==========

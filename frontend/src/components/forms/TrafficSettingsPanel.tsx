@@ -112,7 +112,13 @@ export const TrafficHandlingSettings: React.FC<TrafficSettingsProps> = ({
           control={<Switch checked={trafficEnabled} onChange={(e) => setTrafficEnabled(e.target.checked)} />}
           label="Enable Assisted Traffic Handling"
         />
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            ml: 4.5
+          }}>
           Adds a Traffic button to the net toolbar for NCS, Logger, and the net manager, opening a
           panel that lists traffic passed on {noun} and lets staff file and hand off messages.
         </Typography>
@@ -128,7 +134,13 @@ export const TrafficHandlingSettings: React.FC<TrafficSettingsProps> = ({
               <Typography variant="subtitle2" gutterBottom>
                 Traffic this net takes
               </Typography>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 1
+                }}>
                 Leave everything unchecked to offer every form type. Checking a few narrows what
                 staff see when filing, without blocking anything unusual that comes up on the air.
               </Typography>
@@ -324,7 +336,13 @@ export const StripSettings: React.FC<TrafficSettingsProps> = ({ fields, formDefi
       <Typography variant="subtitle2" gutterBottom>
         RRI / weather strip fields
       </Typography>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 1.5
+        }}>
         On an RRI net or drill, every station answers the same originating strip. Pick
         an already-defined strip type staff should collect (its own fields show when
         filing), or paste the originating strip below to lay out its fields for staff --
@@ -335,7 +353,13 @@ export const StripSettings: React.FC<TrafficSettingsProps> = ({ fields, formDefi
           (traffic was switched off afterwards) it warns that the strip isn't
           used; otherwise it says choosing one switches traffic on. */}
       {!trafficEnabled && (
-        <Typography variant="caption" color={stripConfigured ? 'warning.main' : 'text.secondary'} display="block" sx={{ mb: 1.5 }}>
+        <Typography
+          variant="caption"
+          color={stripConfigured ? 'warning' : 'textSecondary'}
+          sx={{
+            display: "block",
+            mb: 1.5
+          }}>
           {stripConfigured
             ? 'Assisted Traffic Handling is off, so staff are not offered this strip. Turn it on under General Net Features.'
             : 'Strips are filed as traffic, so choosing or pasting one turns on Assisted Traffic Handling.'}
@@ -379,7 +403,13 @@ export const StripSettings: React.FC<TrafficSettingsProps> = ({ fields, formDefi
           unusual strip), just a heads-up before the net relies
           on it. */}
       {stripValidation?.status === 'ok' && (
-        <Typography variant="caption" color="success.main" display="block" sx={{ mt: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "success.main",
+            display: "block",
+            mt: 0.5
+          }}>
           {stripValidation.count} field{stripValidation.count === 1 ? '' : 's'} recognized.
         </Typography>
       )}

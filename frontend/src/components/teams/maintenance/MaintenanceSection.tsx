@@ -201,7 +201,6 @@ function PlanDialog({
           )}
           <TextField
             type="date"
-            InputLabelProps={{ shrink: true }}
             label={
               action.kind === 'plan' ? 'Review date' : action.kind === 'defer' ? 'Revised target' : 'First due date'
             }
@@ -210,6 +209,9 @@ function PlanDialog({
             }
             value={day}
             onChange={(event) => setDay(event.target.value)}
+            slotProps={{
+              inputLabel: { shrink: true }
+            }}
           />
         </>
       )}
@@ -353,7 +355,9 @@ export default function MaintenanceSection({
         {(error || libraryFile.error) && <Alert severity="error">{error || libraryFile.error}</Alert>}
         {readinessLines}
         {/* Shows until the team chooses a plan. */}
-        {plan?.state === 'not_reviewed' && <Typography color="text.secondary">Not reviewed</Typography>}
+        {plan?.state === 'not_reviewed' && <Typography sx={{
+          color: "text.secondary"
+        }}>Not reviewed</Typography>}
         {/* An exemption keeps its reason and review date. */}
         {plan?.state === 'no_scheduled_maintenance' && (
           <Typography>
@@ -365,9 +369,18 @@ export default function MaintenanceSection({
           <Box component="ul" sx={stripedRows}>
             {plan.tasks.map((task) => (
               <Box component="li" key={task.task_id}>
-                <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" gap={1}>
+                <Stack
+                  direction="row"
+                  useFlexGap
+                  sx={{
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 1
+                  }}>
                   {/* The name opens the task for someone who may change the plan. */}
-                  <Typography fontWeight="medium">
+                  <Typography sx={{
+                    fontWeight: "medium"
+                  }}>
                     <TitleLink onClick={edit ? () => setAction({ kind: 'task', task }) : undefined}>{task.name}</TitleLink>
                   </Typography>
                   <StatusChip status={task.status} />
@@ -471,7 +484,9 @@ export default function MaintenanceSection({
                 const corrected = records.some((candidate) => candidate.corrects_id === record.id);
                 return (
                   <Box component="li" key={record.id}>
-                    <Typography fontWeight="medium">
+                    <Typography sx={{
+                      fontWeight: "medium"
+                    }}>
                       {libraryDate(record.done_on)} · {record.task_name ?? 'Unscheduled work or repair'} ·{' '}
                       {results[record.result]}
                     </Typography>

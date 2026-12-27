@@ -257,7 +257,12 @@ const SignInProvidersSection: React.FC = () => {
             ))}
           </Menu>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Let people sign in with an account they already have. Email links and passwords keep working.
           Each one needs an app registered with the provider first.{' '}
           <DocsLink href={DOCS_URL}>How to set one up</DocsLink>
@@ -266,7 +271,9 @@ const SignInProvidersSection: React.FC = () => {
         {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
         {providers === null && !loadError && <CircularProgress size={24} />}
         {providers?.length === 0 && (
-          <Typography variant="body2" color="text.secondary">None set up. The sign-in page shows email and password only.</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>None set up. The sign-in page shows email and password only.</Typography>
         )}
 
         {/* ========== PROVIDER LIST ========== */}
@@ -277,7 +284,9 @@ const SignInProvidersSection: React.FC = () => {
                 {providerIcon(p.kind)}
                 <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>{p.label}</Typography>
                 <Chip size="small" label={p.enabled ? 'On' : 'Off'} color={p.enabled ? 'success' : 'default'} />
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   {p.linked_accounts === 1 ? '1 linked account' : `${p.linked_accounts} linked accounts`}
                 </Typography>
               </Box>
@@ -307,7 +316,9 @@ const SignInProvidersSection: React.FC = () => {
       </CardContent>
 
       {/* ========== ADD / EDIT DIALOG ========== */}
-      <Dialog open={!!form} onClose={closeForm} maxWidth="sm" fullWidth PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}>
+      <Dialog open={!!form} onClose={closeForm} maxWidth="sm" fullWidth slotProps={{
+        paper: { sx: { m: { xs: 1, sm: 4 } } }
+      }}>
         {form && (
           <Box component="form" onSubmit={handleSave}>
             <DialogTitle>{editing ? `Edit ${editing.label}` : `Add ${KIND_NAMES[form.kind]}`}</DialogTitle>
@@ -347,11 +358,15 @@ const SignInProvidersSection: React.FC = () => {
                   helperText="Paste this into the provider's console as the redirect URI."
                 />
               ) : form.kind === 'oidc' && !editing ? (
-                <Typography variant="body2" color="text.secondary">Enter a short name to see the redirect address.</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>Enter a short name to see the redirect address.</Typography>
               ) : null}
 
               <TextField label="Button label" value={form.label} onChange={(e) => set('label', e.target.value)}
-                required inputProps={{ maxLength: 60 }} helperText={`The sign-in button reads "Sign in with ${form.label || '…'}".`} />
+                required helperText={`The sign-in button reads "Sign in with ${form.label || '…'}".`} slotProps={{
+                htmlInput: { maxLength: 60 }
+              }} />
               <TextField label="Client ID" value={form.client_id} onChange={(e) => set('client_id', e.target.value)} required />
               <TextField
                 label="Client secret"
@@ -395,7 +410,9 @@ const SignInProvidersSection: React.FC = () => {
                 label="Show on the sign-in page"
               />
               {form.enabled && secretMissing && (
-                <Typography variant="body2" color="text.secondary">Add the client secret to turn this on.</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>Add the client secret to turn this on.</Typography>
               )}
             </DialogContent>
             <DialogActions sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, px: 3, pb: 2 }} disableSpacing>

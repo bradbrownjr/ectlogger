@@ -35,7 +35,7 @@ const empty: Definition = {
   reminder_days: 14,
   triggers: [],
 };
-const dateProps = { type: 'date', InputLabelProps: { shrink: true } } as const;
+const dateProps = { type: 'date', slotProps: { inputLabel: { shrink: true } } } as const;
 
 // ========== MEMBER PICKER ==========
 function MemberChoice({
@@ -158,7 +158,9 @@ export function DefinitionDialog({
         required
         value={definition.name}
         onChange={(event) => set('name', event.target.value)}
-        inputProps={{ maxLength: 200 }}
+        slotProps={{
+          htmlInput: { maxLength: 200 }
+        }}
       />
       {/* Templates have a category. An item supplies its own category. */}
       {!asset && (
@@ -252,8 +254,10 @@ export function DefinitionDialog({
             type="number"
             required
             value={definition.interval_count ?? ''}
-            inputProps={{ min: 1, max: 3650 }}
             onChange={(event) => set('interval_count', Number(event.target.value) || null)}
+            slotProps={{
+              htmlInput: { min: 1, max: 3650 }
+            }}
           />
         )}
       </Stack>
@@ -282,9 +286,11 @@ export function DefinitionDialog({
       <TextField
         label="Reminder days"
         type="number"
-        inputProps={{ min: 0, max: 3650 }}
         value={definition.reminder_days}
         onChange={(event) => set('reminder_days', Number(event.target.value))}
+        slotProps={{
+          htmlInput: { min: 0, max: 3650 }
+        }}
       />
       <Stack>
         {Object.entries(triggers).map(([key, label]) => {
@@ -459,10 +465,11 @@ export function WorkDialog({
       <TextField
         label="Documents (PDF, JPG or PNG)"
         type="file"
-        InputLabelProps={{ shrink: true }}
-        inputProps={{ multiple: true, accept: '.pdf,.jpg,.jpeg,.png' }}
         onChange={(event) => setFiles(Array.from((event.target as HTMLInputElement).files ?? []))}
-      />
+        slotProps={{
+          htmlInput: { multiple: true, accept: '.pdf,.jpg,.jpeg,.png' },
+          inputLabel: { shrink: true }
+        }} />
     </MemberDialog>
   );
 }

@@ -247,18 +247,25 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
         onClose={topicPollDialog.onClose}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             onSaveAndStart();
           }
         }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Configure Community Net Features</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 3
+              }}>
               Set the topic and/or poll question for this net session. These prompts will be shown to participants during check-in.
             </Typography>
             {topicEnabled && (
@@ -298,18 +305,25 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
         onClose={frequencyDialog.onClose}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { m: { xs: 1, sm: 4 } } }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
             frequencyDialog.onClose();
           }
         }}
+        slotProps={{
+          paper: { sx: { m: { xs: 1, sm: 4 } } }
+        }}
       >
         <DialogTitle>Available Frequencies</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               For SKYWARN nets: indicate which frequencies this station can monitor.
             </Typography>
             <Autocomplete
@@ -327,10 +341,10 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
                   placeholder="Choose frequencies..."
                 />
               )}
-              renderTags={(value: any[], getTagProps) =>
+              renderValue={(value: any[], getItemProps) =>
                 value.map((option: any, index: number) => (
                   <Chip
-                    {...getTagProps({ index })}
+                    {...getItemProps({ index })}
                     label={withFrequencyDetails(formatFrequency(option), option)}
                     size="small"
                   />

@@ -55,7 +55,7 @@ async def add_asset(db, team, assets, data: S.TeamAssetCreate, user, *, owners=N
     R.check_parent(assets, None, values["parent_id"])
     R.check_holder_fits(values["parent_id"], values["held_by_membership_id"])
     await R.check_new_holder(db, team.id, values["held_by_membership_id"])
-    # The note goes on the initial event only, never into team_assets.held_note (STALE.md).
+    # Not a column: the note goes on the initial event, encrypted.
     held_note = values.pop("held_note")
     if values["held_by_membership_id"] is None:
         values["held_since"] = held_note = None

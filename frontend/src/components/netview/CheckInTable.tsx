@@ -50,6 +50,12 @@ interface CheckInTableProps extends CheckInRowSharedProps {
   highlightedCheckInIds?: Set<number>;
 }
 
+// Pinned, the Actions column takes a third of a narrow window and covers the callsigns.
+// Below this width it scrolls with the rest of the row.
+const UNPIN_WHEN_NARROW = {
+  '@container (max-width: 560px)': { '& [data-pinned]': { position: 'static', boxShadow: 'none' } },
+} as const;
+
 const CheckInTable: React.FC<CheckInTableProps> = ({
   net,
   stationRows,
@@ -173,8 +179,8 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
   // container itself scrolls away with the table content instead of staying
   // pinned to the visible edge.
   const wrapperSx = detached
-    ? { position: 'relative' as const, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' as const }
-    : { position: 'relative' as const, flex: { xs: 'none', md: 1 }, minHeight: 0, display: { xs: 'none', md: 'flex' }, flexDirection: 'column' as const };
+    ? { containerType: 'inline-size', position: 'relative' as const, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' as const }
+    : { containerType: 'inline-size', position: 'relative' as const, flex: { xs: 'none', md: 1 }, minHeight: 0, display: { xs: 'none', md: 'flex' }, flexDirection: 'column' as const };
   const containerSx = detached
     ? {
         flex: 1,
@@ -208,7 +214,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                 direction={offscreenArrival.direction}
                 onClick={offscreenArrival.onClick}
               />
-              <TableContainer ref={containerRef} sx={containerSx}>
+              <TableContainer ref={containerRef} sx={{ ...containerSx, ...UNPIN_WHEN_NARROW }}>
                 {/* ========== CHECK-IN LIST TABLE 1: Desktop Inline (attached) ========== */}
                 {/* This table displays when check-in list is NOT detached, on medium+ screens */}
                 <Table size="small" sx={{ borderCollapse: 'collapse' }}>
@@ -248,6 +254,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                       {showRelayedBy && <CheckInHeading field="relayed_by" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'relayed_by')}</CheckInHeading>}
                       <CheckInHeading field="time" listOrder={listOrder}>Time</CheckInHeading>
                       <TableCell
+                        data-pinned
                         sx={{
                           whiteSpace: 'nowrap',
                           p: 0.5,

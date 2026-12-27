@@ -1092,7 +1092,7 @@ async def test_migration_turns_each_legal_owner_text_into_an_owner(tmp_path):
         # A retired item keeps its owner too.
         conn.execute(text("UPDATE team_assets SET archived_at = :t WHERE id = 10"), {"t": created})
     with engine.begin() as conn:
-        command.upgrade(alembic_config(conn), "head")
+        command.upgrade(alembic_config(conn), "0067")  # 0068 drops legal_owner
     with engine.connect() as conn:
         owners = conn.execute(text("SELECT id, team_id, name, kind, is_nonprofit, version, archived_at "
                                    "FROM team_asset_owners ORDER BY team_id, name")).mappings().all()

@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
 import type { Elsewhere } from '../services/teamTagBoards';
-import { activityPath, alreadyOpenQuestion, elsewhereIn, kindLabel, movedActivityPath, moveQuestion, onRosterIn, openActivitiesIn, openFor } from './activities';
+import { activityPath, alreadyOpenQuestion, elsewhereIn, kindLabel, moveQuestion, onRosterIn, openActivitiesIn, openFor } from './activities';
 
 const refused = (detail: unknown, status = 409) => {
   const config = { headers: new AxiosHeaders() };
@@ -13,14 +13,6 @@ describe('addresses', () => {
     expect(activityPath('3', '12')).toBe('/teams/3/activities/12');
     expect(activityPath(3)).toBe('/teams/3/activities');
     expect(activityPath('3', '1&x=2')).toBe('/teams/3/activities');
-  });
-  it('still opens the links and printed QR codes of the old spelling', () => {
-    const at = (query: string) => movedActivityPath('3', new URLSearchParams(query));
-    expect(at('tab=activities&activity=12')).toBe('/teams/3/activities/12');
-    expect(at('tab=board&board=12')).toBe('/teams/3/activities/12');
-    expect(at('tab=board')).toBe('/teams/3/activities');
-    expect(at('')).toBeUndefined();
-    expect(at('tab=activities&activity=x')).toBe('/teams/3/activities');
   });
 });
 

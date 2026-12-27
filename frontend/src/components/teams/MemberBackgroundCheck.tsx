@@ -84,45 +84,53 @@ export default function MemberBackgroundCheck({ form, teamId, onSent }: {
   // (not for "submitted" or "approved", or while the team asks nothing).
   const actionShowing = Boolean(mine && info?.required && summary && info.needed && info.needed !== 'submitted');
 
-  return <Full><Stack spacing={1.5} component="section" aria-label="Background check">
-    <Typography variant="subtitle1" component="h2">Background check</Typography>
-    {/* ========== WHAT THE TEAM ASKS (setting on) ========== */}
-    {info?.required && summary && <Alert severity={info.needed === 'submitted' ? 'info' : 'warning'} icon={false}>{summary}</Alert>}
-    {info?.required && !summary && member.background_check === 'approved' && <Typography color="text.secondary">
-      {info.renewal_due_on ? `Approved. Due again ${recordDate(info.renewal_due_on)}.` : 'Approved.'}
-    </Typography>}
-    {info?.required && info.needed === 'renewal' && info.renewal_due_on && <Typography variant="body2" color="text.secondary">Due since {recordDate(info.renewal_due_on)}.</Typography>}
-    {/* ========== THE MEMBER'S OWN BUTTONS ========== */}
-    {mine && (info?.may_submit || (info?.required && library && info.needed && info.needed !== 'submitted')) && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-      {library && info?.needed && info.needed !== 'submitted' && <Button component={RouterLink} to={library} variant="outlined" sx={{ minHeight: 44 }}>Get the form</Button>}
-      {info?.may_submit && <Button variant="contained" disabled={busy} onClick={() => void sent()} sx={{ minHeight: 44 }}>I sent the form</Button>}
-    </Stack>}
-    {error && <TeamError message={error} onReload={() => setError('')} />}
-    {/* ========== STAFF: STEP, DATES, CHECKED BY ========== */}
-    {editable ? <FieldGrid>
-      <MemberSelect label="Step" choices={BACKGROUND_STEP_CHOICES} value={step} disabled={form.busy}
-        onChange={(event) => choose(event.target.value)} />
-      {form.member.background_check_sent_on !== undefined && (reached(step, 'sent') || Boolean(form.value('background_check_sent_on'))) &&
-        <MemberDateField label="Sent on" value={(form.value('background_check_sent_on') as string | null) ?? ''} disabled={form.busy}
-          onChange={(event) => form.set('background_check_sent_on', event.target.value)} />}
-      {form.member.background_check_submitted_on !== undefined && (reached(step, 'submitted') || Boolean(form.value('background_check_submitted_on'))) &&
-        <MemberDateField label="Submitted on" value={(form.value('background_check_submitted_on') as string | null) ?? ''} disabled={form.busy}
-          onChange={(event) => form.set('background_check_submitted_on', event.target.value)} />}
-      {(reached(step, 'approved') || Boolean(form.value('background_check_on'))) &&
-        <MemberDateField label="Approved on" value={(form.value('background_check_on') as string | null) ?? ''} disabled={form.busy}
-          onChange={(event) => form.set('background_check_on', event.target.value)} />}
-      {(reached(step, 'submitted') || agencyId != null) &&
-        <MemberSelect label="Checked by" choices={agencyChoices} value={agencyId == null ? '' : String(agencyId)} disabled={form.busy}
-          onChange={(event) => form.set('background_check_agency_id', event.target.value === '' ? null : Number(event.target.value))} />}
-    </FieldGrid>
-      /* ========== READ-ONLY: THE MEMBER, OR A SUPPORT VIEW ========== */
-      : member.background_check !== undefined && (!actionShowing || dates.length > 0 || member.background_check_agency) && <FieldGrid>
-        {!actionShowing && <MemberFieldValue label="Step">{BACKGROUND_STEP_CHOICES[member.background_check ?? 'unknown']}</MemberFieldValue>}
-        {dates.map(([label, day]) => <MemberFieldValue key={label} label={label}>{recordDate(day)}</MemberFieldValue>)}
-        {member.background_check_agency && <MemberFieldValue label="Checked by">{member.background_check_agency}</MemberFieldValue>}
-      </FieldGrid>}
-    {member.background_check !== undefined && !info?.required && <Typography variant="body2" color="text.secondary">
-      Background check: for information only.
-    </Typography>}
-  </Stack></Full>;
+  return (
+    <Full><Stack spacing={1.5} component="section" aria-label="Background check">
+      <Typography variant="subtitle1" component="h2">Background check</Typography>
+      {/* ========== WHAT THE TEAM ASKS (setting on) ========== */}
+      {info?.required && summary && <Alert severity={info.needed === 'submitted' ? 'info' : 'warning'} icon={false}>{summary}</Alert>}
+      {info?.required && !summary && member.background_check === 'approved' && <Typography sx={{
+        color: "text.secondary"
+      }}>
+        {info.renewal_due_on ? `Approved. Due again ${recordDate(info.renewal_due_on)}.` : 'Approved.'}
+      </Typography>}
+      {info?.required && info.needed === 'renewal' && info.renewal_due_on && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Due since {recordDate(info.renewal_due_on)}.</Typography>}
+      {/* ========== THE MEMBER'S OWN BUTTONS ========== */}
+      {mine && (info?.may_submit || (info?.required && library && info.needed && info.needed !== 'submitted')) && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+        {library && info?.needed && info.needed !== 'submitted' && <Button component={RouterLink} to={library} variant="outlined" sx={{ minHeight: 44 }}>Get the form</Button>}
+        {info?.may_submit && <Button variant="contained" disabled={busy} onClick={() => void sent()} sx={{ minHeight: 44 }}>I sent the form</Button>}
+      </Stack>}
+      {error && <TeamError message={error} onReload={() => setError('')} />}
+      {/* ========== STAFF: STEP, DATES, CHECKED BY ========== */}
+      {editable ? <FieldGrid>
+        <MemberSelect label="Step" choices={BACKGROUND_STEP_CHOICES} value={step} disabled={form.busy}
+          onChange={(event) => choose(event.target.value)} />
+        {form.member.background_check_sent_on !== undefined && (reached(step, 'sent') || Boolean(form.value('background_check_sent_on'))) &&
+          <MemberDateField label="Sent on" value={(form.value('background_check_sent_on') as string | null) ?? ''} disabled={form.busy}
+            onChange={(event) => form.set('background_check_sent_on', event.target.value)} />}
+        {form.member.background_check_submitted_on !== undefined && (reached(step, 'submitted') || Boolean(form.value('background_check_submitted_on'))) &&
+          <MemberDateField label="Submitted on" value={(form.value('background_check_submitted_on') as string | null) ?? ''} disabled={form.busy}
+            onChange={(event) => form.set('background_check_submitted_on', event.target.value)} />}
+        {(reached(step, 'approved') || Boolean(form.value('background_check_on'))) &&
+          <MemberDateField label="Approved on" value={(form.value('background_check_on') as string | null) ?? ''} disabled={form.busy}
+            onChange={(event) => form.set('background_check_on', event.target.value)} />}
+        {(reached(step, 'submitted') || agencyId != null) &&
+          <MemberSelect label="Checked by" choices={agencyChoices} value={agencyId == null ? '' : String(agencyId)} disabled={form.busy}
+            onChange={(event) => form.set('background_check_agency_id', event.target.value === '' ? null : Number(event.target.value))} />}
+      </FieldGrid>
+        /* ========== READ-ONLY: THE MEMBER, OR A SUPPORT VIEW ========== */
+        : member.background_check !== undefined && (!actionShowing || dates.length > 0 || member.background_check_agency) && <FieldGrid>
+          {!actionShowing && <MemberFieldValue label="Step">{BACKGROUND_STEP_CHOICES[member.background_check ?? 'unknown']}</MemberFieldValue>}
+          {dates.map(([label, day]) => <MemberFieldValue key={label} label={label}>{recordDate(day)}</MemberFieldValue>)}
+          {member.background_check_agency && <MemberFieldValue label="Checked by">{member.background_check_agency}</MemberFieldValue>}
+        </FieldGrid>}
+      {member.background_check !== undefined && !info?.required && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        Background check: for information only.
+      </Typography>}
+    </Stack></Full>
+  );
 }

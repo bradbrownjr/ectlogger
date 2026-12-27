@@ -113,40 +113,48 @@ export default function ReviewStep({ teamId, detail, canDecide, initialFilter, o
     }
   };
 
-  return <Stack spacing={2}>
-    {error && <TeamError message={error} onReload={onReload} />}
-    {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
+  return (
+    <Stack spacing={2}>
+      {error && <TeamError message={error} onReload={onReload} />}
+      {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
 
-    {/* ========== COUNTS AS FILTER CHIPS ========== */}
-    {/* Small chips in one row that scrolls sideways when narrow (DESIGN.md "Filter Rows"). */}
-    <Stack direction="row" spacing={1} aria-label="Filter the rows by outcome" role="group" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
-      <Chip clickable size="small" color={filter === '' ? 'primary' : 'default'} variant={filter === '' ? 'filled' : 'outlined'}
-        label={`All (${detail.counts.rows ?? 0})`} onClick={() => choose('')} sx={{ flexShrink: 0 }} />
-      {filters.map((item) => <Chip key={item.outcome} clickable size="small" color={filter === item.outcome ? 'primary' : 'default'}
-        variant={filter === item.outcome ? 'filled' : 'outlined'} label={`${item.label} (${item.count})`}
-        onClick={() => choose(filter === item.outcome ? '' : item.outcome)} sx={{ flexShrink: 0 }} />)}
+      {/* ========== COUNTS AS FILTER CHIPS ========== */}
+      {/* Small chips in one row that scrolls sideways when narrow (DESIGN.md "Filter Rows"). */}
+      <Stack direction="row" spacing={1} aria-label="Filter the rows by outcome" role="group" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
+        <Chip clickable size="small" color={filter === '' ? 'primary' : 'default'} variant={filter === '' ? 'filled' : 'outlined'}
+          label={`All (${detail.counts.rows ?? 0})`} onClick={() => choose('')} sx={{ flexShrink: 0 }} />
+        {filters.map((item) => <Chip key={item.outcome} clickable size="small" color={filter === item.outcome ? 'primary' : 'default'}
+          variant={filter === item.outcome ? 'filled' : 'outlined'} label={`${item.label} (${item.count})`}
+          onClick={() => choose(filter === item.outcome ? '' : item.outcome)} sx={{ flexShrink: 0 }} />)}
+      </Stack>
+
+      {/* ========== BATCH ACTIONS ========== */}
+      {((draft && canDecide && suggestedCount > 0) || problemRows > 0) && <Stack direction="row" spacing={1} useFlexGap sx={{
+        flexWrap: "wrap"
+      }}>
+        {draft && canDecide && suggestedCount > 0 && <Button variant="outlined" disabled={bulkBusy || busyRow !== null} onClick={() => void acceptSuggested()}
+          startIcon={bulkBusy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Accept all suggested matches</Button>}
+        {problemRows > 0 && !detail.purged && <Button variant="outlined" color="inherit" disabled={problemsBusy} onClick={() => void downloadProblems()}
+          startIcon={problemsBusy ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon />} sx={{ minHeight: 44 }}>Download rows with problems</Button>}
+      </Stack>}
+
+      {/* ========== ROWS ========== */}
+      {rows === null && !error && <CircularProgress aria-label="Loading rows" />}
+      {rows !== null && rows.length === 0 && <Typography sx={{
+        color: "text.secondary"
+      }}>No rows to show.</Typography>}
+      {rows !== null && rows.length > 0 && <Stack component="ul" spacing={1} aria-label="Rows of the file" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+        {rows.map((row) => <ImportRowCard key={row.id} row={row} name={importRowName(detail.kind, row, detail.headers, columns)} kind={detail.kind} targets={detail.targets} headers={detail.headers} columns={columns}
+          draft={draft} canDecide={canDecide} busy={busyRow !== null || bulkBusy} expanded={expanded.has(row.id)}
+          onToggle={() => toggle(row.id)} onDecide={(decision, match) => void decide(row, decision, match)} />)}
+      </Stack>}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+        {pageCount > 1
+          ? <Pagination size="small" color="primary" count={pageCount} page={page} onChange={(_, next) => { setPage(next); setExpanded(new Set()); }} />
+          : <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{total} {total === 1 ? 'row' : 'rows'}</Typography>}
+      </Box>
     </Stack>
-
-    {/* ========== BATCH ACTIONS ========== */}
-    {((draft && canDecide && suggestedCount > 0) || problemRows > 0) && <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-      {draft && canDecide && suggestedCount > 0 && <Button variant="outlined" disabled={bulkBusy || busyRow !== null} onClick={() => void acceptSuggested()}
-        startIcon={bulkBusy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Accept all suggested matches</Button>}
-      {problemRows > 0 && !detail.purged && <Button variant="outlined" color="inherit" disabled={problemsBusy} onClick={() => void downloadProblems()}
-        startIcon={problemsBusy ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon />} sx={{ minHeight: 44 }}>Download rows with problems</Button>}
-    </Stack>}
-
-    {/* ========== ROWS ========== */}
-    {rows === null && !error && <CircularProgress aria-label="Loading rows" />}
-    {rows !== null && rows.length === 0 && <Typography color="text.secondary">No rows to show.</Typography>}
-    {rows !== null && rows.length > 0 && <Stack component="ul" spacing={1} aria-label="Rows of the file" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-      {rows.map((row) => <ImportRowCard key={row.id} row={row} name={importRowName(detail.kind, row, detail.headers, columns)} kind={detail.kind} targets={detail.targets} headers={detail.headers} columns={columns}
-        draft={draft} canDecide={canDecide} busy={busyRow !== null || bulkBusy} expanded={expanded.has(row.id)}
-        onToggle={() => toggle(row.id)} onDecide={(decision, match) => void decide(row, decision, match)} />)}
-    </Stack>}
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-      {pageCount > 1
-        ? <Pagination size="small" color="primary" count={pageCount} page={page} onChange={(_, next) => { setPage(next); setExpanded(new Set()); }} />
-        : <Typography variant="body2" color="text.secondary">{total} {total === 1 ? 'row' : 'rows'}</Typography>}
-    </Box>
-  </Stack>;
+  );
 }

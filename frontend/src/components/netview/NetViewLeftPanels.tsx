@@ -172,7 +172,15 @@ const NetViewLeftPanels: React.FC<NetViewLeftPanelsProps> = ({
   if (panes.length === 0) return null;
 
   return (
-    <Grid item xs={12} xl={width} ref={containerRef} data-pane-key="left" style={columnStyle} sx={{ pr: { xl: 0.25 }, display: 'flex', flexDirection: 'column', gap: 0.25, minHeight: { xs: 300, xl: 0 }, height: { xs: 'auto', xl: '100%' } }}>
+    <Grid
+      ref={containerRef}
+      data-pane-key="left"
+      style={columnStyle}
+      sx={{ pr: { xl: 0.25 }, display: 'flex', flexDirection: 'column', gap: 0.25, minHeight: { xs: 300, xl: 0 }, height: { xs: 'auto', xl: '100%' } }}
+      size={{
+        xs: 12,
+        xl: width
+      }}>
       {panes.map((pane, idx) => (
         <React.Fragment key={pane.key}>
           {idx > 0 && !panes[idx - 1].minimized && !pane.minimized && (

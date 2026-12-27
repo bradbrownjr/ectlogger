@@ -45,31 +45,48 @@ function AskTheEc({ sectionId, county }: { sectionId: number; county: Capability
 }
 
 function Details({ cell, county, tested }: { cell: CapabilityCell; county: CapabilityCounty; tested: boolean }) {
-  return <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-    <Box>
-      <Typography variant="subtitle2">Members</Typography>
-      <Typography variant="body2">{memberDetail(cell.members, county.member_status)}</Typography>
-      {county.active_members !== null && <Typography variant="body2" color="text.secondary">{activeMembers(county)}</Typography>}
-    </Box>
-    <Box>
-      <Typography variant="subtitle2">Emergency operations centers (EOCs)</Typography>
-      {eocSummary(cell.eocs, tested) && <Typography variant="body2">{eocSummary(cell.eocs, tested)}</Typography>}
-      {/* Shared or section-entered EOCs have their own results and last tests. */}
-      {cell.eocs?.map((eoc, index) => <Box key={index} sx={{ mt: 0.5 }}>
-        <Typography variant="body2">{eocText(eoc, tested)}</Typography>
-        {eoc.lines.map((line, lineIndex) => <Typography key={lineIndex} variant="body2" color="text.secondary" sx={{ pl: 2 }}>
-          {lineText(line)}
-        </Typography>)}
-      </Box>)}
-    </Box>
-  </Stack>;
+  return (
+    <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
+      <Box>
+        <Typography variant="subtitle2">Members</Typography>
+        <Typography variant="body2">{memberDetail(cell.members, county.member_status)}</Typography>
+        {county.active_members !== null && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{activeMembers(county)}</Typography>}
+      </Box>
+      <Box>
+        <Typography variant="subtitle2">Emergency operations centers (EOCs)</Typography>
+        {eocSummary(cell.eocs, tested) && <Typography variant="body2">{eocSummary(cell.eocs, tested)}</Typography>}
+        {/* Shared or section-entered EOCs have their own results and last tests. */}
+        {cell.eocs?.map((eoc, index) => <Box key={index} sx={{ mt: 0.5 }}>
+          <Typography variant="body2">{eocText(eoc, tested)}</Typography>
+          {eoc.lines.map((line, lineIndex) => <Typography
+            key={lineIndex}
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              pl: 2
+            }}>
+            {lineText(line)}
+          </Typography>)}
+        </Box>)}
+      </Box>
+    </Stack>
+  );
 }
 
 // A county with nothing from its members says so once, under its name.
 function CountyName({ county }: { county: CapabilityCounty }) {
-  return <Box>{county.name}{county.member_status !== 'shared' && <Typography variant="caption" color="text.secondary" display="block">
-    {county.member_status === 'no_team' ? 'No team' : 'Not shared'}
-  </Typography>}</Box>;
+  return (
+    <Box>{county.name}{county.member_status !== 'shared' && <Typography
+      variant="caption"
+      sx={{
+        color: "text.secondary",
+        display: "block"
+      }}>
+      {county.member_status === 'no_team' ? 'No team' : 'Not shared'}
+    </Typography>}</Box>
+  );
 }
 
 function CapabilityPrint({ data, filters, searching, tested }: { data: CapabilityData; filters: string[]; searching: boolean; tested: boolean }) {
@@ -115,60 +132,64 @@ function Grid({ data, sectionId, tested }: { data: CapabilityData; sectionId: nu
         color: WORD_COLOR[word] ?? 'text.secondary' }}>{word}</Button>;
   };
 
-  return <>
-    {/* Wide screens scroll the table with the county and capability headings in view. */}
-    <TableContainer component={Paper} {...frozenTableProps}
-      sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
-      <Table size="small" aria-label="Radio capabilities by county">
-        <TableHead><TableRow>
-          <TableCell scope="col">County</TableCell>
-          {data.headings.map((heading) => <TableCell key={heading.label} scope="col"
-            sx={{ px: 1, whiteSpace: 'nowrap' }} title={heading.definition}>{heading.label}</TableCell>)}
-        </TableRow></TableHead>
-        <TableBody>{data.counties.map((county) => <TableRow key={capabilityCountyKey(county)} sx={(theme) => ({
-          '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
-        })}>
-          <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, maxWidth: 240, overflowWrap: 'anywhere' }}><CountyName county={county} /></TableCell>
-          {county.cells.map((cell, index) => <TableCell key={label(index)} sx={{ px: 1 }}>{openCell(county, cell, index)}</TableCell>)}
-        </TableRow>)}</TableBody>
-      </Table>
-    </TableContainer>
+  return (
+    <>
+      {/* Wide screens scroll the table with the county and capability headings in view. */}
+      <TableContainer component={Paper} {...frozenTableProps}
+        sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
+        <Table size="small" aria-label="Radio capabilities by county">
+          <TableHead><TableRow>
+            <TableCell scope="col">County</TableCell>
+            {data.headings.map((heading) => <TableCell key={heading.label} scope="col"
+              sx={{ px: 1, whiteSpace: 'nowrap' }} title={heading.definition}>{heading.label}</TableCell>)}
+          </TableRow></TableHead>
+          <TableBody>{data.counties.map((county) => <TableRow key={capabilityCountyKey(county)} sx={(theme) => ({
+            '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
+          })}>
+            <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, maxWidth: 240, overflowWrap: 'anywhere' }}><CountyName county={county} /></TableCell>
+            {county.cells.map((cell, index) => <TableCell key={label(index)} sx={{ px: 1 }}>{openCell(county, cell, index)}</TableCell>)}
+          </TableRow>)}</TableBody>
+        </Table>
+      </TableContainer>
 
-    {/* On a phone, a card per county keeps the same cells within reach. */}
-    <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-      {data.counties.map((county) => <Accordion key={capabilityCountyKey(county)} disableGutters>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}><CountyName county={county} /></AccordionSummary>
+      {/* On a phone, a card per county keeps the same cells within reach. */}
+      <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+        {data.counties.map((county) => <Accordion key={capabilityCountyKey(county)} disableGutters>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}><CountyName county={county} /></AccordionSummary>
+          <AccordionDetails><Stack spacing={0.5}>
+            {county.cells.map((cell, index) => <Box key={label(index)} sx={{ display: 'grid', alignItems: 'center', gap: 1,
+              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
+              <Typography variant="body2">{label(index)}</Typography>{openCell(county, cell, index)}
+            </Box>)}
+          </Stack></AccordionDetails>
+        </Accordion>)}
+      </Box>
+
+      <Accordion disableGutters>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>Bands and modes in this table</AccordionSummary>
         <AccordionDetails><Stack spacing={0.5}>
-          {county.cells.map((cell, index) => <Box key={label(index)} sx={{ display: 'grid', alignItems: 'center', gap: 1,
-            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
-            <Typography variant="body2">{label(index)}</Typography>{openCell(county, cell, index)}
-          </Box>)}
+          {data.headings.map(({ label: name, definition }) => <Typography variant="body2" key={name}>
+            <strong>{name}</strong> · {definition}
+          </Typography>)}
         </Stack></AccordionDetails>
-      </Accordion>)}
-    </Box>
+      </Accordion>
 
-    <Accordion disableGutters>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>Bands and modes in this table</AccordionSummary>
-      <AccordionDetails><Stack spacing={0.5}>
-        {data.headings.map(({ label: name, definition }) => <Typography variant="body2" key={name}>
-          <strong>{name}</strong> · {definition}
-        </Typography>)}
-      </Stack></AccordionDetails>
-    </Accordion>
-
-    {/* Opening a cell shows how many members, and what each of the county's EOCs reported. */}
-    {selection && <Dialog open fullWidth maxWidth="sm" aria-labelledby="capability-detail"
-      onClose={() => setSelection(undefined)}>
-      <DialogTitle id="capability-detail" sx={{ overflowWrap: 'anywhere' }}>{selection.county.name} · {label(selection.index)}</DialogTitle>
-      <DialogContent><Stack spacing={2}>
-        <Typography variant="body2" color="text.secondary">{data.headings[selection.index].definition}</Typography>
-        {tested && <Typography variant="body2">Tested only</Typography>}
-        <Details tested={tested} county={selection.county} cell={selection.county.cells[selection.index]} />
-        <AskTheEc sectionId={sectionId} county={selection.county} />
-      </Stack></DialogContent>
-      <DialogActions><Button sx={{ minHeight: 44 }} onClick={() => setSelection(undefined)}>Close</Button></DialogActions>
-    </Dialog>}
-  </>;
+      {/* Opening a cell shows how many members, and what each of the county's EOCs reported. */}
+      {selection && <Dialog open fullWidth maxWidth="sm" aria-labelledby="capability-detail"
+        onClose={() => setSelection(undefined)}>
+        <DialogTitle id="capability-detail" sx={{ overflowWrap: 'anywhere' }}>{selection.county.name} · {label(selection.index)}</DialogTitle>
+        <DialogContent><Stack spacing={2}>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{data.headings[selection.index].definition}</Typography>
+          {tested && <Typography variant="body2">Tested only</Typography>}
+          <Details tested={tested} county={selection.county} cell={selection.county.cells[selection.index]} />
+          <AskTheEc sectionId={sectionId} county={selection.county} />
+        </Stack></DialogContent>
+        <DialogActions><Button sx={{ minHeight: 44 }} onClick={() => setSelection(undefined)}>Close</Button></DialogActions>
+      </Dialog>}
+    </>
+  );
 }
 
 function Results({ sectionId, q, backupPower, tested, children }: {
@@ -187,34 +208,46 @@ function Results({ sectionId, q, backupPower, tested, children }: {
     }),
   });
 
-  return <>
-    <ReportHeader title="Radio capabilities"
-      back={hasBar ? undefined : { to: `/teams/${sectionId}`, label: 'Back to the section' }}
-      ready={Boolean(data?.counties.length)} printing={Boolean(printing)} onPdf={print}
-      onCsv={() => void download(api.csv, 'section-capabilities.csv')} />
-    {children}
-    {loadError && <Alert severity="error">{loadError}</Alert>}
-    {!data && !loadError && <CircularProgress aria-label="Loading section capabilities" />}
-    {error && <Alert severity="error" onClose={clearError}>{error}</Alert>}
-    {/* See the county structure even if its capability counts are missing. */}
-    {data && !data.counties.length && <Alert severity="info">Add counties from Counties.</Alert>}
-    {data && data.counties.length > 0 && (searching ? <Stack spacing={1.5} component="section" aria-label="Search results">
-      <Typography variant="body2" color="text.secondary">
-        {[data.headings[0].definition, ...filters].join(' · ')}
-      </Typography>
-      {/* One result per county, including counties with missing or unshared reports. */}
-      {data.counties.map((county) => <Paper component="section" variant="outlined" key={capabilityCountyKey(county)} sx={{ p: 2 }}>
-        <Stack spacing={1}>
-          <Stack direction="row" alignItems="baseline" justifyContent="space-between" flexWrap="wrap" useFlexGap gap={1}>
-            <Typography component="h2" variant="h6" sx={{ overflowWrap: 'anywhere' }}>{county.name}</Typography>
-            <AskTheEc sectionId={sectionId} county={county} />
+  return (
+    <>
+      <ReportHeader title="Radio capabilities"
+        back={hasBar ? undefined : { to: `/teams/${sectionId}`, label: 'Back to the section' }}
+        ready={Boolean(data?.counties.length)} printing={Boolean(printing)} onPdf={print}
+        onCsv={() => void download(api.csv, 'section-capabilities.csv')} />
+      {children}
+      {loadError && <Alert severity="error">{loadError}</Alert>}
+      {!data && !loadError && <CircularProgress aria-label="Loading section capabilities" />}
+      {error && <Alert severity="error" onClose={clearError}>{error}</Alert>}
+      {/* See the county structure even if its capability counts are missing. */}
+      {data && !data.counties.length && <Alert severity="info">Add counties from Counties.</Alert>}
+      {data && data.counties.length > 0 && (searching ? <Stack spacing={1.5} component="section" aria-label="Search results">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          {[data.headings[0].definition, ...filters].join(' · ')}
+        </Typography>
+        {/* One result per county, including counties with missing or unshared reports. */}
+        {data.counties.map((county) => <Paper component="section" variant="outlined" key={capabilityCountyKey(county)} sx={{ p: 2 }}>
+          <Stack spacing={1}>
+            <Stack
+              direction="row"
+              useFlexGap
+              sx={{
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1
+              }}>
+              <Typography component="h2" variant="h6" sx={{ overflowWrap: 'anywhere' }}>{county.name}</Typography>
+              <AskTheEc sectionId={sectionId} county={county} />
+            </Stack>
+            <Details tested={tested} county={county} cell={county.cells[0]} />
           </Stack>
-          <Details tested={tested} county={county} cell={county.cells[0]} />
-        </Stack>
-      </Paper>)}
-    </Stack> : <Grid data={data} sectionId={sectionId} tested={tested} />)}
-    {data && printing && <CapabilityPrint data={data} filters={filters} searching={searching} tested={tested} />}
-  </>;
+        </Paper>)}
+      </Stack> : <Grid data={data} sectionId={sectionId} tested={tested} />)}
+      {data && printing && <CapabilityPrint data={data} filters={filters} searching={searching} tested={tested} />}
+    </>
+  );
 }
 
 export default function SectionCapabilities() {

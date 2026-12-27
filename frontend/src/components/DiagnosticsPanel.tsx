@@ -37,7 +37,12 @@ const DiagnosticsPanel: React.FC = () => {
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         If something in the app isn't behaving, copy this and include it in your message.
         It describes this browser and window only — your screen size, browser version,
         whether the app noticed anything wrong with itself, and any recent error messages
@@ -65,7 +70,13 @@ const DiagnosticsPanel: React.FC = () => {
       >
         {Object.entries(snapshot).map(([label, value]) => (
           <React.Fragment key={label}>
-            <Typography component="dt" variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+            <Typography
+              component="dt"
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                whiteSpace: 'nowrap'
+              }}>
               {label}
             </Typography>
             <Typography component="dd" variant="body2" sx={{ m: 0, fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>

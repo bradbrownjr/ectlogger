@@ -13,7 +13,7 @@ permalink: /docs/ROADMAP/
 # Roadmap
 
 *Last updated: 2026-12-26*  
-*Compiled from user feedback: AA1GM, KC1UIX, W1BKW, W1MTW, N1GSK, N1KWG, NA1T, KC1JMH*
+*Compiled from user feedback; see [Feedback Attribution](#feedback-attribution)*
 
 ## At a glance
 
@@ -21,7 +21,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
-| [More for Teams](#team-management-module) | An opening status report for a section net, the yearly CERT report, a quick-start plan for each scenario, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
+| [More for Teams](#team-management-module) | An opening status report for a section net, a draft SOP from what your team has decided, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
@@ -70,8 +70,7 @@ Package IDs are stable and go in commit messages. A prompt for one carries the s
 | # | Package | Model | Think | Reads |
 |---|---|---|---|---|
 | M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
-| M4-7 | Maine annual CERT report: the July 31 report MEMA's CERT Guidebook (January 2025) asks of a county team (past 12 months' exercises and deployments, training completed and planned, roster with certifications, unit and duties), built from M4 activity, training records and the roster; the guidebook's definition covers CERT, ARES, RACES and CART teams. Date of birth is not kept, so the export leaves that column for the coordinator | Sonnet | think | 5.5; [MEMA CERT Guidebook](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc) |
-| M1B-4 | A quick-start plan for each scenario, filled in from the team's agency and radio plan records, and a draft SOP to export. Filling it in is not adopting it | Sonnet | think | 5.20, 5.14, 5.18 |
+| M1B-4 | A draft SOP to export from the team's recorded policy decisions, naming its sources and claiming compliance with none of them (the quick-start plan half is built) | Sonnet | think | 5.20, 5.18 |
 | M4-4 | NH timecard export, rounded only in the file, and columns matched to what an agency's own attendance sheet asks for | Sonnet | think | 5.5, 5.19 |
 
 M1C-6 waits for the Section Emergency Coordinator's own check sheet.
@@ -900,7 +899,11 @@ its own rather than bundled into this.
 | KC1UIX — David Lounsbury | YCECT multi-repeater SKYWARN |
 | W1BKW — Brian Wall | Regular participant, ham.live nets |
 | W1MTW — Mark Carlson | Net participant (mobile user) |
-| N1GSK | Net participant (mobile user), Maine Dirigo Net |
+| N1GSK — George Kaczowka | Net participant (mobile user), Maine Dirigo Net |
 | N1KWG — Ken Geddes | NH ARES Assistant SEC (SKYWARN), Greater Manchester ARES |
 | NA1T — Steve | Emergency Coordinator, Greater Nashua ARES |
+| KC1HBM — Peter | Net staff, ME Dirigo Net and WSSM |
+| KD1OM — Steve Jordan | WSSM, accounts and schedules |
+| W1WNS — Wayne Maxwell | Net staff, Strafford County (NH) ARES net |
+| WO1J — Peter Fulton | GYX SKYWARN |
 | KC1JMH — Brad Brown | Developer / net manager / WSSM Club Secretary / Cumberland County ARES EC |

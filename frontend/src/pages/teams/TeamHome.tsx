@@ -31,16 +31,22 @@ const panelPadding = { p: { xs: 2, sm: 3 } };
 
 // ========== LINKED TEAMS ==========
 function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
-  return <Paper component="section" sx={panelPadding}>
-    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Teams</Typography>
-    {links.length ? <List disablePadding>{links.map((link, index) => {
-      const content = <><ListItemText primary={link.name} secondary={link.region} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />{link.may_open && link.status === 'pending' && <Chip size="small" label="Pending" variant="outlined" />}{!link.may_open && <Typography variant="body2" color="text.secondary">{link.status === 'pending' ? 'Pending' : 'Linked'}</Typography>}{link.may_open && <ChevronRightIcon fontSize="small" color="action" />}</>;
-      return <ListItem key={link.id} disablePadding divider={index < links.length - 1}>
-        {/* Only rows the API says are visible link to the team page. */}
-        {link.may_open ? <ListItemButton component={RouterLink} to={`/teams/${link.team_id}`} sx={{ minHeight: 48, gap: 1 }}>{content}</ListItemButton> : <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 48, width: '100%', px: 2, gap: 1 }}>{content}</Box>}
-      </ListItem>;
-    })}</List> : <Typography variant="body2" color="text.secondary">No teams linked.</Typography>}
-  </Paper>;
+  return (
+    <Paper component="section" sx={panelPadding}>
+      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Teams</Typography>
+      {links.length ? <List disablePadding>{links.map((link, index) => {
+        const content = <><ListItemText primary={link.name} secondary={link.region} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />{link.may_open && link.status === 'pending' && <Chip size="small" label="Pending" variant="outlined" />}{!link.may_open && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{link.status === 'pending' ? 'Pending' : 'Linked'}</Typography>}{link.may_open && <ChevronRightIcon fontSize="small" color="action" />}</>;
+        return <ListItem key={link.id} disablePadding divider={index < links.length - 1}>
+          {/* Only rows the API says are visible link to the team page. */}
+          {link.may_open ? <ListItemButton component={RouterLink} to={`/teams/${link.team_id}`} sx={{ minHeight: 48, gap: 1 }}>{content}</ListItemButton> : <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 48, width: '100%', px: 2, gap: 1 }}>{content}</Box>}
+        </ListItem>;
+      })}</List> : <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>No teams linked.</Typography>}
+    </Paper>
+  );
 }
 
 // ========== RECENT ACTIVITY RECORDS ==========

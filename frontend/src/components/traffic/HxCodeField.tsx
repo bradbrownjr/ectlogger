@@ -78,10 +78,11 @@ const HxCodeField: React.FC<HxCodeFieldProps> = ({ label, value, onChange, disab
           required={required}
           error={Boolean(error)}
           helperText={error || undefined}
-          SelectProps={{ displayEmpty: true }}
-          InputLabelProps={{ shrink: true }}
           sx={{ minWidth: 240, flex: '1 1 240px' }}
-        >
+          slotProps={{
+            select: { displayEmpty: true },
+            inputLabel: { shrink: true }
+          }}>
           <MenuItem value=""><em>None</em></MenuItem>
           {HX_CODES.map((h) => (
             <MenuItem key={h.code} value={h.code}>{h.label}</MenuItem>
@@ -94,12 +95,20 @@ const HxCodeField: React.FC<HxCodeFieldProps> = ({ label, value, onChange, disab
             onChange={handleParamChange}
             disabled={disabled}
             sx={{ width: 140 }}
-            inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', 'aria-label': `${selected.code} parameter` }}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric', pattern: '[0-9]*', 'aria-label': `${selected.code} parameter` }
+            }}
           />
         )}
       </Box>
       {selected && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: 'block',
+            mt: 0.5
+          }}>
           {selected.description}
         </Typography>
       )}

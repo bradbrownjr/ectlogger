@@ -306,7 +306,12 @@ const StaffRotationTab: React.FC = () => {
 
   return (
     <>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         {isEdit
           ? 'Manage the Schedule Manager, the authorized Net Staff (who can start and run nets), and an optional NCS rotation order.'
           : 'Add Net Staff operators who will be authorized to start and run nets from this schedule. After saving, you can also configure an optional NCS rotation order.'}
@@ -347,7 +352,12 @@ const StaffRotationTab: React.FC = () => {
 
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Additional NCS Operators</Typography>
           {pendingNCSUsers.length === 0 ? (
-            <Typography color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+            <Typography
+              sx={{
+                color: "text.secondary",
+                textAlign: 'center',
+                py: 2
+              }}>
               No additional NCS operators added yet.
             </Typography>
           ) : (
@@ -360,9 +370,13 @@ const StaffRotationTab: React.FC = () => {
                   <ListItemText
                     primary={
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography fontWeight="bold">{pending.callsign}</Typography>
+                        <Typography sx={{
+                          fontWeight: "bold"
+                        }}>{pending.callsign}</Typography>
                         {pending.name && (
-                          <Typography color="text.secondary">({pending.name})</Typography>
+                          <Typography sx={{
+                            color: "text.secondary"
+                          }}>({pending.name})</Typography>
                         )}
                         {/* Typed callsign with no account yet */}
                         {!('user_id' in pending.request) && (
@@ -435,7 +449,13 @@ const StaffRotationTab: React.FC = () => {
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
             Authorized Net Staff
           </Typography>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 2
+            }}>
             Operators listed here can start and run nets from this schedule. The Manager always has access — add others to share the workload.
           </Typography>
 
@@ -447,7 +467,12 @@ const StaffRotationTab: React.FC = () => {
           />
 
           {staff.length === 0 ? (
-            <Typography color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+            <Typography
+              sx={{
+                color: "text.secondary",
+                textAlign: 'center',
+                py: 2
+              }}>
               No additional staff assigned. Only the Manager can start nets.
             </Typography>
           ) : (
@@ -466,9 +491,13 @@ const StaffRotationTab: React.FC = () => {
                   <ListItemText
                     primary={
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography fontWeight="bold">{s.user_callsign}</Typography>
+                        <Typography sx={{
+                          fontWeight: "bold"
+                        }}>{s.user_callsign}</Typography>
                         {s.user_name && (
-                          <Typography color="text.secondary">({s.user_name})</Typography>
+                          <Typography sx={{
+                            color: "text.secondary"
+                          }}>({s.user_name})</Typography>
                         )}
                         {s.is_co_manager && (
                           <Chip label="Co-Manager" size="small" color="primary" variant="outlined" />
@@ -516,7 +545,12 @@ const StaffRotationTab: React.FC = () => {
                         onChange={() => handleToggleStaffActive(s.id, s.is_active)}
                         title={s.is_active ? 'Active (can run nets)' : 'Inactive (temporarily disabled)'}
                       />
-                      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          lineHeight: 1
+                        }}>
                         {s.is_active ? 'Can run nets' : 'Disabled'}
                       </Typography>
                     </Box>
@@ -549,7 +583,9 @@ const StaffRotationTab: React.FC = () => {
           {/* ========== NCS ROTATION (OPTIONAL) ========== */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
             <Typography variant="subtitle2">
-              NCS Rotation <Typography component="span" variant="caption" color="text.secondary">(optional)</Typography>
+              NCS Rotation <Typography component="span" variant="caption" sx={{
+              color: "text.secondary"
+            }}>(optional)</Typography>
             </Typography>
             {(hasActiveStaffMissingFromRotation || managerMissingFromRotation) && (
               <Button
@@ -562,7 +598,13 @@ const StaffRotationTab: React.FC = () => {
               </Button>
             )}
           </Box>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 2
+            }}>
             Optional: define an order to cycle NCS duty across upcoming scheduled nets. If empty, nets default to the Manager. Use the up/down arrows to set the order.
           </Typography>
 
@@ -591,7 +633,12 @@ const StaffRotationTab: React.FC = () => {
           </Box>
 
           {rotationMembers.length === 0 ? (
-            <Typography color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+            <Typography
+              sx={{
+                color: "text.secondary",
+                textAlign: 'center',
+                py: 4
+              }}>
               No rotation configured — nets default to the Manager. Add operators above (or click "Build rotation from staff") to cycle NCS duty automatically.
             </Typography>
           ) : (
@@ -631,9 +678,13 @@ const StaffRotationTab: React.FC = () => {
                     primary={
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Chip label={`#${index + 1}`} size="small" color="primary" variant="outlined" />
-                        <Typography fontWeight="bold">{member.user_callsign}</Typography>
+                        <Typography sx={{
+                          fontWeight: "bold"
+                        }}>{member.user_callsign}</Typography>
                         {member.user_name && (
-                          <Typography color="text.secondary">({member.user_name})</Typography>
+                          <Typography sx={{
+                            color: "text.secondary"
+                          }}>({member.user_name})</Typography>
                         )}
                         {member.user_id == null && (
                           <Chip label="No account yet" size="small" variant="outlined" color="warning" />
@@ -648,7 +699,12 @@ const StaffRotationTab: React.FC = () => {
                         onChange={() => handleToggleRotationMemberActive(member.id, member.is_active)}
                         title={member.is_active ? 'Active in rotation' : 'Inactive (skipped)'}
                       />
-                      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          lineHeight: 1
+                        }}>
                         {member.is_active ? 'In rotation' : 'Skipped'}
                       </Typography>
                     </Box>
@@ -675,13 +731,24 @@ const StaffRotationTab: React.FC = () => {
                 <Typography variant="subtitle2">Subscribers</Typography>
                 <Chip label={`${subscribers.length} subscribed`} size="small" variant="outlined" />
               </Box>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 2
+                }}>
                 Users who clicked the bell, accepted the reminder prompt, or used the subscribe link for this schedule.
               </Typography>
               {scheduleId && <SubscribeLinkField scheduleId={scheduleId} />}
 
               {subscribers.length === 0 ? (
-                <Typography color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+                <Typography
+                  sx={{
+                    color: "text.secondary",
+                    textAlign: 'center',
+                    py: 2
+                  }}>
                   No subscribers yet.
                 </Typography>
               ) : (
@@ -694,9 +761,13 @@ const StaffRotationTab: React.FC = () => {
                       <ListItemText
                         primary={
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                            <Typography fontWeight="bold">{subscriber.user_callsign || 'Unknown callsign'}</Typography>
+                            <Typography sx={{
+                              fontWeight: "bold"
+                            }}>{subscriber.user_callsign || 'Unknown callsign'}</Typography>
                             {subscriber.user_name && (
-                              <Typography color="text.secondary">({subscriber.user_name})</Typography>
+                              <Typography sx={{
+                                color: "text.secondary"
+                              }}>({subscriber.user_name})</Typography>
                             )}
                             <Chip label="Subscribed" size="small" color="primary" variant="outlined" />
                           </Box>

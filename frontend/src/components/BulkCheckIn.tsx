@@ -335,7 +335,9 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, submitCheckIn,
               flexShrink: 0,
             }}
           >
-            <Typography variant="subtitle1" fontWeight="bold">
+            <Typography variant="subtitle1" sx={{
+              fontWeight: "bold"
+            }}>
               ⏩ Bulk Check-In
             </Typography>
             <Box>
@@ -375,7 +377,13 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, submitCheckIn,
                 <Typography variant="caption" component="div" sx={{ fontWeight: 'bold', mb: 0.5 }}>
                   Format: {formatString}
                 </Typography>
-                <Typography variant="caption" component="div" color="text.secondary" sx={{ mb: 0.5 }}>
+                <Typography
+                  variant="caption"
+                  component="div"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 0.5
+                  }}>
                   Separate multiple check-ins with semicolon <strong>;</strong>
                 </Typography>
                 <Typography variant="caption" component="div" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
@@ -390,7 +398,9 @@ const BulkCheckIn: React.FC<BulkCheckInProps> = ({ open, onClose, submitCheckIn,
               </Box>
 
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1 }}>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>
                   {preview.length > 0 && `${preview.length} check-in${preview.length !== 1 ? 's' : ''} • `}Ctrl+Enter to submit
                 </Typography>
                 <Button onClick={onClose} disabled={processing}>

@@ -14,23 +14,35 @@ export default function AnswerFields({ draft, onChange, zone, own, none }: {
   none?: boolean;
 }) {
   const kind = draft.answer;
-  return <Stack spacing={2}>
-    <FormControl>
-      <FormLabel>{own ? 'Your answer' : 'Their answer'}</FormLabel>
-      <RadioGroup value={kind} onChange={(e) => onChange({ ...draft, answer: e.target.value as CalloutAnswerKind | '' })}>
-        {none && <FormControlLabel value="" control={<Radio />} label="No answer given" sx={{ minHeight: 44 }} />}
-        {ANSWER_ORDER.map((value) => <FormControlLabel key={value} value={value} control={<Radio />} label={own ? ANSWERS[value].own : ANSWERS[value].label} sx={{ minHeight: 44 }} />)}
-      </RadioGroup>
-      {own && kind && ANSWERS[kind].means && <Typography variant="body2" color="text.secondary">{ANSWERS[kind].means}</Typography>}
-    </FormControl>
-    {kind === 'available' && <>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField label="From (optional)" type="datetime-local" value={draft.from} fullWidth InputLabelProps={{ shrink: true }} onChange={(e) => onChange({ ...draft, from: e.target.value })} />
-        <TextField label="Until (optional)" type="datetime-local" value={draft.until} fullWidth InputLabelProps={{ shrink: true }} onChange={(e) => onChange({ ...draft, until: e.target.value })} />
-      </Stack>
-      <Typography variant="body2" color="text.secondary">{zoneNote(zone)}</Typography>
-    </>}
-    {kind && <TextField label={own ? 'Note (optional)' : 'Note on their answer (optional)'} value={draft.note} fullWidth multiline inputProps={{ maxLength: 1000 }}
-      helperText={own ? "Only you and your team's staff see it." : 'Staff only. They are not shown it.'} onChange={(e) => onChange({ ...draft, note: e.target.value })} />}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      <FormControl>
+        <FormLabel>{own ? 'Your answer' : 'Their answer'}</FormLabel>
+        <RadioGroup value={kind} onChange={(e) => onChange({ ...draft, answer: e.target.value as CalloutAnswerKind | '' })}>
+          {none && <FormControlLabel value="" control={<Radio />} label="No answer given" sx={{ minHeight: 44 }} />}
+          {ANSWER_ORDER.map((value) => <FormControlLabel key={value} value={value} control={<Radio />} label={own ? ANSWERS[value].own : ANSWERS[value].label} sx={{ minHeight: 44 }} />)}
+        </RadioGroup>
+        {own && kind && ANSWERS[kind].means && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{ANSWERS[kind].means}</Typography>}
+      </FormControl>
+      {kind === 'available' && <>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField label="From (optional)" type="datetime-local" value={draft.from} fullWidth onChange={(e) => onChange({ ...draft, from: e.target.value })} slotProps={{
+            inputLabel: { shrink: true }
+          }} />
+          <TextField label="Until (optional)" type="datetime-local" value={draft.until} fullWidth onChange={(e) => onChange({ ...draft, until: e.target.value })} slotProps={{
+            inputLabel: { shrink: true }
+          }} />
+        </Stack>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{zoneNote(zone)}</Typography>
+      </>}
+      {kind && <TextField label={own ? 'Note (optional)' : 'Note on their answer (optional)'} value={draft.note} fullWidth multiline helperText={own ? "Only you and your team's staff see it." : 'Staff only. They are not shown it.'}
+        onChange={(e) => onChange({ ...draft, note: e.target.value })} slotProps={{
+        htmlInput: { maxLength: 1000 }
+      }} />}
+    </Stack>
+  );
 }

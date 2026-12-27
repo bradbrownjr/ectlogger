@@ -25,16 +25,20 @@ export function PlaceChoice({ value, onChange, locations, optional }: {
   optional?: boolean;
   value: PlaceFields; onChange: (value: PlaceFields) => void; locations: TeamIdentity[];
 }) {
-  return <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-    <TextField select label="Place" value={value.site} onChange={event => onChange({ site: event.target.value, text: '' })}>
-      <MenuItem value="text">Enter a place</MenuItem>
-      <MenuItem value="online">Online</MenuItem>
-      {locations.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
-    </TextField>
-    {(value.site === 'text' || value.site === 'online') && <TextField required={value.site === 'text' && !optional} value={value.text}
-      label={value.site === 'online' ? 'Service, such as Zoom' : 'Place name'} inputProps={{ maxLength: 180 }}
-      onChange={event => onChange({ ...value, text: event.target.value })} />}
-  </Box>;
+  return (
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+      <TextField select label="Place" value={value.site} onChange={event => onChange({ site: event.target.value, text: '' })}>
+        <MenuItem value="text">Enter a place</MenuItem>
+        <MenuItem value="online">Online</MenuItem>
+        {locations.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
+      </TextField>
+      {(value.site === 'text' || value.site === 'online') && <TextField required={value.site === 'text' && !optional} value={value.text}
+        label={value.site === 'online' ? 'Service, such as Zoom' : 'Place name'} onChange={event => onChange({ ...value, text: event.target.value })}
+        slotProps={{
+          htmlInput: { maxLength: 180 }
+        }} />}
+    </Box>
+  );
 }
 
 // ========== PURPOSES OF AN ACTIVITY ALREADY STARTED ==========

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import MemberDialog from '../MemberDialog';
 import { MemberDateField } from '../MemberFields';
 import PeoplePicker from '../callouts/PeoplePicker';
@@ -55,35 +55,49 @@ export function AgencyDialog({ teamId, agency, withNotes, onClose, onSaved }: {
     });
   };
 
-  return <MemberDialog title={agency ? `Edit ${agency.name}` : 'Add an agency'} action={agency ? 'Save' : 'Add'} busy={Boolean(busy)}
-    error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
-    <TextField label="Name" value={draft.name} onChange={(e) => set('name', e.target.value)} required autoFocus={!agency} fullWidth
-      error={touched && Boolean(problem)} helperText={touched && problem ? problem : 'For example Cumberland County EMA'}
-      inputProps={{ maxLength: 200 }} />
-    <TextField select label="Type" value={draft.kind} onChange={(e) => set('kind', e.target.value as AgencyDraft['kind'])} fullWidth>
-      {AGENCY_KINDS.map((kind) => <MenuItem key={kind} value={kind}>{AGENCY_KIND_LABELS[kind]}</MenuItem>)}
-    </TextField>
-    {/* ---------- Activating the team: a record that grants nothing in the app ---------- */}
-    <Typography variant="subtitle2" component="h3">Activating the team</Typography>
-    <TextField label="Who there may activate the team" value={draft.activation_by} onChange={(e) => set('activation_by', e.target.value)} fullWidth multiline
-      helperText="For anyone you can't mark on their own contact, such as whoever is on duty" inputProps={{ maxLength: 300 }} />
-    <TextField label="What the team may do" value={draft.mission_scope} onChange={(e) => set('mission_scope', e.target.value)} fullWidth multiline
-      helperText="For example radio at the EOC and at open shelters" inputProps={{ maxLength: 1000 }} />
-    <TextField label="Reports to" value={draft.reporting_chain} onChange={(e) => set('reporting_chain', e.target.value)} fullWidth multiline
-      helperText="Who the team answers to while it is activated" inputProps={{ maxLength: 500 }} />
-    <PeoplePicker label="Team members who may accept a request" people={people} value={draft.acceptor_ids} onChange={(ids) => set('acceptor_ids', ids)}
-      helperText="A record of what you agreed. It gives them no access in ECTLogger." />
-    {/* Shows for agency staff only: the agreement and the note are theirs. */}
-    {withNotes && <>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField label="Agreement" value={draft.agreement} onChange={(e) => set('agreement', e.target.value)} fullWidth
-          helperText="The MOU or procedure, for example MOU 2024" inputProps={{ maxLength: 200 }} />
-        <MemberDateField label="Review by" value={draft.agreement_review_on} onChange={(e) => set('agreement_review_on', e.target.value)} />
-      </Stack>
-      <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
-        helperText="Only team staff see it" inputProps={{ maxLength: 1000 }} />
-    </>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={agency ? `Edit ${agency.name}` : 'Add an agency'} action={agency ? 'Save' : 'Add'} busy={Boolean(busy)}
+      error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
+      <TextField label="Name" value={draft.name} onChange={(e) => set('name', e.target.value)} required autoFocus={!agency} fullWidth
+        error={touched && Boolean(problem)} helperText={touched && problem ? problem : 'For example Cumberland County EMA'}
+        slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+      <TextField select label="Type" value={draft.kind} onChange={(e) => set('kind', e.target.value as AgencyDraft['kind'])} fullWidth>
+        {AGENCY_KINDS.map((kind) => <MenuItem key={kind} value={kind}>{AGENCY_KIND_LABELS[kind]}</MenuItem>)}
+      </TextField>
+      {/* ---------- Activating the team: a record that grants nothing in the app ---------- */}
+      <Typography variant="subtitle2" component="h3">Activating the team</Typography>
+      <TextField label="Who there may activate the team" value={draft.activation_by} onChange={(e) => set('activation_by', e.target.value)} fullWidth multiline
+        helperText="For anyone you can't mark on their own contact, such as whoever is on duty" slotProps={{
+        htmlInput: { maxLength: 300 }
+      }} />
+      <TextField label="What the team may do" value={draft.mission_scope} onChange={(e) => set('mission_scope', e.target.value)} fullWidth multiline
+        helperText="For example radio at the EOC and at open shelters" slotProps={{
+        htmlInput: { maxLength: 1000 }
+      }} />
+      <TextField label="Reports to" value={draft.reporting_chain} onChange={(e) => set('reporting_chain', e.target.value)} fullWidth multiline
+        helperText="Who the team answers to while it is activated" slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />
+      <PeoplePicker label="Team members who may accept a request" people={people} value={draft.acceptor_ids} onChange={(ids) => set('acceptor_ids', ids)}
+        helperText="A record of what you agreed. It gives them no access in ECTLogger." />
+      {/* Shows for agency staff only: the agreement and the note are theirs. */}
+      {withNotes && <>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField label="Agreement" value={draft.agreement} onChange={(e) => set('agreement', e.target.value)} fullWidth
+            helperText="The MOU or procedure, for example MOU 2024" slotProps={{
+            htmlInput: { maxLength: 200 }
+          }} />
+          <MemberDateField label="Review by" value={draft.agreement_review_on} onChange={(e) => set('agreement_review_on', e.target.value)} />
+        </Stack>
+        <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
+          helperText="Only team staff see it" slotProps={{
+          htmlInput: { maxLength: 1000 }
+        }} />
+      </>}
+    </MemberDialog>
+  );
 }
 
 // ========== ADD OR EDIT A CONTACT ==========
@@ -124,35 +138,43 @@ export function ContactDialog({ teamId, agency, contact, withNotes, onClose, onS
     });
   };
 
-  return <MemberDialog title={contact ? `Edit ${contact.name}` : `Add a contact at ${agency.name}`} action={contact ? 'Save' : 'Add'}
-    busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-      <TextField label="Name" value={draft.name} onChange={(e) => set('name', e.target.value)} required autoFocus={!contact} fullWidth
-        error={touched && Boolean(problem)} helperText={touched && problem ? problem : undefined} inputProps={{ maxLength: 200 }} />
-      <TextField label="Title" value={draft.title} onChange={(e) => set('title', e.target.value)} fullWidth
-        helperText="For example Director or EOC duty officer" inputProps={{ maxLength: 100 }} />
-    </Stack>
-    <TextField select label="Primary or alternate" value={draft.contact_role} fullWidth
-      onChange={(e) => set('contact_role', e.target.value as ContactDraft['contact_role'])}
-      helperText={draft.contact_role === 'primary' && otherPrimary ? `${otherPrimary.name} becomes the alternate.` : undefined}>
-      <MenuItem value="">Neither</MenuItem>
-      <MenuItem value="primary">{CONTACT_ROLE_LABELS.primary}</MenuItem>
-      <MenuItem value="alternate">{CONTACT_ROLE_LABELS.alternate}</MenuItem>
-    </TextField>
-    <FormControlLabel control={<Checkbox checked={draft.may_activate} onChange={(e) => set('may_activate', e.target.checked)} />} label="May activate the team" />
-    {/* Phone and email go through SensitiveTextField, which hides them in Public mode. */}
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-      <SensitiveTextField kind="phone" label="Phone" type="tel" value={draft.phone} onChange={(e) => set('phone', e.target.value)}
-        fullWidth inputProps={{ maxLength: 40 }} />
-      <SensitiveTextField kind="phone" label="Second phone" type="tel" value={draft.phone_alt} onChange={(e) => set('phone_alt', e.target.value)}
-        fullWidth inputProps={{ maxLength: 40 }} />
-    </Stack>
-    <SensitiveTextField kind="email" label="Email" type="email" value={draft.email} onChange={(e) => set('email', e.target.value)}
-      fullWidth error={touched && Boolean(badEmail)} helperText={touched && badEmail ? badEmail : undefined} inputProps={{ maxLength: 255 }} />
-    {/* Shows for agency staff only. */}
-    {withNotes && <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
-      helperText="Only team staff see it" inputProps={{ maxLength: 500 }} />}
-    {/* Shows while editing, never while adding. */}
-    {contact && onRemove && <Box><Button color="error" startIcon={<DeleteOutlineIcon />} disabled={Boolean(busy)} onClick={onRemove} sx={{ minHeight: 44 }}>Remove contact</Button></Box>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={contact ? `Edit ${contact.name}` : `Add a contact at ${agency.name}`} action={contact ? 'Save' : 'Add'}
+      busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <TextField label="Name" value={draft.name} onChange={(e) => set('name', e.target.value)} required autoFocus={!contact} fullWidth
+          error={touched && Boolean(problem)} helperText={touched && problem ? problem : undefined} slotProps={{
+          htmlInput: { maxLength: 200 }
+        }} />
+        <TextField label="Title" value={draft.title} onChange={(e) => set('title', e.target.value)} fullWidth
+          helperText="For example Director or EOC duty officer" slotProps={{
+          htmlInput: { maxLength: 100 }
+        }} />
+      </Stack>
+      <TextField select label="Primary or alternate" value={draft.contact_role} fullWidth
+        onChange={(e) => set('contact_role', e.target.value as ContactDraft['contact_role'])}
+        helperText={draft.contact_role === 'primary' && otherPrimary ? `${otherPrimary.name} becomes the alternate.` : undefined}>
+        <MenuItem value="">Neither</MenuItem>
+        <MenuItem value="primary">{CONTACT_ROLE_LABELS.primary}</MenuItem>
+        <MenuItem value="alternate">{CONTACT_ROLE_LABELS.alternate}</MenuItem>
+      </TextField>
+      <FormControlLabel control={<Checkbox checked={draft.may_activate} onChange={(e) => set('may_activate', e.target.checked)} />} label="May activate the team" />
+      {/* Phone and email go through SensitiveTextField, which hides them in Public mode. */}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <SensitiveTextField kind="phone" label="Phone" type="tel" value={draft.phone} onChange={(e) => set('phone', e.target.value)}
+          fullWidth slotProps={{ htmlInput: { maxLength: 40 } }} />
+        <SensitiveTextField kind="phone" label="Second phone" type="tel" value={draft.phone_alt} onChange={(e) => set('phone_alt', e.target.value)}
+          fullWidth slotProps={{ htmlInput: { maxLength: 40 } }} />
+      </Stack>
+      <SensitiveTextField kind="email" label="Email" type="email" value={draft.email} onChange={(e) => set('email', e.target.value)}
+        fullWidth error={touched && Boolean(badEmail)} helperText={touched && badEmail ? badEmail : undefined} slotProps={{ htmlInput: { maxLength: 255 } }} />
+      {/* Shows for agency staff only. */}
+      {withNotes && <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
+        helperText="Only team staff see it" slotProps={{
+        htmlInput: { maxLength: 500 }
+      }} />}
+      {/* Shows while editing, never while adding. */}
+      {contact && onRemove && <Box><Button color="error" startIcon={<DeleteOutlineIcon />} disabled={Boolean(busy)} onClick={onRemove} sx={{ minHeight: 44 }}>Remove contact</Button></Box>}
+    </MemberDialog>
+  );
 }

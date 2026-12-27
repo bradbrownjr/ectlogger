@@ -297,16 +297,6 @@ async def hand_over(db, prepared, *, useful_for=None):
     return result
 
 
-async def forget_account(db, user_id):
-    """Before an account is deleted. SQLite enforces no cascade and reuses ids,
-    so the next account given this one would inherit the number and the agreements."""
-    from sqlalchemy import delete
-    await db.execute(delete(TextConsent).where(TextConsent.user_id == user_id))
-    await db.execute(delete(TextNumber).where(TextNumber.user_id == user_id))
-    for model in (TextMessage, TextReply):
-        await db.execute(update(model).where(model.user_id == user_id).values(user_id=None))
-
-
 async def agree(db, team, access, user, membership, typed, version):
     """Record the agreement. Returns whether to send the welcome text now: the
     number was already confirmed for another team."""

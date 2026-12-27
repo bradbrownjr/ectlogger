@@ -33,21 +33,31 @@ function TeamCard({ team }: { team: TeamListItem & { stage?: string } }) {
     <Card component="article" sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <CardContent sx={{ flex: 1 }}>
         <Stack spacing={1.25}>
-          <Stack direction="row" alignItems="center" spacing={1.5}>
+          <Stack direction="row" spacing={1.5} sx={{
+            alignItems: "center"
+          }}>
             <TeamAvatar name={team.name} />
             <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography variant="subtitle1" component="h3" fontWeight="medium"><TitleLink to={path}>{team.name}</TitleLink></Typography>
-              <Typography variant="body2" color="text.secondary">{[team.region, team.country].filter(Boolean).join(', ')}</Typography>
+              <Typography variant="subtitle1" component="h3" sx={{
+                fontWeight: "medium"
+              }}><TitleLink to={path}>{team.name}</TitleLink></Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{[team.region, team.country].filter(Boolean).join(', ')}</Typography>
             </Box>
           </Stack>
           {/* A membership stage is returned only for the viewer's teams. */}
-          {(team.stage || team.archived) && <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5}>
+          {(team.stage || team.archived) && <Stack direction="row" useFlexGap spacing={0.5} sx={{
+            flexWrap: "wrap"
+          }}>
             {team.stage && <Chip size="small" label={team.stage.replace(/_/g, ' ')} sx={{ textTransform: 'capitalize' }} />}
             {team.archived && <Chip size="small" variant="outlined" color={team.delete_after ? 'warning' : 'default'}
               label={team.delete_after ? `Deleting ${formatReportShortDate(team.delete_after)}` : 'Archived'} />}
           </Stack>}
           <ProgramChips programs={team.programs} />
-          <Typography variant="body2" color="text.secondary">{team.member_count} {team.member_count === 1 ? 'member' : 'members'}</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{team.member_count} {team.member_count === 1 ? 'member' : 'members'}</Typography>
         </Stack>
       </CardContent>
       {/* ========== STAFF AND STANDARD CARD ACTIONS ========== */}
@@ -71,7 +81,9 @@ function TeamGroup({ title, teams, empty }: { title: string; teams: (TeamListIte
       {/* An empty group has a message in place of the card grid. */}
       {teams.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(300px, calc(100% / 6 - 20px)), 1fr))' }, gap: { xs: 2, sm: 3 } }}>
         {teams.map((team) => <TeamCard key={team.id} team={team} />)}
-      </Box> : <Typography color="text.secondary">{empty}</Typography>}
+      </Box> : <Typography sx={{
+        color: "text.secondary"
+      }}>{empty}</Typography>}
     </Box>
   );
 }
