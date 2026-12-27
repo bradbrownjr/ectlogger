@@ -951,7 +951,7 @@ A title grants nothing (section 5.20): access follows the link and the section t
 | What each EOC has: DMR, C4FM, GMRS, packet, SHARES | Members' stations have bands, modes, combinations and dated tests; locations have a type | Built 2026-12-25 (`teams/site_radio.py`). He asked for capabilities, not an inventory: the equipment register stays in the team (Brad, 2026-12-20) | M1C-3 |
 | Who can help whom | Roster search inside one team | Nothing across teams | M1C-4 |
 | A calendar of meetings, nets and exercises | Schedules have a calendar, and each person has a calendar feed of the schedules they subscribe to | None; the section has its own calendar (`services/section_calendar.py`) | |
-| A simple opening message: operational period, team status, capabilities, in plain language | Custom check-in fields can carry a version of it | No board by county, and no record of who hasn't reported | M1C-6 |
+| A simple opening message: operational period, team status, capabilities, in plain language | Custom check-in fields can carry a version of it | Built 2026-12-27 (`teams/incident_status.py`): a board by county for each operational period of an incident, with the section's own questions. Settle the starting list against the SEC's check sheet | M1C-6 |
 | About four state exercises a year, Field Day counted, monthly local ones, and a minimum per person | Drill plans hold one net's scenario, objectives and prepared messages | No year plan, no count per person or county | M1C-7 |
 | A second person named, and attendance at the monthly meeting | Designed (5.19, 5.20, 5.22) | Not built | M1B-1, M1C-8 |
 | Service hours each month | Form 2 (`teams/monthly_report.py`) and its roll-up to Form 4 (`teams/section_report.py`) are built | None | |

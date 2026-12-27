@@ -34,6 +34,8 @@ When you type a callsign into the check-in form and move on to the next field, E
 
 On a net with [sites](/docs/net-managers/sites/), the form has a **Site** box ahead of Location for where the station is tonight: a shelter, Home, Field Deployed, or Traveling. [Stations at sites](/docs/net-control/stations-at-sites/) covers it, and what happens when a station checks in from somewhere new.
 
+On a section's net, **Checking in for** records the county or agency the station speaks for. See [Section net check-ins](/docs/team-leads/section-net-check-ins/).
+
 ## When the connection drops
 
 Keep logging. A check-in that can't reach ECTLogger is saved on your device, the form clears for the next caller, and a chip in the title row (or beside **Add** in a detached list) counts what's **waiting to send**. Click it to see them. They send themselves, in order, when the connection returns, even if you reload the page or have moved to another one. Each is logged at the time you typed it, and the activity log says how long it waited.

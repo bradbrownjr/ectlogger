@@ -21,7 +21,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
-| [More for Teams](#team-management-module) | An opening status report for a section net, a draft SOP from what your team has decided, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
+| [More for Teams](#team-management-module) | A draft SOP from what your team has decided, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
@@ -68,17 +68,14 @@ Package IDs are stable and go in commit messages. A prompt for one carries the s
 
 | # | Package | Model | Think | Reads |
 |---|---|---|---|---|
-| M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
 | M1B-4 | A draft SOP to export from the team's recorded policy decisions, naming its sources and claiming compliance with none of them (the quick-start plan half is built) | Sonnet | think | 5.20, 5.18 |
 | M4-4 | NH timecard export, rounded only in the file, and columns matched to what an agency's own attendance sheet asks for | Sonnet | think | 5.5, 5.19 |
 
-M1C-6 waits for the Section Emergency Coordinator's own check sheet.
-
-**Waiting on the [incident log](#incident-operations-log--situational-awareness-feed).** That item owns the incident record: it has an open and closed state, holds identity and status, and owns no people. Don't assume there that an incident has a net, or only one team.
+**Waiting on the [incident log](#incident-operations-log--situational-awareness-feed).** The incident record is built: identity, status, operational periods, and the nets, activities and deployments of each team on it (DEVELOPMENT.md "Incidents"). Don't assume that an incident has a net, or only one team.
 
 | # | Package | Model | Think | Reads |
 |---|---|---|---|---|
-| M1A-8 | Team participation join on the incident record, and the cross-team record visibility setting, default off | Opus | ultrathink | 5.19, 7, 8, Incident Operations Log |
+| M1A-8 | The cross-team record visibility setting on an incident, default off (the team participation join is built) | Opus | ultrathink | 5.19, 7, 8, Incident Operations Log |
 
 M1A-8 is Opus because two organizations that didn't choose each other meet through a shared incident. A mistake would show one county's roster to another with nothing on screen to say so.
 
@@ -323,6 +320,8 @@ Builder item, it must never change how check-ins are counted anywhere else.
 **Think:** ultrathink for the record-type boundaries, the provenance model, and the incident schema; think for the log UI and exporters; think hard for the dispatcher, where a retry must not repost; none for additional field mappings.
 
 **The drill that produced this.** A county EOC ran a statewide exercise with the team split across two buildings. Every sitrep heard from MEMA or another county was handwritten, then typed into a spreadsheet, then typed into Slack, then typed again into an ICS-214. One thing heard, four places written. Separately, a shelter supply request was passed to MEMA as a verbalized list relayed through the team's other site.
+
+**Built so far:** the incident record itself, with operational periods, nets, activities, deployments, a status board by county and reminders before nets (guide: [Incidents](/docs/team-leads/incidents/)). What is left is the situational awareness entry, one ICS-214 across an incident's nets, and the outbound posts.
 
 **Start by using what already ships.** The supply request was an ICS-213 and the app already files them, with the full originated/received/relayed/delivered chain of custody that would have recorded both hops of that relay and put metadata-only rows on the net's ICS-309. That is not a gap; that is a feature nobody reached for under pressure, which is a training and UI-discoverability finding rather than a build. Fix the discoverability before building anything below.
 

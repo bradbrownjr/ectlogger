@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, statuses, units, who may 
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-27
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -118,6 +118,10 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Section calendar](/docs/team-leads/section-calendar/)** covers the section's public nets and shared plans, the download, and the calendar link.
 
 **[Section capabilities](/docs/team-leads/section-capabilities/)** shows what each county can do by radio, with member counts and EOC reports.
+
+**[Incidents](/docs/team-leads/incidents/)** covers keeping the nets, activities and deployments of one storm or drill together, making a day's nets in one step, reminders before each net, and the status of each county.
+
+**[Section net check-ins](/docs/team-leads/section-net-check-ins/)** covers recording the county each station is for, and adding up check-ins by county.
 
 **[Meeting attendance](/docs/team-leads/section-meetings/)** shows which counties were represented at the section's meetings.
 

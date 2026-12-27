@@ -4,7 +4,7 @@ summary: Every field a check-in can carry, what is always required, and what a n
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-27
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/check-in-fields/
@@ -43,6 +43,10 @@ Each of these can be enabled or disabled for a given net, and (if enabled) marke
 A field that is disabled for a net never appears on that net's check-in form or in its check-in table, whatever an individual operator's account settings are. A field marked required blocks submission of the check-in form until it's filled in.
 
 Every field above and every admin-defined custom field also carries a Spam Guard: it rejects a submitted value that looks like a link or an email address, on by default and enforced on the server. An admin can turn it off per field from Admin &gt; Check-in Fields, for a field deliberately meant to hold a link.
+
+## On a section's net
+
+A net whose **Team** is a section has one more box, **Checking in for**, and a **For** column. It isn't in the net's field list: it follows the team. It takes a county on the section's list, another agency's name, **Independent support station** or **General**, and can be marked **Team member** and **Remote**. It is optional. See [Section net check-ins](/docs/team-leads/section-net-check-ins/).
 
 ## Admin-defined custom fields
 

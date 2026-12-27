@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-27
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -196,6 +196,11 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Open, change, close or reopen a deployment, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
 | Record a call or an answer for someone on a deployment | Team administrators and roster managers, for the people they manage, while the deployment is open and the team isn't archived |
 | See a phone number or a staff note on a deployment | Whoever sees it on that person's record |
+| Read the team's [incidents](/docs/team-leads/incidents/) and its section's | Members, administrators and roster managers, and admins in admin mode. On a section's incident, a county team sees its own part only |
+| Open, change or close an incident, set its periods, attach records, or choose who is reminded | Team administrators and roster managers over the whole team. Only the team that opened it changes the incident itself |
+| Make an incident's nets from a schedule | The same people, if they manage the schedule or are on its staff |
+| Choose your own reminder before an incident's nets | Members, for themselves |
+| Add a county's status to a section's incident | The section's administrators and roster managers over the whole section; NCS and Loggers on the section's nets for the incident; a linked team's administrators and roster managers over the whole team, for their own county |
 | Plan an activity, and start one that was planned | Whoever may start an activity: teammates with an account, or team administrators and roster managers when the team limits it to staff. Not while the team is archived |
 | See what's planned, and its QR code | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
 | Say whether you're coming to a planned activity | Teammates, each for themselves, until it starts, while the team isn't archived. Everyone who reads the activity sees the answers |
@@ -228,6 +233,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Preview a county team's shared capability counts | The team's administrators, its linked section's leaders and admins in admin mode, while the link and capability sharing are active |
 | Read, print or download [section meeting attendance](/docs/team-leads/section-meetings/) | Section administrators, roster managers over the whole section, and admins in admin mode |
 | Enter or remove a county's representative at a section meeting | Section administrators and roster managers over the whole section, while the section isn't archived |
+| Read, copy or download the totals of [section net check-ins](/docs/team-leads/section-net-check-ins/) | Section administrators, roster managers over the whole section, and admins in admin mode |
+| Read who checked in for your county on the section's nets | Members, administrators and roster managers of the linked team, and admins in admin mode |
+| Change the questions on the status board | Section administrators and roster managers over the whole section, while the section isn't archived |
 | Preview a county team's shared meeting attendance | The team's administrators, its linked section's leaders and admins in admin mode. Attendance appears while the link and the team's share are active |
 | Read, print or download every county's exercises | Section administrators, roster managers over the whole section, and admins in admin mode. A county's appear while its link and share are active |
 | Preview a county team's shared exercises | The team's administrators, its linked section's leaders and admins in admin mode, while the link and the team's share are active |

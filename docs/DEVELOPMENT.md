@@ -1209,6 +1209,25 @@ Tests: `backend/tests/test_teams_section_report.py`, with a month worked by hand
 
 Revision `0058` adds `team_section_meeting_counties` for entries made by the section. Writes take the section's team lock and check the entry version. The typed text uses the same encrypted field type as county sheet text. County removal and activity-import reversal explicitly remove these rows. Team purge follows their foreign keys. `test_teams_section_meetings.py` checks the query count as the grid grows, and `meeting_attendance_gate_cases.py` covers its routes.
 
+### Section net check-ins
+
+A check-in on a net whose `Net.team_id` is a section carries whom it is for: `CheckIn.represents` (the name as given), `represents_county_id`, `represents_as` (`agency`, `member`, `iss`, `general`) and `represents_remote` (revision `0069_section_net_check_ins`). `services/section_check_ins.py` validates it and carries over the station's last answer on that section's nets when a new check-in leaves it out. `NetResponse.section_net` (`GET /nets/{id}` only) is what shows the box and the For column; every other net is unchanged.
+
+`services/section_participation.py::tally` is the one counter for the section's page, its CSV and text, and an incident: one check-in per station per net, the last answer on a net counts, rechecks apart, demo nets never. Counts belong to the county, not to its team, so unlinking a team loses nothing. A linked team that is not on the section's list of counties still gets a line.
+
+### Incidents
+
+`Incident` (revision `0070_incidents`) holds identity and status only. It owns no people and closing it closes nothing. Nets, tag boards and callouts point at it with `incident_id`; `purge` and team moves clear it.
+
+- **Seen as one team.** Every route is `/teams/{team_id}/incidents/{id}`, and the answer is what that team may see: `incidents.detail` builds it, and `nets_seen` is the only place that decides on nets. A section sees a county's nets while the county's `section_share.net_participation` is on, and never its activities or deployments. A county sees its own check-ins and its own status line. Being linked adds nobody: `IncidentTeam` is made by a team's first act.
+- **Periods** are never stored on a net. `period_at` works it out from the net's time, and the end belongs to the next period. A draft net may have no time at all (`net_time` returns None).
+- **Status reports are append-only** and keep the questions as asked (`incident_status.py`, encrypted answers). No report reads "Not heard", never as all is well.
+- **Reminders** (`incident_reminders.py`, first in the scheduler's loop, in its own `try`): `due` finds the nets, a person's own `IncidentReminder` replaces the team's choice, and a row in `incident_reminders_sent` is committed before the email goes, so nobody gets two. `GET /teams/nets-due` feeds `NetsDueBanner` and sends the background-request header.
+- **Kinds of member** (`callouts.py::member_group`): active, iss, reserve, trainee, one per person. Deployments and reminders share `group_members` and `GroupsField.tsx`. There is no stand-by stage on the roster; a team makes a unit for it.
+- `_shown` flushes before it reads the page back: sessions here don't autoflush, and the answer lacked the last net made. `test_teams_incidents.py` and `test_section_check_ins.py` run requests with production's session settings for that reason.
+
+Tests: `backend/tests/test_section_check_ins.py`, `test_teams_incidents.py`, `incident_gate_cases.py`, `frontend/src/utils/incidents.test.ts`, `sectionNet.test.ts`.
+
 ## Teams: the exercise year
 
 `app/teams/exercises.py` builds a team's calendar year for `GET /teams/{id}/exercises`; `year_page` is the one builder for the page, a section's counties and the CSV. An exercise is a drill, an activity with the `exercise` purpose, one marked `TeamExercise.counts_as_exercise`, or a net with a drill plan. A net and the first exercise linked to it are one line.
