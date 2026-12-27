@@ -161,6 +161,17 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'callout.request_recorded': 'Recorded the request for a deployment',
   'callout.revised': 'Changed a deployment',
   'callout.texted': 'Texted people about a deployment',
+  'incident.attached': 'Attached a record to an incident',
+  'incident.changed': 'Changed an incident',
+  'incident.closed': 'Closed an incident',
+  'incident.detached': 'Took a record off an incident',
+  'incident.nets_made': 'Made nets for an incident',
+  'incident.opened': 'Opened an incident',
+  'incident.periods_set': "Set an incident's operational periods",
+  'incident.questions_changed': 'Changed the status board questions',
+  'incident.reminders_set': "Set the reminders before an incident's nets",
+  'incident.reopened': 'Reopened an incident',
+  'incident.status_reported': "Recorded a county's status",
   'open_action.added': 'Added an open action',
   'open_action.changed': 'Changed an open action',
   'open_action.closed': 'Closed an open action',
@@ -580,6 +591,20 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`,
         details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`),
         entry.action === 'callout.texted' && (details.people === 1 ? '1 text' : `${details.people} texts`)].filter(Boolean).join(', ');
+      break;
+    case 'incident.attached':
+    case 'incident.changed':
+    case 'incident.closed':
+    case 'incident.detached':
+    case 'incident.nets_made':
+    case 'incident.opened':
+    case 'incident.periods_set':
+    case 'incident.reminders_set':
+    case 'incident.reopened':
+    case 'incident.status_reported':
+      // Never what a county said.
+      extra = [details.name, details.county, details.record].filter((part) => typeof part === 'string').join(', ');
+      if (typeof details.count === 'number') extra += `, ${details.count}`;
       break;
     case 'radio_plan.adopted':
     case 'radio_plan.archived':

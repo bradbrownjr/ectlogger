@@ -2389,6 +2389,22 @@ def may_see_section_exercises(a: TeamAccess) -> bool:
     return may_see_counties(a)
 
 
+def may_see_section_check_ins(a: TeamAccess) -> bool:
+    """Totals by county on the section's own nets."""
+    return may_see_counties(a)
+
+
+def may_see_incidents(a: TeamAccess) -> bool:
+    """The team's own incidents and its section's. Never public."""
+    return may_see_members_view(a)
+
+
+def may_manage_incidents(a: TeamAccess) -> bool:
+    """Open and close one, set its periods, attach the team's records, make
+    its nets, and choose whom the team reminds."""
+    return not a.archived and (a.is_team_admin or a.roster_whole_team)
+
+
 def may_see_exercises(a: TeamAccess) -> bool:
     """The page: teammates, and a section's leadership for the counties on it."""
     return may_see_tag_boards(a) or may_see_section_exercises(a)

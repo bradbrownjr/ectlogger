@@ -1,5 +1,5 @@
 from pydantic import AwareDatetime as AnyAwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
-from typing import Annotated, Optional, List, Literal, Dict, Any, Union
+from typing import Annotated, Optional, List, Literal, Dict, Any, Union, get_args
 from pydantic import AfterValidator, StringConstraints
 from datetime import date, datetime, time, timedelta, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
@@ -1069,6 +1069,7 @@ class NetResponse(NetBase):
     actions: NetActions = NetActions()
     is_owner_or_ncs: bool = False  # True if user has non-admin access (owner/NCS/staff)
     current_user_ncs_eligible: bool = False  # True if checking in would auto-grant current user NCS (see permissions.is_eligible_for_ncs_auto_grant) — drives the NCS/Standard choice on the check-in prompt/dialog
+    section_net: bool = False  # A section's net asks which county a check-in is for (services/section_check_ins.py). Only on GET /nets/{id}.
     current_user_logger_eligible: bool = False  # True if checking in would auto-grant current user LOGGER (see permissions.is_eligible_for_logger_self_grant) — drives the Logger choice on the check-in prompt/dialog
     user_attended: Optional[bool] = None  # True if current user checked into this net
     user_ran: Optional[bool] = None       # True if current user owned/ran this net
@@ -1100,7 +1101,7 @@ class NetResponse(NetBase):
     delete_after: Optional[datetime] = None
 
     @classmethod
-    def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False, team: TeamIdentity | None = None, may_take_part: bool = True):
+    def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False, team: TeamIdentity | None = None, may_take_part: bool = True, section_net: bool = False):
         import json
         from app.services.net_reopen import reopen_until
         data = {
@@ -1182,6 +1183,7 @@ class NetResponse(NetBase):
             'is_owner_or_ncs': is_owner_or_ncs,
             'current_user_ncs_eligible': current_user_ncs_eligible,
             'current_user_logger_eligible': current_user_logger_eligible,
+            'section_net': section_net,
             'user_attended': user_attended,
             'user_ran': user_ran,
             'template_schedule_type': template_schedule_type,
@@ -4555,7 +4557,9 @@ class TeamDetailActions(TeamActions):
     see_section_calendar: bool
     see_section_meeting_attendance: bool = False
     see_section_capabilities: bool = False
+    see_section_check_ins: bool = False
     see_exercises: bool
+    see_incidents: bool = False
 
 
 class TeamDetail(TeamOverview):
@@ -7702,28 +7706,28 @@ class ServiceRequestResponse(BaseModel):
     version: int
 
 
-NotifyStage = Literal["active", "reserve", "trainee"]
+# teams/callouts.py MEMBER_GROUPS
+MemberGroup = Literal["active", "iss", "reserve", "trainee"]
 
 
 class CalloutAudience(BaseModel):
     """The whole team, some groups, or picked people. kind "units" is groups:
-    members at the chosen stages, and the chosen units with the units under
+    the chosen kinds of member, and the chosen units with the units under
     them. Someone in more than one is counted once."""
     model_config = {"extra": "forbid"}
     kind: Literal["team", "units", "people"]
     unit_ids: CalloutIds = Field(default_factory=list)
-    stages: list[NotifyStage] = Field(default_factory=list, max_length=3)
+    groups: list[MemberGroup] = Field(default_factory=list, max_length=4)
     membership_ids: CalloutIds = Field(default_factory=list)
 
     @model_validator(mode="after")
     def names_somebody(self):
-        if self.kind == "units" and not self.unit_ids and not self.stages:
+        if self.kind == "units" and not self.unit_ids and not self.groups:
             raise ValueError("Choose at least one group")
         if self.kind == "people" and not self.membership_ids:
             raise ValueError("Choose at least one person")
         self.unit_ids = list(dict.fromkeys(self.unit_ids)) if self.kind == "units" else []
-        self.stages = [stage for stage in ("active", "reserve", "trainee")
-                       if self.kind == "units" and stage in self.stages]
+        self.groups = [group for group in get_args(MemberGroup) if self.kind == "units" and group in self.groups]
         self.membership_ids = list(dict.fromkeys(self.membership_ids)) if self.kind == "people" else []
         return self
 
@@ -7864,7 +7868,7 @@ class CalloutPerson(BaseModel):
 class CalloutAudienceResponse(BaseModel):
     kind: str
     unit_ids: list[int]
-    stages: list[str] = []
+    groups: list[str] = []
     units: list[str]
     count: int
     # Named on a replaced revision. The current one's are CalloutResponse.people.
@@ -8061,7 +8065,7 @@ class CalloutResponse(BaseModel):
 
 class CalloutOptionPerson(CalloutPerson):
     unit_ids: list[int]
-    stage: str
+    group: str
 
 
 class CalloutOptionPlan(BaseModel):
@@ -10670,3 +10674,306 @@ class SupportUpdate(BaseModel):
 class SupportMonthUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     amount_cents: Cents
+
+
+# ========== SECTION NET CHECK-INS (services/section_participation.py) ==========
+
+class SectionNetChoice(BaseModel):
+    county_id: int | None
+    name: str
+
+
+class SectionNetAnswer(BaseModel):
+    represents: str | None = None
+    represents_county_id: int | None = None
+    represents_as: RepresentsAs | None = None
+    represents_remote: bool | None = None
+
+
+class SectionNetChoices(BaseModel):
+    """For the check-in form on a section's net. last: what the station said before."""
+    section: str
+    counties: list[SectionNetChoice]
+    last: SectionNetAnswer | None = None
+
+
+class ParticipationLine(BaseModel):
+    name: str
+    county_id: int | None
+    listed: bool
+    check_ins: int
+    nets: int
+    rechecks: int
+    remote: int
+    kinds: dict[str, int]
+    stations: list[str]
+
+
+class ParticipationNet(BaseModel):
+    id: int
+    name: str
+    started_at: datetime
+    check_ins: int
+
+
+class Participation(BaseModel):
+    check_ins: int
+    stations: int
+    rechecks: int
+    counties_heard: int
+    counties: int
+    lines: list[ParticipationLine]
+    nets: list[ParticipationNet]
+
+
+class SectionNetCheckIns(Participation):
+    section_name: str
+    timezone: str
+    first: date
+    last: date
+    # Every net in the range, whether or not it is one of those counted.
+    available: list[ParticipationNet]
+
+
+class CountyCheckIn(BaseModel):
+    callsign: str
+    kind: str | None
+    remote: bool | None
+
+
+class CountyNet(BaseModel):
+    id: int
+    name: str
+    started_at: datetime
+    check_ins: list[CountyCheckIn]
+
+
+class CountyNetCheckIns(BaseModel):
+    """A county team's own part in its section's nets."""
+    section_name: str | None
+    timezone: str
+    first: date
+    last: date
+    nets: list[CountyNet]
+
+
+# ========== INCIDENTS (teams/incidents.py) ==========
+
+IncidentKind = Literal["real", "drill", "exercise", "event"]
+IncidentName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+RemindMinutes = Literal[5, 10, 15, 30, 60]
+
+
+class IncidentFields(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: IncidentName
+    kind: IncidentKind
+    agency: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    agency_reference: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+
+
+class IncidentUpdate(IncidentFields):
+    version: int = Field(ge=1, strict=True)
+    closed: bool = False
+
+
+class IncidentPeriodFields(BaseModel):
+    model_config = {"extra": "forbid"}
+    id: int | None = Field(default=None, gt=0)
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+
+
+class IncidentPeriods(BaseModel):
+    model_config = {"extra": "forbid"}
+    version: int = Field(ge=1, strict=True)
+    periods: list[IncidentPeriodFields] = Field(max_length=60)
+
+
+class IncidentLink(BaseModel):
+    """Attach one of the team's own records, or take it off."""
+    model_config = {"extra": "forbid"}
+    kind: Literal["net", "activity", "deployment"]
+    id: int = Field(gt=0)
+    attached: bool
+
+
+class IncidentNetsCreate(BaseModel):
+    """One net from the schedule at each time."""
+    model_config = {"extra": "forbid"}
+    template_id: int = Field(gt=0)
+    starts: list[AwareDatetime] = Field(min_length=1, max_length=48)
+
+
+class IncidentReminderFields(BaseModel):
+    """Whom the team reminds before each net. No minutes: nobody."""
+    model_config = {"extra": "forbid"}
+    version: int = Field(ge=0, strict=True)
+    minutes: RemindMinutes | None
+    groups: list[MemberGroup] = Field(default_factory=list, max_length=4)
+    unit_ids: CalloutIds = Field(default_factory=list)
+
+
+class IncidentOwnReminder(BaseModel):
+    """minutes null: whatever the team chose. 0: none."""
+    model_config = {"extra": "forbid"}
+    minutes: Literal[0, 5, 10, 15, 30, 60] | None
+
+
+class StatusQuestion(BaseModel):
+    """No choices: the answer is typed."""
+    model_config = {"extra": "forbid"}
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    choices: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]] = Field(
+        default_factory=list, max_length=8)
+
+
+class StatusQuestions(BaseModel):
+    questions: list[StatusQuestion]
+    version: int
+    timezone: str
+
+
+class StatusQuestionsUpdate(BaseModel):
+    """No questions: go back to the ones the app starts with."""
+    model_config = {"extra": "forbid"}
+    questions: list[StatusQuestion] = Field(max_length=20)
+    version: int = Field(ge=0, strict=True)
+
+
+class StatusAnswer(BaseModel):
+    model_config = {"extra": "forbid"}
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class StatusReportCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    period_id: int | None = Field(default=None, gt=0)
+    county_id: int = Field(gt=0)
+    answers: list[StatusAnswer] = Field(min_length=1, max_length=20)
+    reported_by: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    reported_at: AwareDatetime | None = None
+
+
+class IncidentSummary(BaseModel):
+    id: int
+    name: str
+    kind: str
+    opened_at: datetime
+    closed_at: datetime | None
+    team: TeamIdentity
+    nets: int
+
+
+class IncidentList(BaseModel):
+    incidents: list[IncidentSummary]
+    timezone: str
+    may_open: bool
+
+
+class IncidentPeriodResponse(BaseModel):
+    id: int
+    starts_at: datetime
+    ends_at: datetime
+
+
+class IncidentNet(BaseModel):
+    id: int
+    name: str
+    status: str
+    starts_at: datetime | None
+    team: TeamIdentity
+    period_id: int | None
+    check_ins: int
+
+
+class IncidentRecord(BaseModel):
+    kind: str
+    id: int
+    name: str
+    closed: bool
+    starts_at: datetime | None = None
+
+
+class StatusReport(BaseModel):
+    id: int
+    answers: list[StatusAnswer]
+    reported_by: str | None
+    reported_at: datetime
+    entered_by: str | None
+
+
+class StatusCounty(BaseModel):
+    county_id: int
+    name: str
+    # The newest first. None: not heard.
+    reports: list[StatusReport]
+
+
+class StatusBoard(BaseModel):
+    period_id: int | None
+    counties: list[StatusCounty]
+
+
+class IncidentReminders(BaseModel):
+    version: int
+    minutes: int | None
+    groups: list[str]
+    unit_ids: list[int]
+    # How many people that reaches by email.
+    people: int | None = None
+
+
+class IncidentActions(BaseModel):
+    manage: bool
+    attach: bool
+    report_status: bool
+
+
+class IncidentDetail(IncidentFields):
+    model_config = {"extra": "ignore"}
+    id: int
+    team: TeamIdentity
+    timezone: str
+    opened_at: datetime
+    opened_by: str | None
+    closed_at: datetime | None
+    version: int
+    periods: list[IncidentPeriodResponse]
+    nets: list[IncidentNet]
+    records: list[IncidentRecord]
+    teams: list[TeamIdentity]
+    # A section's incident only.
+    participation: Participation | None = None
+    own_check_ins: list[CountyNet] | None = None
+    status: list[StatusBoard] | None = None
+    questions: list[StatusQuestion] | None = None
+    own_county_id: int | None = None
+    # The team's choice, for those who make it; the viewer's own, for everyone.
+    reminders: IncidentReminders | None = None
+    team_minutes: int | None = None
+    own_minutes: int | None = None
+    actions: IncidentActions
+
+
+class IncidentSchedule(BaseModel):
+    id: int
+    name: str
+
+
+class IncidentOptions(BaseModel):
+    """What the team may attach, and the schedules it may make nets from."""
+    records: list[IncidentRecord]
+    schedules: list[IncidentSchedule]
+    units: list[TeamIdentity]
+
+
+class NetDue(BaseModel):
+    net_id: int
+    name: str
+    incident: str
+    starts_at: datetime
+
+
+# ========== END INCIDENTS ==========

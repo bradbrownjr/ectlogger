@@ -122,6 +122,12 @@ class NCSReminderService:
         """Main loop that periodically checks for reminders to send"""
         while self.running:
             try:
+                # On its own, and first: it is minutes ahead of a net, so neither
+                # a slow step nor a failing one below may hold it up.
+                await self._check_and_send_incident_reminders()
+            except Exception as e:
+                logger.error("NCS_REMINDER", f"Error sending incident net reminders: {str(e)}")
+            try:
                 await self._check_and_auto_create_nets()
                 await self._check_and_auto_open_lobbies()
                 await self._check_and_send_ncs_reminders()
@@ -1034,6 +1040,14 @@ class NCSReminderService:
             sent = await send_due_log_hold_reminders(db)
             if sent:
                 logger.info("NCS_REMINDER", f"Sent held-log reminders for {sent} net(s)")
+
+    async def _check_and_send_incident_reminders(self):
+        """A few minutes before each net of an open incident (teams/incident_reminders.py)."""
+        from app.teams.incident_reminders import send_due_reminders
+        async with AsyncSessionLocal() as db:
+            sent = await send_due_reminders(db)
+            if sent:
+                logger.info("NCS_REMINDER", f"Sent {sent} incident net reminder(s)")
 
     async def _check_and_ask_about_team_nets(self):
         """Long stays on team nets that closed before they were asked about

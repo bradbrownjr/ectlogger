@@ -57,13 +57,18 @@ async def change_activity_team(db, activity, destination, user, *, cloning=False
     link = update(model).where(model.id == activity.id, model.team_id == source)
     if team_side:
         link = link.where(model.team_only == False)  # noqa: E712
-    result = await db.execute(link.values(team_id=destination, updated_at=model.updated_at))
+    values = {"team_id": destination, "updated_at": model.updated_at}
+    if model is Net:
+        values["incident_id"] = None  # the old team's incident
+    result = await db.execute(link.values(**values))
     if result.rowcount != 1:
         if team_side:
             raise HTTPException(404, "Linked activity not found.")
         raise HTTPException(409, "The team changed. Reload and try again.")
     # The bulk write doesn't reach a new row's own attribute, which the caller reads next.
     set_committed_value(activity, "team_id", destination)
+    if model is Net:
+        set_committed_value(activity, "incident_id", None)
     details = {"kind": "net" if isinstance(activity, Net) else "schedule", "id": activity.id, "name": activity.name}
     if source is not None:
         record_team_history(db, source, "activity.unlinked", user, details=details)

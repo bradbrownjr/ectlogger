@@ -29,6 +29,7 @@ somebody told the team (service_requests.py). No answer reads "No answer yet".
 
 Who may do what is access.py; routers/teams_callouts.py is the only writer.
 """
+import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -80,6 +81,10 @@ class Person(NamedTuple):
         return self.member.stage in TEAMMATE_STAGES
 
     @property
+    def group(self) -> str:
+        return member_group(self.member.stage, self.profile)
+
+    @property
     def identity(self) -> dict:
         return {"membership_id": self.member.id, "name": self.name, "callsign": self.callsign}
 
@@ -105,6 +110,7 @@ async def load_people(db, access, ids=None) -> Dict[int, Person]:
         .options(load_only(User.name, User.callsign), load_only(
             TeamMemberProfile.first_name, TeamMemberProfile.last_name, TeamMemberProfile.callsign,
             TeamMemberProfile.phone_cell, TeamMemberProfile.phone_home, TeamMemberProfile.ok_to_call,
+            TeamMemberProfile.participation,
             TeamMemberProfile.share_with_team, TeamMemberProfile.share_with_section))
         .where(*scope))
     today = local_day(now(), access.team_timezone)
@@ -135,19 +141,30 @@ def unit_covers(units) -> Dict[int, List[int]]:
     return covers
 
 
-STAGE_GROUPS = {"active": "Active members", "reserve": "Reserve members", "trainee": "Trainees"}
+MEMBER_GROUPS = {"active": "Active members", "iss": "Independent support stations", "reserve": "Reserve members",
+                 "trainee": "Trainees"}
+HOME = {"home", "remote"}
 
 
-async def group_members(db, access, people, stages, unit_ids):
-    """(the groups named, {id: person}): teammates at one of the stages or in
-    one of the units. A unit archived since is left out."""
+def member_group(stage, profile):
+    """Each teammate is in one group. An independent support station is an
+    active or reserve member who takes part only from home or remotely
+    (TEAM-ROSTER-DATA-POINTS.md section 2), so a team may notify the people it
+    could send out without its home stations, or the other way round."""
+    places = set(json.loads(profile.participation)) if profile is not None else set()
+    return "iss" if stage in ("active", "reserve") and places and places <= HOME else stage
+
+
+async def group_members(db, access, people, groups, unit_ids):
+    """(what was chosen, {id: person}): teammates in one of the groups or one
+    of the units. A unit archived since is left out."""
     known = {unit.id: unit for unit in await open_units(db, access.team_id)}
     covers = unit_covers(known.values())
     wanted = {covered for unit_id in unit_ids if unit_id in known for covered in covers[unit_id]}
-    named = [{"stage": stage, "name": STAGE_GROUPS[stage]} for stage in stages]
+    named = [{"group": group, "name": MEMBER_GROUPS[group]} for group in groups]
     named += [{"id": unit_id, "name": known[unit_id].name} for unit_id in unit_ids if unit_id in known]
     return named, {mid: person for mid, person in people.items() if person.on_team and (
-        person.member.stage in stages or person.target.unit_ids & wanted)}
+        person.group in groups or person.target.unit_ids & wanted)}
 
 
 async def resolve_audience(db, access, data: S.CalloutAudience):
@@ -164,9 +181,9 @@ async def resolve_audience(db, access, data: S.CalloutAudience):
         known = {unit.id: unit for unit in await open_units(db, access.team_id)}
         if any(unit_id not in known for unit_id in data.unit_ids):
             raise HTTPException(422, "Choose units on this team that are not archived.")
-        if data.stages and not A.may_call_whole_team(access):
+        if data.groups and not A.may_call_whole_team(access):
             raise HTTPException(403, "Choose units or people you manage.")
-        units, chosen = await group_members(db, access, team, data.stages, data.unit_ids)
+        units, chosen = await group_members(db, access, team, data.groups, data.unit_ids)
     else:
         if any(mid not in team for mid in data.membership_ids):
             raise HTTPException(422, "Choose people who are on the team.")
@@ -389,7 +406,7 @@ async def callout_response(db, access, callout: Callout, request) -> S.CalloutRe
         if staff:
             rows = callout.recipients.get(row.id, [])
             audience = dict(kind=row.audience_kind, unit_ids=[u["id"] for u in row.audience_units if "id" in u],
-                            stages=[u["stage"] for u in row.audience_units if "stage" in u],
+                            groups=[u["group"] for u in row.audience_units if "group" in u],
                             units=[u["name"] for u in row.audience_units], count=len(rows),
                             people=None if row is callout.current else [
                                 p.identity for p in sorted((people[r.membership_id] for r in rows), key=lambda p: p.order)])
@@ -478,7 +495,7 @@ async def options_response(db, access) -> S.CalloutOptions:
                             .order_by(Net.id.desc()).limit(20))
     return S.CalloutOptions(
         whole_team=whole, units=[S.TeamIdentity(id=unit.id, name=unit.name) for unit in units],
-        people=[S.CalloutOptionPerson(**p.identity, unit_ids=sorted(p.target.unit_ids), stage=p.member.stage)
+        people=[S.CalloutOptionPerson(**p.identity, unit_ids=sorted(p.target.unit_ids), group=p.group)
                 for p in sorted(callable_, key=lambda p: p.order)],
         unit_covers={unit.id: covers[unit.id] for unit in units}, left_out=left_out,
         radio_plans=[S.CalloutOptionPlan(version_id=i, name=name, number=number) for i, name, number in plans],

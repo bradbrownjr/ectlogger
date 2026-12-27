@@ -14,6 +14,7 @@ from app.permissions import is_admin as acts_as_admin
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.audit import record_net_event
+from app.services import section_check_ins
 from app.services.distribution_list import record_distribution_list_change
 from app.models import (
     CheckIn,
@@ -450,6 +451,7 @@ async def get_net(
         is_owner_or_ncs=is_owner_or_ncs,
         current_user_ncs_eligible=current_user_ncs_eligible,
         current_user_logger_eligible=current_user_logger_eligible,
+        section_net=await section_check_ins.section_of(db, net) is not None,
         ncs_callsign=ncs_callsign,
         ncs_name=public_display_name(ncs_name, current_user is not None),
         template_schedule_type=net.template.schedule_type if net.template else None,
@@ -934,8 +936,11 @@ async def _begin_net(net_id: int, current_user: User, db: AsyncSession, *, to_lo
         grid_square=live_location_for_check_in(current_user, ncs_location),
         status=StationStatus.CHECKED_IN,
         checked_in_by_id=current_user.id,
-        is_recheck=False
+        is_recheck=False,
     )
+    # On a section's net, whom this station said it was for last time
+    for field, value in (await section_check_ins.for_new_check_in(db, net, ncs_check_in.callsign, {})).items():
+        setattr(ncs_check_in, field, value)
     db.add(ncs_check_in)
     await db.commit()
     

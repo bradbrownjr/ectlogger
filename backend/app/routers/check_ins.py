@@ -12,7 +12,7 @@ from app.services import section_check_ins
 from app.services.callsign_people import find_user_by_callsign, follow_callsign_correction
 from app.audit import record_net_event
 from app.models import CheckIn, CheckInRevision, CoverageSite, FieldDefinition, Net, NetStatus, User, UserRole, StationStatus, NetRole, Contact, Frequency
-from app.schemas import CheckInCreate, CheckInCreated, CheckInUpdate, CheckInResponse, ExpectedCodeResponse, VerifyIdentityRequest
+from app.schemas import CheckInCreate, CheckInCreated, CheckInUpdate, CheckInResponse, ExpectedCodeResponse, SectionNetChoices, VerifyIdentityRequest
 from app.dependencies import get_current_user, get_current_user_optional
 from app.utils import display_callsign, looks_like_email_or_url
 from app.permissions import (
@@ -941,6 +941,29 @@ async def list_check_ins(
     changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net_id, CheckInRevision.revision > 0)
                                 .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()
     return check_ins_at_revision(check_ins, changes, selected, redact=redact)
+
+
+@router.get("/nets/{net_id}/section-choices", response_model=Optional[SectionNetChoices])
+async def section_net_choices(
+    net_id: int,
+    callsign: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """What the check-in form asks on a section's net: the counties to choose
+    from and, with ?callsign=, what that station said last time. Null on any
+    other net. Signed in only, like checking in."""
+    net = await db.get(Net, net_id)
+    if net is None:
+        raise HTTPException(status_code=404, detail="Net not found")
+    section = await section_check_ins.section_of(db, net)
+    if section is None:
+        return None
+    return {
+        "section": section.name,
+        "counties": await section_check_ins.choices(db, section),
+        "last": await section_check_ins.last_answer(db, section.id, callsign) if callsign else None,
+    }
 
 
 @router.get("/check-ins/{check_in_id}", response_model=CheckInResponse)

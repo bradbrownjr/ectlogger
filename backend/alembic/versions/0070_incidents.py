@@ -59,7 +59,7 @@ def upgrade() -> None:
         _table("incident_periods", _int("incident_id"), _time("starts_at"), _time("ends_at"),
                references={"incident_id": ("incidents", "CASCADE")}, indexes=("incident_id",))
         _table("incident_teams", _int("incident_id"), _int("team_id"), _time("joined_at"), _int("joined_by_id", True),
-               _int("remind_minutes", True), sa.Column("remind_stages", sa.JSON(), nullable=False),
+               _int("remind_minutes", True), sa.Column("remind_groups", sa.JSON(), nullable=False),
                sa.Column("remind_unit_ids", sa.JSON(), nullable=False), _int("version"),
                references={"incident_id": ("incidents", "CASCADE"), "team_id": ("teams", "CASCADE"),
                            "joined_by_id": ("users", "SET NULL")},

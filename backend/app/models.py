@@ -4477,7 +4477,7 @@ class TeamCalloutRevision(Base):
     # Whether an answer to an earlier revision no longer counts as an answer to this one.
     asks_again = Column(Boolean, nullable=False, default=True)
     audience_kind = Column(String(10), nullable=False)  # team, units or people
-    # kind units: the groups, as they were. [{"id", "name"}] for a unit, [{"stage", "name"}] for a stage.
+    # kind units: the groups, as they were. {"id", "name"} for a unit, {"group", "name"} for a kind of member.
     audience_units = Column(JSON, nullable=False, default=list)
     instructions = Column(EncryptedText(TEAM_CALLOUT_PURPOSE), nullable=False)
     answer_by = Column(UTCDateTime)
@@ -4916,7 +4916,7 @@ class IncidentPeriod(Base):
 class IncidentTeam(Base):
     """A team taking part: the one that opened it, and a county that joined.
     Also who that team reminds before each net, chosen by its own leads:
-    remind_stages and remind_unit_ids as a deployment's groups are."""
+    remind_groups and remind_unit_ids, as a deployment is addressed."""
     __tablename__ = "incident_teams"
     __table_args__ = (UniqueConstraint("incident_id", "team_id", name="uq_incident_team"),)
 
@@ -4926,7 +4926,7 @@ class IncidentTeam(Base):
     joined_at = Column(UTCDateTime, nullable=False)
     joined_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     remind_minutes = Column(Integer)  # null: this team reminds nobody
-    remind_stages = Column(JSON, nullable=False, default=list)
+    remind_groups = Column(JSON, nullable=False, default=list)
     remind_unit_ids = Column(JSON, nullable=False, default=list)
     version = Column(Integer, nullable=False, default=1)
 
