@@ -6,6 +6,8 @@ interface Props {
   children: React.ReactNode;
   // Custom message shown in the fallback UI. Defaults to a generic app-level message.
   message?: string;
+  // The message goes away when this changes, such as the page's address.
+  resetKey?: string;
 }
 
 interface State {
@@ -24,6 +26,10 @@ class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('ErrorBoundary caught an unhandled render error:', error, info);
+  }
+
+  componentDidUpdate(previous: Props) {
+    if (this.state.hasError && previous.resetKey !== this.props.resetKey) this.setState({ hasError: false });
   }
 
   render() {

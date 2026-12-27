@@ -99,7 +99,7 @@ Promise<{ parts: BinderPart[]; fallbacks: PdfFallback[] }> {
   }
   const cover = await drawn(() => <BinderCover teamName={team.name} madeAt={made} madeBy={madeBy} leaderCopy={leaderCopy} address={address}
     parts={parts} pageCounts={pageCounts} changes={changes} width={printSize.width} />, false, (element) => captureBookPart(element, { paperSize }));
-  const pdf = makeBook([{ pages: cover, label: `${team.name} · Contents` }, ...book], { below, paperSize });
+  const pdf = await makeBook([{ pages: cover, label: `${team.name} · Contents` }, ...book], { below, paperSize });
   const filename = [pdfFileStem(team.name), 'binder', leaderCopy && 'leader', changes && 'changes', now.toISOString().split('T')[0]].filter(Boolean).join('_');
   let after = cover.length;
   const inserts = order.flatMap((part, i) => {

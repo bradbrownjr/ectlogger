@@ -21,16 +21,8 @@ import CreateSchedule from './pages/CreateSchedule';
 import VerifyMagicLink from './pages/VerifyMagicLink';
 import ConfirmEmailChange from './pages/ConfirmEmailChange';
 import ProviderSignIn from './pages/ProviderSignIn';
-import Admin from './pages/Admin';
 import Profile from './pages/Profile';
-import Statistics from './pages/Statistics';
-import NetStatistics from './pages/NetStatistics';
-import NetReport from './pages/NetReport';
 import DrillPlanPage from './pages/DrillPlan';
-import Ics214Page from './pages/Ics214';
-import Ics309Page from './pages/Ics309';
-import Ics205Page from './pages/Ics205';
-import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import { TextingPrivacy, TextingSignUp, TextingTerms } from './pages/Texting';
 import Support from './pages/Support';
@@ -53,6 +45,18 @@ import TrainingBanner from './components/TrainingBanner';
 import FlashNotice from './components/FlashNotice';
 import ErrorBoundary from './components/ErrorBoundary';
 import { isTabletPath } from './utils/tablet';
+
+// ========== ADMIN, STATISTICS AND REPORT PAGES ==========
+// Few visitors open these, so each one downloads when it is first opened. The
+// charts and the PDF libraries (utils/loadPdfTools.ts) come only with them.
+const Admin = lazy(() => import('./pages/Admin'));
+const Statistics = lazy(() => import('./pages/Statistics'));
+const NetStatistics = lazy(() => import('./pages/NetStatistics'));
+const ScheduleStatistics = lazy(() => import('./pages/ScheduleStatistics'));
+const NetReport = lazy(() => import('./pages/NetReport'));
+const Ics205Page = lazy(() => import('./pages/Ics205'));
+const Ics214Page = lazy(() => import('./pages/Ics214'));
+const Ics309Page = lazy(() => import('./pages/Ics309'));
 
 // ========== TEAMS PAGES ==========
 // About a quarter of the app, so they load when somebody first opens one, not
@@ -284,7 +288,9 @@ const AppRoutes: React.FC = () => {
       <CheckInQueueSender />
       {showChangelog && !isPaneWindow && <ChangelogNotification />}
       <Box component="main" sx={{ flexGrow: 1, bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'auto', minHeight: 0 }}>
-        {/* Shows while the Teams pages download */}
+        {/* A page that can't be downloaded keeps the top bar, and leaving it clears the message */}
+        <ErrorBoundary resetKey={location.pathname} message="This page couldn't be opened. Check your connection, then reload.">
+        {/* Shows while a page downloads */}
         <Suspense fallback={<Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress aria-label="Loading" /></Box>}>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -458,6 +464,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/" element={<Navigate to="/dashboard" />} />
         </Routes>
         </Suspense>
+        </ErrorBoundary>
       </Box>
     </Box>
   );

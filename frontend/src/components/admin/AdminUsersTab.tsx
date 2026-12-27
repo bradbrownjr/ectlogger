@@ -633,8 +633,8 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
       <TableContainer>
         {/* Tighter horizontal padding on non-checkbox cells so this wide table (Name
             through Actions) fits more comfortably in view without shrinking the already-
-            compact checkbox-padding columns (online dot, NCS, subscriber). */}
-        <Table size="small" sx={{ '& .MuiTableCell-root:not(.MuiTableCell-paddingCheckbox)': { px: 0.75 } }}>
+            compact checkbox-padding columns (online dot, NCS, subscriber) by much. */}
+        <Table size="small" sx={{ '& .MuiTableCell-root:not(.MuiTableCell-paddingCheckbox)': { px: 0.75 }, '& .MuiTableCell-root.MuiTableCell-paddingCheckbox': { px: 0.5 } }}>
           <TableHead>
             <TableRow>
               {/* Online status indicator column - sortable */}
@@ -777,7 +777,8 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                       </Tooltip>
                     ) : '-'}
                   </TableCell>
-                  <TableCell>
+                  {/* A long address wraps, or it pushes Delete past the edge */}
+                  <TableCell sx={{ minWidth: 170, overflowWrap: 'anywhere' }}>
                     <Sensitive kind="email" value={user.email} />
                     {/* Shows with the Possible duplicates filter on: which account this one matches, and why */}
                     {showDuplicates && duplicatesOf(user.id).map((pair) => {

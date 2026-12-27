@@ -86,6 +86,7 @@ import { netApi, checkInApi, netRoleApi, templateApi, canHearApi, offNetLogApi }
 import { activeSiteNames, reportingSites } from '../utils/coverageSites';
 import api from '../services/api';
 import { exportPagesToPdf } from '../utils/pdfExport';
+import { fetchPdfToolsEarly } from '../utils/loadPdfTools';
 import ICS309PrintView, { Ics309LogData } from '../components/traffic/print/ICS309PrintView';
 import { exportNetDocPdf } from '../utils/markdownDocsPdf';
 import { useAuth } from '../contexts/AuthContext';
@@ -919,6 +920,14 @@ const NetView: React.FC = () => {
     || !!net?.is_owner_or_ncs
     || (userTrafficRole?.role === 'NCS' && userTrafficRole?.is_active !== false)
     || userTrafficRole?.role === 'LOGGER';
+  // The PDF libraries download with the first PDF. Net control gets them once
+  // the net has settled, so a PDF still works if the connection drops.
+  const isRunningNet = !!canViewNetTraffic && ['active', 'lobby'].includes(net?.status ?? '');
+  useEffect(() => {
+    if (!isRunningNet) return;
+    const timer = setTimeout(fetchPdfToolsEarly, 10_000);
+    return () => clearTimeout(timer);
+  }, [isRunningNet]);
   // Whether the toolbar even offers Traffic. The pane itself is on-demand
   // from there (traffic.open), like Map and Coverage -- it is no longer
   // force-docked whenever the net has traffic turned on.

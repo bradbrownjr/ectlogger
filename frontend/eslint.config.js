@@ -25,6 +25,13 @@ export default tseslint.config(
         selector: 'JSXOpeningElement[name.name="Typography"] > JSXAttribute[name.name="color"] Literal[value=/\\w\\.\\w/]',
         message: 'Typography ignores a dotted color. Use color="textSecondary" or "warning", or sx={{ color: "text.secondary" }}.',
       }],
+      // Large libraries that load with the first PDF, not with the app.
+      'no-restricted-imports': 'off',
+      '@typescript-eslint/no-restricted-imports': ['error', {
+        paths: ['jspdf', 'html2canvas'].map((name) => ({
+          name, allowTypeImports: true, message: 'Use loadPdfTools() from utils/loadPdfTools, or everyone downloads it with the first page.',
+        })),
+      }],
       // Suppress rules that would block CI on pre-existing code patterns.
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',
@@ -34,5 +41,10 @@ export default tseslint.config(
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
     },
+  },
+  {
+    // Loaded on demand themselves, or tests
+    files: ['src/utils/pdfLibraries.ts', 'src/utils/teamPocketNotebook.ts', 'src/**/*.test.ts'],
+    rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
 )
