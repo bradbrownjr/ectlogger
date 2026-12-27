@@ -22,7 +22,7 @@ import ReportPaper from '../../components/report/ReportPaper';
 import { table } from '../../components/teams/report/reportPrint';
 import { incidentApi, sectionNetsApi, type Incident, type IncidentRecord } from '../../services/teamIncidents';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { INCIDENT_KINDS, isPractice, minutesText, NET_STATUS, netsByPeriod, openedLine, periodLabel, REMIND_MINUTES } from '../../utils/incidents';
+import { currentPeriod, INCIDENT_KINDS, isPractice, minutesText, NET_STATUS, netsByPeriod, openedLine, periodLabel, REMIND_MINUTES } from '../../utils/incidents';
 import { exportElementToPdf } from '../../utils/pdfExport';
 import { usePageName } from '../../utils/pageTitle';
 import { teamTime } from '../../utils/tagBoard';
@@ -90,7 +90,9 @@ function IncidentPage({ teamId, incidentId }: { teamId: number; incidentId: numb
     setNotice('Copied. Paste it into a Winlink message or an email.');
   });
   const props = { teamId, incident, onClose: () => setDialog(undefined), onSaved: setIncident, onReload: () => { setDialog(undefined); void load(); } };
-  const board = incident.status?.find((item) => item.period_id === period) ?? incident.status?.[0];
+  // The board on screen, and the one the blank sheet is for.
+  const shownPeriod = period === undefined ? currentPeriod(incident.periods) : period;
+  const board = incident.status?.find((item) => item.period_id === shownPeriod) ?? incident.status?.[0];
 
   return <Stack spacing={2}>
     <TeamTrail />
@@ -147,7 +149,7 @@ function IncidentPage({ teamId, incidentId }: { teamId: number; incidentId: numb
     {incident.status && <Section title={own ? 'County status' : "Your county's status"} actions={own && <>
       {board && <Button variant="outlined" sx={{ minHeight: 44 }} disabled={Boolean(printing)} onClick={() => setPrinting(new Date().toLocaleString())}>Print a blank sheet</Button>}
       {actions.manage && button('questions', 'Questions')}</>}>
-      <StatusBoard teamId={teamId} incident={incident} period={period} onPeriod={setPeriod} onSaved={setIncident} />
+      <StatusBoard teamId={teamId} incident={incident} board={board} onPeriod={setPeriod} onSaved={setIncident} />
     </Section>}
 
     {/* ========== CHECK-INS ========== */}
@@ -180,8 +182,8 @@ function IncidentPage({ teamId, incidentId }: { teamId: number; incidentId: numb
     {printing && board && <Box aria-hidden sx={{ position: 'fixed', top: 0, left: '-10000px', width: 800 }}>
       <ReportPaper id={SHEET_ID}>
         <ReportMasthead eyebrow={isPractice(incident.kind) ? 'EXERCISE · Status by county' : 'Status by county'} title={incident.name} when={periodLabel(incident.periods, board.period_id, zone)} />
-        <Box component="table" sx={{ ...table, tableLayout: 'fixed', '& td, & th': { border: '1px solid #999', p: 0.5, verticalAlign: 'top', overflowWrap: 'anywhere', textAlign: 'left' } }}>
-          <thead><tr><th style={{ width: 110 }}>County</th><th style={{ width: 62 }}>Time</th>{incident.questions?.map(({ question, choices }) => <th key={question}>{question}
+        <Box component="table" sx={{ ...table, tableLayout: 'auto', '& td, & th': { border: '1px solid #999', p: 0.5, verticalAlign: 'top', overflowWrap: 'break-word', textAlign: 'left' }, '& th': { fontSize: 11 } }}>
+          <thead><tr><th style={{ width: 96 }}>County</th><th style={{ width: 48 }}>Time</th>{incident.questions?.map(({ question, choices }, _, all) => <th key={question} style={{ width: `${Math.floor(80 / all.length)}%` }}>{question}
             {choices.length > 0 && <div style={{ fontWeight: 400, fontSize: 10 }}>{choices.join(' / ')}</div>}</th>)}</tr></thead>
           <tbody>{board.counties.map((county) => <tr key={county.county_id} style={{ height: 40 }} data-pdf-avoid-break="true"><td>{county.name}</td><td />{incident.questions?.map(({ question }) => <td key={question} />)}</tr>)}</tbody>
         </Box>

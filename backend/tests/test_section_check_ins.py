@@ -5,7 +5,10 @@ from types import SimpleNamespace
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 
+from app.database import AsyncSessionLocal, get_db
+from app.main import app
 from app.models import CheckIn, Net, NetStatus, StationStatus, Team, TeamSectionCounty, TeamSectionLink
 from app.services import section_check_ins as C, section_participation as P
 from tests.conftest import auth_headers
@@ -19,8 +22,23 @@ def make_net(owner, team_id, name="Section net", ago=1, status=NetStatus.ACTIVE,
     return Net(name=name, owner_id=owner.id, team_id=team_id, status=status, started_at=NOW - timedelta(hours=ago), **more)
 
 
+def _as_production(engine):
+    """Requests here use production's session settings. The test client's own
+    session saves pending changes before each query, which hid a page that
+    came back without the last net just made."""
+    factory = sessionmaker(engine, class_=AsyncSessionLocal.class_,
+                           **{k: v for k, v in AsyncSessionLocal.kw.items() if k != "bind"})
+
+    async def _get_db():
+        async with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = _get_db
+
+
 @pytest_asyncio.fixture
-async def w(db, owner):
+async def w(db, owner, engine, client):
+    _as_production(engine)
     team, member, users, _ = await build(db, owner)
     section_id = await db.scalar(select(TeamSectionLink.section_team_id).where(TeamSectionLink.team_id == team.id))
     pine = TeamSectionCounty(section_team_id=section_id, team_id=team.id, name="Pine County", fields="{}")

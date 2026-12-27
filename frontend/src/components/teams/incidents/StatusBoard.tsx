@@ -8,7 +8,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import MemberDialog from '../MemberDialog';
 import { useManagementData, useManagementMutation } from '../manage/managementRequests';
 import { incidentApi, type Incident, type StatusBoardData, type StatusQuestion } from '../../../services/teamIncidents';
-import { answerTo, boardQuestions, currentPeriod, periodLabel } from '../../../utils/incidents';
+import { answerTo, boardQuestions, periodLabel } from '../../../utils/incidents';
 import { frozenTableProps, frozenTableSx } from '../../../utils/frozenTable';
 import { teamTime } from '../../../utils/tagBoard';
 
@@ -18,17 +18,17 @@ export const NOT_HEARD = 'Not heard';
 // ========== STATUS BOARD ==========
 // What each county last said, for one operational period. A county with no
 // report reads "Not heard": silence is never shown as all is well.
-export default function StatusBoard({ teamId, incident, period, onPeriod, onSaved }: {
-  teamId: number; incident: Incident; period: number | null | undefined; onPeriod: (id: number | null) => void; onSaved: (incident: Incident) => void;
+export default function StatusBoard({ teamId, incident, board, onPeriod, onSaved }: {
+  teamId: number; incident: Incident; board: StatusBoardData | undefined; onPeriod: (id: number | null) => void; onSaved: (incident: Incident) => void;
 }) {
   const [open, setOpen] = useState<number>();
   const [adding, setAdding] = useState<number>();
   const zone = incident.timezone;
   const boards = incident.status ?? [];
-  const wanted = period === undefined ? currentPeriod(incident.periods) : period;
-  const board = boards.find((item) => item.period_id === wanted) ?? boards[0];
   if (!board) return <Typography sx={{ color: 'text.secondary' }}>{incident.own_county_id === null && incident.team.id !== teamId
     ? `Your team isn't on ${incident.team.name}'s list of counties yet. Ask the section to add it.` : 'Add counties to the section first, from Counties.'}</Typography>;
+  // Linked teams the section hasn't put on its list of counties: they count in the totals, but have no row here.
+  const unlisted = incident.participation?.lines.filter((line) => line.listed && line.county_id === null).map((line) => line.name) ?? [];
   const heard = board.counties.filter((county) => county.reports.length > 0);
   const questions = boardQuestions(incident.questions ?? [], board.counties.map((county) => county.reports[0]));
   const may = incident.actions.report_status;
@@ -41,6 +41,7 @@ export default function StatusBoard({ teamId, incident, period, onPeriod, onSave
       {boards.map((item) => <MenuItem key={String(item.period_id)} value={String(item.period_id)}>{periodLabel(incident.periods, item.period_id, zone)}</MenuItem>)}
     </TextField>}
     {board.counties.length > 1 && <Typography>Heard from {heard.length} of {board.counties.length}</Typography>}
+    {unlisted.length > 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>Not on this board: {unlisted.join(', ')}. To add {unlisted.length === 1 ? 'it' : 'them'}, choose the county {unlisted.length === 1 ? 'it covers' : 'each covers'} on the Counties page.</Typography>}
     {/* Desktop table */}
     <TableContainer component={Paper} variant="outlined" {...frozenTableProps} sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
       <Table size="small" aria-label="Status by county">
@@ -48,7 +49,7 @@ export default function StatusBoard({ teamId, incident, period, onPeriod, onSave
         <TableBody>{board.counties.map((item) => { const latest = item.reports[0]; return <TableRow key={item.county_id}>
           <TableCell scope="row" role="rowheader" sx={{ minWidth: 150 }}>{open44(item, latest ? 'reports' : NOT_HEARD)}</TableCell>
           <TableCell sx={{ whiteSpace: 'nowrap' }}>{latest ? teamTime(latest.reported_at, zone) : <Chip size="small" variant="outlined" color="warning" label={NOT_HEARD} />}</TableCell>
-          {questions.map((question) => <TableCell key={question} sx={{ overflowWrap: 'anywhere', minWidth: 90 }}>{answerTo(latest, question)}</TableCell>)}
+          {questions.map((question) => <TableCell key={question} sx={{ overflowWrap: 'break-word', minWidth: 100 }}>{answerTo(latest, question)}</TableCell>)}
         </TableRow>; })}</TableBody>
       </Table>
     </TableContainer>
@@ -68,7 +69,7 @@ export default function StatusBoard({ teamId, incident, period, onPeriod, onSave
         {county.reports.map((report, index) => <Box key={report.id}>
           <Typography sx={{ fontWeight: 600 }}>{teamTime(report.reported_at, zone)}{index > 0 && ' (earlier)'}</Typography>
           {report.answers.map((answer) => <Typography key={answer.question} variant="body2">{answer.question}: {answer.answer}</Typography>)}
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{[report.reported_by && `From ${report.reported_by}`, report.entered_by && `entered by ${report.entered_by}`].filter(Boolean).join(', ')}</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{[report.reported_by && `From ${report.reported_by}`, report.entered_by && `Entered by ${report.entered_by}`].filter(Boolean).join('. ')}</Typography>
         </Box>)}
       </Stack></DialogContent>
       <DialogActions>

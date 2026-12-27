@@ -59,7 +59,7 @@ function SectionNetField<T extends Represents & { callsign?: string }>({ netId, 
             {...params}
             placeholder={last ? `${last} (last time)` : textFieldProps?.placeholder}
             helperText={textFieldProps?.label && last ? `Last time: ${last}. Used unless you change it.` : textFieldProps?.helperText}
-            slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, ...textFieldProps?.slotProps?.htmlInput, maxLength: 200 } }}
+            slotProps={{ ...params.slotProps, htmlInput: { 'aria-label': textFieldProps?.label ? undefined : 'Checking in for', ...params.slotProps.htmlInput, ...textFieldProps?.slotProps?.htmlInput, maxLength: 200 } }}
           />
         )}
       />

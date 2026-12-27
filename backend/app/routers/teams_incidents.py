@@ -31,6 +31,7 @@ async def _writing(db, team_id, user, incident_id, *, own=False, closed_too=Fals
 
 
 async def _shown(db, team, access, user, incident):
+    await db.flush()  # the page is read back with queries, and sessions here don't flush by themselves
     data = await I.detail(db, team, access, user, incident)
     A.note_support_read(db, access, user, team, "incident", rule=A.may_see_incidents)
     await db.commit()

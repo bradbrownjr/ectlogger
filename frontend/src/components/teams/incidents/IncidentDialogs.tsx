@@ -121,7 +121,7 @@ export function CreateNetsDialog({ teamId, incident, onClose, onSaved, onReload 
           {Array.from({ length: 24 }, (_, index) => <MenuItem key={index} value={index + 1}>{index + 1}</MenuItem>)}
         </TextField>
       </Box>
-      {starts.length > 0 && <Typography variant="body2">{starts.map((at) => teamTime(at, zone)).join(' · ')}</Typography>}
+      {starts.length > 0 && <Typography variant="body2">{/* The date shows where the day changes. */}{starts.map((at, index) => teamTime(at, zone, index ? new Date(starts[index - 1]) : new Date(0))).join(' · ')}</Typography>}
       {note('Each net waits to be started, and whoever runs it takes net control then.')}
     </>}
   </MemberDialog>;
@@ -170,13 +170,13 @@ export function RemindersDialog({ teamId, incident, onClose, onSaved, onReload }
     <TextField select label="When" value={minutes} disabled={!on} fullWidth onChange={(e) => setMinutes(Number(e.target.value))}>
       {REMIND_MINUTES.map((value) => <MenuItem key={value} value={value}>{minutesText(value)}</MenuItem>)}
     </TextField>
-    {!on && note('Nobody is chosen, so your team sends no reminders.')}
+    {!on && note('With nobody chosen, your team sends no reminders.')}
   </MemberDialog>;
 }
 
 export function remindersLine(incident: Incident, unitsCount = incident.reminders?.unit_ids.length ?? 0) {
   const saved = incident.reminders;
-  if (!saved?.minutes) return 'Your team reminds nobody.';
+  if (!saved?.minutes) return 'Your team sends no reminders for this incident.';
   const who = [...saved.groups.map((group) => MEMBER_GROUPS[group]), unitsCount > 0 && (unitsCount === 1 ? '1 unit' : `${unitsCount} units`)].filter(Boolean).join(', ');
   return `${who}: ${minutesText(saved.minutes)} each net. Reaches ${saved.people === 1 ? '1 person' : `${saved.people ?? 0} people`} by email.`;
 }
