@@ -28,11 +28,12 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import RssFeedIcon from '@mui/icons-material/RssFeed';
-import jsPDF from 'jspdf';
+import type { jsPDF } from 'jspdf';
 import { useAuth } from '../contexts/AuthContext';
 import api, { BACKEND_ORIGIN } from '../services/api';
 import changelogData from '../changelog.json';
 import { DOCS_ORIGIN } from '../utils/docsLinks';
+import { loadPdfTools } from '../utils/loadPdfTools';
 import { majorToAnnounce } from '../utils/changelogRelease';
 import MajorReleaseNotice, { shimmer } from './MajorReleaseNotice';
 import { attention } from '../utils/motion';
@@ -442,6 +443,7 @@ const ChangelogNotification: React.FC = () => {
     groups: { date: string; versions: string[]; sections: ChangelogSection[] }[],
     title: string,
   ): Promise<jsPDF> => {
+    const { jsPDF } = await loadPdfTools();
     const pdf = new jsPDF({ unit: 'pt', format: 'letter' });
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();

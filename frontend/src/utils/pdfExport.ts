@@ -13,8 +13,8 @@
  * long, phone-shaped strip.
  */
 
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import type { jsPDF } from 'jspdf';
+import { loadPdfTools } from './loadPdfTools';
 import { PRINT_PAGE_WIDTH, RUNNING_FOOTER_MM } from '../components/traffic/print/printStyles';
 import { DARK_TILE_LAYER_CLASS } from './mapTiles';
 
@@ -604,8 +604,9 @@ const waitForMapTiles = async (element: HTMLElement): Promise<void> => {
  * or narrower to fit the page. Returns the pictures in document order (null
  * where a map couldn't be captured, which then stays as it was).
  */
-const captureMaps = async (element: HTMLElement, scale: number): Promise<(string | null)[]> =>
-  Promise.all(
+const captureMaps = async (element: HTMLElement, scale: number): Promise<(string | null)[]> => {
+  const { html2canvas } = await loadPdfTools();
+  return Promise.all(
     Array.from(element.querySelectorAll('.leaflet-container'), async (map) => {
       try {
         const canvas = await html2canvas(map as HTMLElement, {
@@ -622,6 +623,7 @@ const captureMaps = async (element: HTMLElement, scale: number): Promise<(string
       }
     })
   );
+};
 
 interface PageLayout {
   /** Vertical extents (canvas px) of rows and other blocks a page cut must not split. */
@@ -696,6 +698,7 @@ const captureElementAsCanvas = async (
   captureMode: 'clone' | 'live' = 'clone',
   layoutWidth?: number
 ): Promise<CapturedElement> => {
+  const { html2canvas } = await loadPdfTools();
   await waitForMapTiles(element);
   if (captureMode === 'live') {
     const canvas = await html2canvas(element, html2canvasOptions(scale));
@@ -886,6 +889,7 @@ export const exportToPdf = async (
   } = options;
 
   try {
+    const { jsPDF } = await loadPdfTools();
     const pdf = new jsPDF({
       orientation,
       unit: 'mm',
@@ -1091,6 +1095,7 @@ export const exportPagesToPdf = async (
   const pages = Array.from(root.querySelectorAll<HTMLElement>('[data-pdf-page]'));
   if (pages.length === 0) throw new Error(`No pages inside "${elementId}"`);
   const { filename, addTimestamp = true, scale = 2, margin = 10, orientation = 'portrait' } = options;
+  const { jsPDF } = await loadPdfTools();
   const pdf = new jsPDF({ orientation, unit: 'mm', format: 'letter' });
   const paperWidth = orientation === 'portrait' ? LETTER_MM.width : LETTER_MM.height;
   const paperHeight = orientation === 'portrait' ? LETTER_MM.height : LETTER_MM.width;
@@ -1147,7 +1152,8 @@ export const captureBookPart = async (
 };
 
 /** Draw the generated sheets and their running footers. An uploaded PDF follows its title sheet. */
-export const makeBook = (parts: BookPart[], { below, paperSize = 'letter' }: { below: string; paperSize?: BookPaper }): jsPDF => {
+export const makeBook = async (parts: BookPart[], { below, paperSize = 'letter' }: { below: string; paperSize?: BookPaper }): Promise<jsPDF> => {
+  const { jsPDF } = await loadPdfTools();
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: paperSize });
   placePages(pdf, parts.flatMap((part) => part.pages), BOOK_MARGIN_MM);
   const paper = bookPaper(paperSize);

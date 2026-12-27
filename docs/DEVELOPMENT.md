@@ -2138,9 +2138,21 @@ file the first time somebody opens one. They are about a quarter of the app
 A new Teams page goes in `index.ts` and gets a `teamsPage('Name')` line in
 `App.tsx`; importing it directly puts it back in everyone's first download.
 
+The same goes for the other pages few people open: Admin, the three statistics
+pages, the net report, and ICS-205, 214 and 309 (`lazy()` lines in `App.tsx`).
+The charts (recharts) come with them. jsPDF and html2canvas load with the first
+PDF or image somebody saves, through `utils/loadPdfTools.ts`; eslint refuses a
+direct import. With all of that the first download is 718 KB compressed instead
+of 1,084 KB (2026-12-26). Net control's browser fetches the PDF libraries 10
+seconds after an open net loads, so a PDF still saves if the connection drops.
+
 A release deletes the old files, so a tab open from before it can ask for one
-that is gone. `utils/reloadOnMissingFile.ts` reloads the page when Vite reports
-that (`vite:preloadError`), at most once a minute.
+that is gone. `utils/reloadOnMissingFile.ts` answers Vite's `vite:preloadError`:
+it reloads the page only when `version.json` says the server is on another build,
+at most once a minute. The same event comes when the connection drops, and a
+reload then would lose the net on the screen. A page that can't be downloaded
+shows a message under the top bar, and going to another page clears it
+(`ErrorBoundary` `resetKey`).
 
 ## Team binder PDFs
 
