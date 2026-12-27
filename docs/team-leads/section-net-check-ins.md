@@ -45,6 +45,6 @@ If a station's county changes during a net, its last answer on that net counts. 
 
 ## What a county team sees
 
-A team linked to a section has **Section net check-ins** under **All areas**: the section's nets, and who checked in on each for that county. It doesn't show the other counties.
+A team linked to a section has **Section net check-ins** under **Activities**: the section's nets, and who checked in on each for that county. It doesn't show the other counties.
 
 See [Incidents](/docs/team-leads/incidents/) to keep the nets of one storm or drill together.
