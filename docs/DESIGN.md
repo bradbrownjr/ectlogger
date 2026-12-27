@@ -1259,7 +1259,7 @@ Never use `size="small"` for primary actions accessible from a net view.
 
 ### Panels follow their own width
 
-A panel can be docked, floating or in its own window, so the screen's width says little about its room. Inside one, use a container query: `containerType: 'inline-size'` on the panel's wrapper, and `'@container (max-width: 560px)'` in the `sx` of something inside it. In the check-in list the legend stays on one scrolling line at 700 px or less, and the Actions column scrolls with its row at 560 px or less, where it would cover the callsigns. The entry boxes need no query: they wrap onto a second line before they get too narrow to read.
+A panel can be docked, floating or in its own window, so the screen's width says little about its room. Inside one, use a container query: `containerType: 'inline-size'` on the panel's wrapper, and `'@container (max-width: 560px)'` in the `sx` of something inside it. In the check-in list the legend stays on one scrolling line at 700 px or less, and the Actions column stays pinned at every width, because net control works the list from it. At 560 px or less the cells tighten, and at 440 px or less the buttons stack three across, so the column doesn't cover the status or callsign. Never let the Actions column scroll away. The entry boxes need no query: they wrap onto a second line before they get too narrow to read.
 
 ### Breakpoints in use
 The app uses MUI's default breakpoints (`xs: 0, sm: 600, md: 900, lg: 1200`).
