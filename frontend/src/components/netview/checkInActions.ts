@@ -5,6 +5,7 @@ import api from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { DETAIL_FIELDS, isFieldShown, withOnlyShownFields } from '../../utils/checkInFields';
 import { keepsSavedLocation, placeChoice } from '../../utils/stationPlace';
+import { representsEdit, representsOf } from '../../utils/sectionNet';
 import { withCheckIn } from '../../utils/checkInList';
 import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
 import { sendOrQueue, waitingCheckIns } from '../../utils/checkInQueue';
@@ -432,6 +433,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       // The Site cell (nets with sites); saved only if the place changed.
       coverage_site_id: checkIn.coverage_site_id ?? null,
       operating_position: checkIn.operating_position || '',
+      ...representsOf(checkIn),
       status: checkIn.status,
       // The frequency editor under the row (multi-frequency nets)
       frequency_id: checkIn.frequency_id ?? null,
@@ -468,6 +470,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
         ...((inlineEditValues.frequency_id ?? null) !== (checkIn.frequency_id ?? null)
           ? { frequency_id: inlineEditValues.frequency_id ?? null } : {}),
         ...placeEdit(checkIn, inlineEditValues),
+        ...representsEdit(checkIn, inlineEditValues),
       }, net?.field_config));
       setInlineEditingId(null);
       setInlineEditValues({});

@@ -225,6 +225,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                       <CheckInHeading field="status" listOrder={listOrder}>Status</CheckInHeading>
                       <CheckInHeading field="callsign" listOrder={listOrder}>Callsign *</CheckInHeading>
                       {net?.field_config?.name?.enabled && <CheckInHeading field="name" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'name')} {net.field_config.name.required && '*'}</CheckInHeading>}
+                      {net?.section_net && <CheckInHeading field="represents" listOrder={listOrder}>For</CheckInHeading>}
                       {showSite && <CheckInHeading field="site" listOrder={listOrder}>Site</CheckInHeading>}
                       {net?.field_config?.location?.enabled && <CheckInHeading field="location" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'location')} {net.field_config.location.required && '*'}</CheckInHeading>}
                       {/* Spotter # through Notes, as the net has them on (utils/checkInFields.ts) */}

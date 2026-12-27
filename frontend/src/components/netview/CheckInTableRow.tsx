@@ -33,6 +33,8 @@ import { inPersonRowTint, STATUS_SELECT_VALUES } from './checkInStatusHelpers';
 import { sneakInFade, SNEAK_IN_HIGHLIGHT_MS } from './sneakInHighlight';
 import CheckInLocation from './CheckInLocation';
 import SiteField, { netHasSites } from './SiteField';
+import SectionNetField from './SectionNetField';
+import { representsText } from '../../utils/sectionNet';
 import { CoverageSite } from '../../utils/coverageSites';
 import { placeChoice, placeChoiceLabel } from '../../utils/stationPlace';
 import HandRaisedIndicator from './HandRaisedIndicator';
@@ -254,6 +256,7 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
   const rowSlots = actionSlotsFor(checkIn, { net, user, canManage, canReportCanHear, canEditOwn: !!onEditOwnCheckIn });
   let columnCount = 5; // #, Status, Callsign, Time, Actions (merged with pop-out icon column)
   if (net?.field_config?.name?.enabled) columnCount++;
+  if (net?.section_net) columnCount++;
   if (showSite) columnCount++;
   if (net?.field_config?.location?.enabled) columnCount++;
   columnCount += detailFields.length;
@@ -571,6 +574,28 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
                 />
               </Tooltip>
             ) : <><RevisionOriginal row={checkIn} path={['name']} enabled={showRevision} />{checkIn.name}</>}
+          </TableCell>
+        )}
+        {/* Whom it is for - inline editable (a section's nets only) */}
+        {net?.section_net && (
+          <TableCell data-field="represents" sx={{ minWidth: isInlineEditing ? 170 : undefined }}>
+            {isInlineEditing && onInlineValuesChange ? (
+              <SectionNetField
+                netId={net.id}
+                form={inlineEditValues}
+                setForm={onInlineValuesChange}
+                editing
+                textFieldProps={{
+                  size: 'small',
+                  placeholder: 'Checking in for',
+                  autoFocus: inlineEditFocusField === 'represents',
+                  onBlur: handleInlineBlur,
+                  onKeyDown: (e) => { if (!e.defaultPrevented) handleInlineKeyDown(e); },
+                  slotProps: { htmlInput: { style: { padding: '4px 8px' } } },
+                  fullWidth: true,
+                }}
+              />
+            ) : <><RevisionProjected row={checkIn} enabled={showRevision} project={(row) => representsText(row as any)} />{representsText(checkIn)}</>}
           </TableCell>
         )}
         {/* Site cell - inline editable (nets with sites only) */}

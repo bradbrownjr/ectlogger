@@ -23,6 +23,8 @@ import { looksLikeEmailOrUrl, NAME_FIELD_EMAIL_WARNING, FIELD_SPAM_WARNING } fro
 import api from '../../services/api';
 import { DETAIL_FIELDS, MULTILINE_FIELDS, fieldLabel, isFieldShown, shownDetailFields } from '../../utils/checkInFields';
 import SiteField, { netHasSites } from './SiteField';
+import SectionNetField from './SectionNetField';
+import type { RepresentsAs } from '../../utils/sectionNet';
 import type { CoverageSite } from '../../utils/coverageSites';
 import { PARTICIPANTS_ONLY_HINT } from './ParticipantsOnlyChip';
 import CustomFieldInput, { type CustomFieldDefinition } from './CustomFieldInput';
@@ -69,6 +71,11 @@ export interface CheckInFormState {
   // (SiteField, utils/stationPlace.ts). Absent otherwise.
   coverage_site_id?: number | null;
   operating_position?: string | null;
+  // Whom it is for, on a section's net (SectionNetField). Absent otherwise.
+  represents?: string | null;
+  represents_county_id?: number | null;
+  represents_as?: RepresentsAs | null;
+  represents_remote?: boolean | null;
 }
 
 interface CheckInFormDialogProps {
@@ -114,6 +121,8 @@ interface CheckInFormDialogProps {
   coverageSites?: CoverageSite[];
   // The station's usual town, which picking Home in the Site box fills in.
   savedTown?: string;
+  // A section's net (net.section_net), which asks whom the station is checking in for.
+  sectionNetId?: number;
 }
 
 const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
@@ -139,6 +148,7 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
   pollResponses,
   coverageSites = [],
   savedTown,
+  sectionNetId,
 }) => {
   // A built-in field's label, as the admin named it.
   const labelOf = (name: string) => fieldLabel(fieldDefinitions, name);
@@ -251,6 +261,16 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
               required={fieldConfig.name.required}
               error={isSpammy('name', checkInForm.name)}
               helperText={isSpammy('name', checkInForm.name) ? NAME_FIELD_EMAIL_WARNING : undefined}
+            />
+          )}
+
+          {sectionNetId !== undefined && (
+            <SectionNetField
+              netId={sectionNetId}
+              form={checkInForm}
+              setForm={setCheckInForm}
+              editing={mode === 'edit'}
+              textFieldProps={{ label: 'Checking in for', fullWidth: true, helperText: 'A county or agency, or General for yourself' }}
             />
           )}
 

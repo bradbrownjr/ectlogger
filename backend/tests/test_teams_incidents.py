@@ -132,6 +132,20 @@ async def test_a_days_nets_in_one_step(client, db, i, schedule):
     assert (await call(client, "POST", i.here + "/nets", i.lead, body)).status_code == 403
 
 
+async def test_a_net_with_no_time_yet(client, db, i):
+    """A draft made by hand may have no start time. It attaches, and is listed last."""
+    draft, planned = [Net(name=name, owner_id=i.lead.id, team_id=i.section, status=NetStatus.DRAFT, scheduled_start_time=at)
+                      for name, at in (("Someday", None), ("Tonight", NOW + timedelta(hours=3)))]
+    db.add_all([draft, planned])
+    await db.commit()
+    offered = (await ok(client, "GET", i.here + "/options", i.lead))["records"]
+    assert next(row for row in offered if row["name"] == "Someday")["starts_at"] is None
+    await attach(client, i, draft)
+    page = await attach(client, i, planned)
+    assert [(net["name"], net["period_id"]) for net in page["nets"]] == [("Tonight", None), ("Someday", None)]
+    assert page["nets"][1]["starts_at"] is None
+
+
 async def test_only_the_teams_own_records_attach(client, db, i):
     link = {"kind": "net", "id": i.plain.id, "attached": True}
     assert (await call(client, "POST", i.here + "/links", i.lead, link)).status_code == 404

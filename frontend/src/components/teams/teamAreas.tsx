@@ -19,6 +19,8 @@ import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import GroupsIcon from '@mui/icons-material/Groups';
 import HistoryIcon from '@mui/icons-material/History';
+import PodcastsIcon from '@mui/icons-material/Podcasts';
+import StormIcon from '@mui/icons-material/Storm';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import type { TeamDetail } from '../../services/api';
 import type { CalloutList } from '../../services/teamCallouts';
@@ -65,6 +67,8 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
     a.see_counties && area('section-report', 'Section report', <SummarizeOutlinedIcon />, "The counties' month, for ARRL Form 4"),
     team.kind === 'section' && a.see_section_meeting_attendance &&
       area('meeting-attendance', 'Meeting attendance', <ChecklistIcon />, 'County representation at section meetings'),
+    team.kind === 'section' && a.see_section_check_ins &&
+      area('net-check-ins', 'Net check-ins', <PodcastsIcon />, 'Who checked in for each county'),
     team.kind === 'section' && a.see_section_capabilities &&
       area('capabilities', 'Capabilities', <SettingsInputAntennaIcon />, 'What each county can do by radio'),
     { label: 'Activities', icon: <HowToRegOutlinedIcon />, keep: 4, menu: [
@@ -73,7 +77,9 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
       a.see_tag_boards && area(`activities#${activitySections.past}`, 'Past activities', <HistoryIcon />, summaries.past),
       summaries.callouts && (summaries.callouts.sees_all || summaries.callouts.callouts.length > 0) &&
         area('deployments', 'Deployments', <CampaignOutlinedIcon />, calloutsTileText(summaries.callouts)),
+      a.see_incidents && area('incidents', 'Incidents', <StormIcon />, 'Nets, status and reminders for a storm or drill'),
       a.see_exercises && area('exercises', 'Exercises', <FlagOutlinedIcon />, 'Drills and other exercises, by year'),
+      team.section && a.see_members_view && area('net-check-ins', 'Section net check-ins', <PodcastsIcon />, `Your county on ${team.section.name}'s nets`),
       a.see_members_view && area('open-actions', 'Open actions', <AssignmentTurnedInOutlinedIcon />, summaries.openActions ?? openActionsTileText(undefined)),
       a.see_hours && area('hours', 'Hours', <ScheduleIcon />, hoursTileText(team.stats)),
     ] },

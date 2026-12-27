@@ -1144,6 +1144,8 @@ export interface TeamActions {
   see_counties: boolean;
   see_section_meeting_attendance?: boolean;
   see_section_capabilities?: boolean;
+  see_section_check_ins?: boolean;
+  see_incidents?: boolean;
   see_section_calendar?: boolean;
   // Sent on the team page: the year's exercises (services/teamExercises.ts).
   see_exercises?: boolean;

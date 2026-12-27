@@ -1,3 +1,4 @@
+import { representsText } from '../../utils/sectionNet';
 import { CoverageSite } from '../../utils/coverageSites';
 import { placeChoiceLabel } from '../../utils/stationPlace';
 import RevisionProjected from './RevisionProjected';
@@ -327,6 +328,7 @@ const CheckInMobileRow: React.FC<CheckInMobileRowProps> = ({
         {group.rows.some((r) => unconfirmedCheckInIds?.has(r.id)) && <StayNotConfirmed onOpen={onFixCheckOuts} />}
       </TableCell>
       {net?.field_config?.name?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['name']} enabled={showRevision} />{checkIn.name}</TableCell>}
+      {net?.section_net && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionProjected row={checkIn} enabled={showRevision} project={(row) => representsText(row as any)} />{representsText(checkIn)}</TableCell>}
       {net?.field_config?.location?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['location']} enabled={showRevision} /><RevisionOriginal row={checkIn} path={['grid_square']} enabled={showRevision} /><CheckInLocation location={checkIn.location} gridSquare={checkIn.grid_square} /></TableCell>}
       {shownDetailFields(net?.field_config).map((field) => (
         <TableCell key={field} sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={[field]} enabled={showRevision} />{checkIn[field]}</TableCell>

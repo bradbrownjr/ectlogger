@@ -52,7 +52,7 @@ describe('deployment words', () => {
   });
 
   it('says who it went to', () => {
-    const audience = { unit_ids: [], units: ['North', 'South'], count: 1, people: null };
+    const audience = { unit_ids: [], groups: [], units: ['North', 'South'], count: 1, people: null };
     expect(audienceText({ ...audience, kind: 'team', count: 12 })).toBe('The whole team, 12 people');
     expect(audienceText({ ...audience, kind: 'units' })).toBe('North, South, 1 person');
     expect(audienceText({ ...audience, kind: 'people' })).toBe('Picked by name, 1 person');

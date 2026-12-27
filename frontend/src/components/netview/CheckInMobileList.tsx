@@ -82,7 +82,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   const showActions = canManage || showCanHear;
   // Every column, for the channels and timeline row under a station.
   const columnCount = 4 + (net?.field_config?.name?.enabled ? 1 : 0) + (net?.field_config?.location?.enabled ? 1 : 0)
-    + shownDetailFields(net?.field_config).length + getEnabledCustomFields().length
+    + (net?.section_net ? 1 : 0) + shownDetailFields(net?.field_config).length + getEnabledCustomFields().length
     + (net?.topic_of_week_enabled ? 1 : 0) + (net?.poll_enabled ? 1 : 0) + (showRelayedBy ? 1 : 0) + (showActions ? 1 : 0);
   // Which stations have their timeline open, by station key.
   const [openTimelines, setOpenTimelines] = useState<Set<string>>(new Set());
@@ -166,6 +166,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
             <CheckInHeading field="status" listOrder={listOrder}>Status</CheckInHeading>
             <CheckInHeading field="callsign" listOrder={listOrder}>Callsign *</CheckInHeading>
             {net?.field_config?.name?.enabled && <CheckInHeading field="name" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'name')} {net.field_config.name.required && '*'}</CheckInHeading>}
+            {net?.section_net && <CheckInHeading field="represents" listOrder={listOrder}>For</CheckInHeading>}
             {net?.field_config?.location?.enabled && <CheckInHeading field="location" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'location')} {net.field_config.location.required && '*'}</CheckInHeading>}
             {/* Spotter # through Notes, as the net has them on (utils/checkInFields.ts) */}
             {shownDetailFields(net?.field_config).map((field) => (

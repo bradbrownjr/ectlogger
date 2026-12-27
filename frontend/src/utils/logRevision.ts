@@ -46,6 +46,7 @@ const CHECK_IN_FIELDS = [
   'callsign', 'name', 'location', 'grid_square', 'skywarn_number', 'weather_observation',
   'power_source', 'power', 'feedback', 'notes', 'relayed_by', 'topic_response', 'poll_response',
   'status', 'frequency_id', 'available_frequencies', 'operating_position', 'coverage_site_id',
+  'represents', 'represents_as', 'represents_remote',
   'checked_in_at', 'checked_out_at', 'time_not_recorded', 'in_person',
 ];
 

@@ -98,8 +98,10 @@ async def periods_of(db, incident_id):
 
 
 def net_time(net):
-    """When a net counts from: its start, or the time it is planned for."""
-    return as_utc(net.started_at or net.scheduled_start_time)
+    """When a net counts from: its start, or the time it is planned for. A
+    draft may have neither."""
+    at = net.started_at or net.scheduled_start_time
+    return as_utc(at) if at else None
 
 
 def period_at(periods, at):

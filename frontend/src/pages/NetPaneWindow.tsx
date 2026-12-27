@@ -36,6 +36,7 @@ import { useUnconfirmedStays } from '../hooks/useLongStays';
 import { unconfirmedIds } from '../utils/longStays';
 import { useSiteCoverage } from '../hooks/useSiteCoverage';
 import SiteField, { netHasSites } from '../components/netview/SiteField';
+import SectionNetField from '../components/netview/SectionNetField';
 import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
 import { getCheckInActions, type CheckInActions, type LookupFilled } from '../components/netview/checkInActions';
 import { useCheckInListData } from '../hooks/useCheckInListData';
@@ -555,6 +556,12 @@ const NetPaneWindow: React.FC = () => {
             />
             {net?.field_config?.name?.enabled && (
               <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
+            )}
+            {/* Whom it is for, on a section's net */}
+            {net?.section_net && (
+              <Box sx={{ width: 190 }}>
+                <SectionNetField netId={net.id} form={checkInForm} setForm={setCheckInForm} textFieldProps={{ size: 'small', placeholder: 'Checking in for', fullWidth: true }} />
+              </Box>
             )}
             {/* Site, ahead of Location, on a net with sites */}
             {netHasSites(siteCoverage.sites) && (

@@ -71,6 +71,7 @@ const EditOwnCheckInDialog: React.FC<EditOwnCheckInDialogProps> = ({
       pollResponses={pollResponses}
       coverageSites={coverageSites}
       savedTown={savedTown}
+      sectionNetId={net?.section_net ? net.id : undefined}
     />
   );
 };

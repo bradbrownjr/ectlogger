@@ -1,7 +1,7 @@
-import { useEffect, useState, type HTMLAttributes, type Key } from 'react';
+import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Container, FormControl, FormControlLabel, FormLabel, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container, FormControl, FormControlLabel, FormLabel, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
 import TeamTrail from '../../components/teams/TeamTrail';
 import FoldingFormSection from '../../components/forms/FoldingFormSection';
@@ -9,6 +9,7 @@ import TeamError from '../../components/teams/TeamError';
 import AlsoText from '../../components/teams/callouts/AlsoText';
 import { LinkFields } from '../../components/teams/callouts/CalloutDialogs';
 import { ExerciseBanner } from '../../components/teams/callouts/CalloutNotice';
+import GroupsField from '../../components/teams/GroupsField';
 import PeoplePicker from '../../components/teams/callouts/PeoplePicker';
 import { RequestFields } from '../../components/teams/callouts/ServiceRequest';
 import { ManagementButton } from '../../components/teams/manage/ManagementControls';
@@ -16,6 +17,7 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamCalloutApi, type AudienceKind, type Callout, type CalloutOptions, type CalloutStage } from '../../services/teamCallouts';
+import type { MemberGroup } from '../../services/teamIncidents';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { chosenIds, EMPTY_REQUEST, leftOutText, OPEN_STAGES, requestInput, requestIsBlank, STAGES, wallTime, zoneNote, type RequestDraft } from '../../utils/callouts';
 import { instant } from '../../utils/tagBoard';
@@ -26,12 +28,12 @@ interface Draft {
   title: string; stage: CalloutStage; program: string; instructions: string;
   /** 'same' keeps the people already on it. */
   audience: AudienceKind | 'same' | '';
-  units: number[]; people: number[];
+  groups: MemberGroup[]; units: number[]; people: number[];
   answer_by: string; valid_until: string; next_update_at: string;
   plan: string; activity: string; net: string;
 }
 const NEW: Draft = {
-  exercise: '', title: '', stage: 'standby', program: '', instructions: '', audience: '', units: [], people: [],
+  exercise: '', title: '', stage: 'standby', program: '', instructions: '', audience: '', groups: [], units: [], people: [],
   answer_by: '', valid_until: '', next_update_at: '', plan: '', activity: '', net: '',
 };
 
@@ -66,7 +68,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
       }
       setCallout(saved.data);
       setDraft({ ...NEW, exercise: exercise ? 'exercise' : 'real', title: revision.title, stage: revision.stage === 'closed' ? 'standby' : revision.stage,
-        program: revision.program ?? '', instructions: revision.instructions, audience: 'same', units: revision.audience?.unit_ids ?? [],
+        program: revision.program ?? '', instructions: revision.instructions, audience: 'same', groups: revision.audience?.groups ?? [], units: revision.audience?.unit_ids ?? [],
         answer_by: wallTime(revision.answer_by, zone), valid_until: wallTime(revision.valid_until, zone), next_update_at: wallTime(revision.next_update_at, zone),
         plan: revision.radio_plan?.version_id.toString() ?? '' });
     }).catch((err) => {
@@ -94,13 +96,13 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
     inputLabel: { shrink: true }
   }} />;
 
-  const chosen = options && draft.audience && draft.audience !== 'same' ? chosenIds(options, draft.audience, draft.units, draft.people) : undefined;
+  const chosen = options && draft.audience && draft.audience !== 'same' ? chosenIds(options, draft.audience, draft.units, draft.people, draft.groups) : undefined;
   const problem = !draft.exercise ? 'Choose whether this is real or an exercise.' : !draft.title.trim() ? 'Enter a title.'
     : !draft.instructions.trim() ? 'Say what people are asked to do.' : !draft.audience ? 'Choose who this goes to.'
       : chosen && !chosen.length ? 'Nobody is in that choice yet.' : '';
 
   const audienceInput = (kind: AudienceKind | 'same') =>
-    kind === 'same' ? null : { kind, unit_ids: kind === 'units' ? draft.units : [], membership_ids: kind === 'people' ? draft.people : [] };
+    kind === 'same' ? null : { kind, groups: kind === 'units' ? draft.groups : [], unit_ids: kind === 'units' ? draft.units : [], membership_ids: kind === 'people' ? draft.people : [] };
   const save = () => {
     setTried(true);
     const { audience: kind } = draft;
@@ -172,16 +174,12 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
             <RadioGroup value={draft.audience} onChange={(e) => set({ audience: e.target.value as Draft['audience'] })}>
               {callout && <FormControlLabel value="same" control={<Radio />} label={`The ${callout.people?.length ?? 0} already on it`} sx={{ minHeight: 44 }} />}
               {options.whole_team && <FormControlLabel value="team" control={<Radio />} label="The whole team" sx={{ minHeight: 44 }} />}
-              {options.units.length > 0 && <FormControlLabel value="units" control={<Radio />} label="Units" sx={{ minHeight: 44 }} />}
+              {(options.whole_team || options.units.length > 0) && <FormControlLabel value="units" control={<Radio />} label={options.whole_team ? 'Kinds of member or units' : 'Units'} sx={{ minHeight: 44 }} />}
               <FormControlLabel value="people" control={<Radio />} label="People you pick" sx={{ minHeight: 44 }} />
             </RadioGroup>
           </FormControl>
-          {draft.audience === 'units' && <Autocomplete multiple disableCloseOnSelect options={options.units} value={options.units.filter((unit) => draft.units.includes(unit.id))}
-            getOptionLabel={(unit) => unit.name} getOptionKey={(unit) => unit.id} isOptionEqualToValue={(a, b) => a.id === b.id}
-            onChange={(_, units) => set({ units: units.map((unit) => unit.id) })}
-            renderValue={(units, tag) => units.map((unit, index) => <Chip size="small" {...tag({ index })} key={unit.id} label={unit.name} />)}
-            renderOption={({ key, ...props }: HTMLAttributes<HTMLLIElement> & { key?: Key }, unit, { selected }) => <li key={key} {...props}><Checkbox checked={selected} sx={{ mr: 1 }} />{unit.name}</li>}
-            renderInput={(params) => <TextField {...params} label="Units" helperText="Each includes the units under it" />} />}
+          {draft.audience === 'units' && <GroupsField label="Kinds of member" wholeTeam={options.whole_team} groups={draft.groups} unitIds={draft.units} units={options.units}
+            onChange={({ groups, unitIds }) => set({ groups, units: unitIds })} />}
           {draft.audience === 'people' && <PeoplePicker label="People" people={options.people} value={draft.people} onChange={(people) => set({ people })} />}
           {chosen && <Typography variant="body2">{chosen.length === 1 ? '1 person' : `${chosen.length} people`}. The list is set when you save; someone who joins later is not added.</Typography>}
           {/* Whoever a callout never goes to, so the number above can be checked against the roster. */}

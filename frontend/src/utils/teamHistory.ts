@@ -855,7 +855,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'actions' | 'radio' | 'locations' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'incidents' | 'actions' | 'radio' | 'locations' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -865,6 +865,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
   { id: 'callouts', label: 'Deployments' },
+  { id: 'incidents', label: 'Incidents' },
   { id: 'actions', label: 'Open actions' },
   { id: 'radio', label: 'Radio plans' },
   { id: 'locations', label: 'Locations' },
@@ -885,6 +886,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('library.') || action.startsWith('binder.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
   if (action.startsWith('callout.')) return 'callouts';
+  if (action.startsWith('incident.')) return 'incidents';
   if (action.startsWith('open_action.')) return 'actions';
   if (action.startsWith('radio_plan.')) return 'radio';
   if (action.startsWith('team.location') || action.startsWith('team.coverage')) return 'locations';
