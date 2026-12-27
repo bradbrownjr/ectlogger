@@ -83,7 +83,7 @@
           "type": "improvement",
           "items": [
             {
-              "text": "Performance: Faster on big nets, and easier to use — Typing a check-in stays quick with 100 stations on the list, where each key may have lagged. We also updated the libraries ECTLogger is built on. The check-in list and its entry boxes now fit smaller windows, the button you reach with the Tab key has a clear outline, and ECTLogger follows your device's reduced motion and high contrast settings, if you use them."
+              "text": "Performance: Faster on big nets, and easier to use — Typing a check-in stays quick with 100 stations on the list, where each key may have lagged. The initial page load is smaller and loads faster. We also updated the libraries ECTLogger is built on. The check-in list and its entry boxes now fit smaller windows, the button you reach with the Tab key has a clear outline, and ECTLogger follows your device's reduced motion and high contrast settings, if you use them."
             },
             {
               "text": "Net View: A shorter toolbar — Buttons you use all through a net stay in view, and the rest are grouped into Panels, Net and Reports menus. Your own actions, such as Step away, Edit check-in and Check out, are together under a You button that shows your role or status. If you prefer the earlier toolbar, choose Earlier toolbar in the Net menu. You can switch back at any time.",
