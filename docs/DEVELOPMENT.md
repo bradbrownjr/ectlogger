@@ -1223,7 +1223,7 @@ A check-in on a net whose `Net.team_id` is a section carries whom it is for: `Ch
 - **Periods** are never stored on a net. `period_at` works it out from the net's time, and the end belongs to the next period. A draft net may have no time at all (`net_time` returns None).
 - **Status reports are append-only** and keep the questions as asked (`incident_status.py`, encrypted answers). No report reads "Not heard", never as all is well.
 - **Reminders** (`incident_reminders.py`, first in the scheduler's loop, in its own `try`): `due` finds the nets, a person's own `IncidentReminder` replaces the team's choice, and a row in `incident_reminders_sent` is committed before the email goes, so nobody gets two. `GET /teams/nets-due` feeds `NetsDueBanner` and sends the background-request header.
-- **Kinds of member** (`callouts.py::member_group`): active, iss, reserve, trainee, one per person. Deployments and reminders share `group_members` and `GroupsField.tsx`. There is no stand-by stage on the roster; a team makes a unit for it.
+- **Kinds of member** (`callouts.py::member_group`): active, iss, reserve, trainee, one per person. Deployments and reminders share `group_members` and `GroupsField.tsx`. Stand-by means reserve (Brad, 2026-12-26); there is no separate stage for it.
 - `_shown` flushes before it reads the page back: sessions here don't autoflush, and the answer lacked the last net made. `test_teams_incidents.py` and `test_section_check_ins.py` run requests with production's session settings for that reason.
 
 Tests: `backend/tests/test_section_check_ins.py`, `test_teams_incidents.py`, `incident_gate_cases.py`, `frontend/src/utils/incidents.test.ts`, `sectionNet.test.ts`.

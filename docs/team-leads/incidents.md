@@ -43,7 +43,7 @@ Each net on the incident can send a reminder a few minutes before it starts, inc
 |---|---|
 | Active | Active members, except those counted as ISS |
 | ISS | Independent support stations: active or reserve members whose record says they take part only from home or remotely |
-| Reserve | Reserve members, except those counted as ISS |
+| Reserve | Reserve members, except those counted as ISS. Use this for stand-by members, who help when they can |
 | Trainees | Trainees |
 
 Each member is in one kind. Then choose 5, 10, 15 or 30 minutes, or 1 hour.
