@@ -34,10 +34,12 @@ All notable changes to ECTLogger are documented here.
     * See the year's exercises, who took part and what to fix
   * **Equipment and radio**
     * Keep track of equipment, procedures and radio plans
+    * Start a quick-start plan for each scenario from your agencies and radio plans
     * See which shelters and other locations can reach each other by radio
   * **Reports and printing**
     * Link your nets, and fill in the ARES monthly report (Form 2) from the hours your team logs
     * Print a team binder with your own stations and training, or a pocket notebook
+    * Maine teams: make the annual CERT report due July 31, with the year's activities, training and roster in one spreadsheet
   * **Section coordinators**
     * See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place
 * **Net View: Reopen a net closed by mistake** — If you close a net too soon, or it closes itself while it's still running, click Reopen within 24 hours. It carries on with the same start time, check-ins and chat. When you close it again, the new log says it replaces the one already sent, and if nothing changed, no second log goes out. [Learn more](/docs/net-control/closing-the-net/#after-the-log-has-gone-out)
@@ -48,8 +50,10 @@ All notable changes to ECTLogger are documented here.
 
 ## Improvements
 
+* **Performance: Faster on big nets, and easier to use** — Typing a check-in stays quick with 100 stations on the list, where each key may have lagged. We also updated the libraries ECTLogger is built on. The check-in list and its entry boxes now fit smaller windows, the button you reach with the Tab key has a clear outline, and ECTLogger follows your device's reduced motion and high contrast settings, if you use them.
 * **Net View: A shorter toolbar** — Buttons you use all through a net stay in view, and the rest are grouped into Panels, Net and Reports menus. Your own actions, such as Step away, Edit check-in and Check out, are together under a You button that shows your role or status. If you prefer the earlier toolbar, choose Earlier toolbar in the Net menu. You can switch back at any time. [Learn more](/docs/net-control/the-net-control-desk/)
 * **Net View: The check-in list keeps up** — When you're at the end of the check-in list, it scrolls by itself as stations check in. Scroll up and it stays where you put it. [Learn more](/docs/net-control/logging-check-ins/#sorting-the-list)
+* **Net View: See who's back** — When a station returns from stepping away, its row flashes gold so net control notices. [Learn more](/docs/net-control/logging-check-ins/)
 * **Traffic: Radiograms follow the 2026 rules** — Punctuation, email addresses, the word count and the handling codes now match RRI's current guidelines, and the ARL texts match ARRL's latest list. [Learn more](/docs/operators/filing-traffic/#how-a-radiograms-text-is-written)
 * **Accessibility: Easier to read and find** — Each browser tab now shows the name of its page, so you can tell several apart, and orange and blue labels have stronger contrast.
 * **Admin: Supporting a team** — In admin mode you can open a team's roster to help its leaders. You can read it but not change it, and each time you do is written to the activity log. The one change you can make is to answer a member's request for a new team administrator. [Learn more](/docs/admins/teams-support/)
@@ -59,13 +63,13 @@ All notable changes to ECTLogger are documented here.
 
 * **Sign-in: Back to where you were going** — If you open a link or scan a code after your session has expired, signing in now takes you to that page instead of the Nets page.
 * **Schedule: Unfinished logs stay open** — Creating a schedule's next net no longer archives a net whose log you still have to send.
-* **Net View: Typing stays quick on a big net** — Entering a check-in no longer slows down as the list grows.
 * **Net View: Headings stay readable** — Scrolling the check-in list no longer draws the action buttons over the headings.
 * **Maps: Stations no longer go missing** — When the map service was too busy to look up a place, that station could stay off the map for days. It is now looked up again the next time you open the map.
 * **Check-in map: Coverage lines in the PDF** — Lines between stations now meet their markers in the PDF you save, so it matches the map on your screen.
 * **ICS-214: Headings line up** — On the printed ICS-214, the headings in Resources Assigned and the Activity Log now sit over their own columns.
 * **Dark mode: Date and time buttons you can see** — The calendar and clock icons in date and time boxes now stand out against the dark background.
 * **Admin: Users table fits the page** — The buttons at the end of each row are smaller, so Delete is no longer cut off at the right.
+* **Admin: Deleting an account clears its net roles** — An account made later can no longer end up with a deleted account's role on a net.
 
 ---
 

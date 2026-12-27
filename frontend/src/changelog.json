@@ -36,6 +36,7 @@
                   "title": "Equipment and radio",
                   "points": [
                     "Keep track of equipment, procedures and radio plans",
+                    "Start a quick-start plan for each scenario from your agencies and radio plans",
                     "See which shelters and other locations can reach each other by radio"
                   ]
                 },
@@ -43,7 +44,8 @@
                   "title": "Reports and printing",
                   "points": [
                     "Link your nets, and fill in the ARES monthly report (Form 2) from the hours your team logs",
-                    "Print a team binder with your own stations and training, or a pocket notebook"
+                    "Print a team binder with your own stations and training, or a pocket notebook",
+                    "Maine teams: make the annual CERT report due July 31, with the year's activities, training and roster in one spreadsheet"
                   ]
                 },
                 {
@@ -81,6 +83,9 @@
           "type": "improvement",
           "items": [
             {
+              "text": "Performance: Faster on big nets, and easier to use — Typing a check-in stays quick with 100 stations on the list, where each key may have lagged. We also updated the libraries ECTLogger is built on. The check-in list and its entry boxes now fit smaller windows, the button you reach with the Tab key has a clear outline, and ECTLogger follows your device's reduced motion and high contrast settings, if you use them."
+            },
+            {
               "text": "Net View: A shorter toolbar — Buttons you use all through a net stay in view, and the rest are grouped into Panels, Net and Reports menus. Your own actions, such as Step away, Edit check-in and Check out, are together under a You button that shows your role or status. If you prefer the earlier toolbar, choose Earlier toolbar in the Net menu. You can switch back at any time.",
               "userImpact": true,
               "docs": "/docs/net-control/the-net-control-desk/"
@@ -88,6 +93,10 @@
             {
               "text": "Net View: The check-in list keeps up — When you're at the end of the check-in list, it scrolls by itself as stations check in. Scroll up and it stays where you put it.",
               "docs": "/docs/net-control/logging-check-ins/#sorting-the-list"
+            },
+            {
+              "text": "Net View: See who's back — When a station returns from stepping away, its row flashes gold so net control notices.",
+              "docs": "/docs/net-control/logging-check-ins/"
             },
             {
               "text": "Traffic: Radiograms follow the 2026 rules — Punctuation, email addresses, the word count and the handling codes now match RRI's current guidelines, and the ARL texts match ARRL's latest list.",
@@ -109,9 +118,6 @@
             {
               "text": "Schedule: Unfinished logs stay open — Creating a schedule's next net no longer archives a net whose log you still have to send.",
               "userImpact": true
-            },
-            {
-              "text": "Net View: Typing stays quick on a big net — Entering a check-in no longer slows down as the list grows."
             },
             {
               "text": "Net View: Headings stay readable — Scrolling the check-in list no longer draws the action buttons over the headings."
