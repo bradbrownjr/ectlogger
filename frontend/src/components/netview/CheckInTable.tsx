@@ -9,7 +9,8 @@ import { ListOrder } from '../../hooks/useCheckInListData';
 import OffscreenArrivalArrow from './OffscreenArrivalArrow';
 import { netHasSites } from './SiteField';
 import { StationRow } from '../../utils/stationRows';
-import CheckInTableRow, { ACTION_SLOTS, ActionSlot, actionSlotsFor, CheckInRowSharedProps } from './CheckInTableRow';
+import CheckInTableRow, { CheckInRowSharedProps } from './CheckInTableRow';
+import { ActionSlot, tableSlotsFor } from './CheckInRowActions';
 
 // ========== CHECK-IN LIST TABLE 1: Desktop Inline (attached) ==========
 // The full-featured desktop check-in table: sticky header, inline click-to-edit
@@ -128,9 +129,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
 
   // Every button any row has (actionSlotsFor). Kept as the same array while
   // the buttons stay the same, or every row would redraw with the table.
-  const slotNames = ACTION_SLOTS.filter((slot) => stationRows.some((group) => actionSlotsFor(group.row, {
-    net, user, canManage, canReportCanHear, canEditOwn: !!onEditOwnCheckIn,
-  })[slot])).join(' ');
+  const slotNames = tableSlotsFor(stationRows, { net, user, canManage, canReportCanHear, canEditOwn: !!onEditOwnCheckIn }).join(' ');
   const tableSlots = useMemo(() => slotNames.split(' ').filter(Boolean) as ActionSlot[], [slotNames]);
 
   // Which stations have their timeline open, by station key.

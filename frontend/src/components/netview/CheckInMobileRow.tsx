@@ -8,8 +8,6 @@ import RevisionOriginal from './RevisionOriginal';
 import React from 'react';
 import { shownDetailFields } from '../../utils/checkInFields';
 import { Box, TableCell, TableRow, Select, MenuItem, IconButton, Tooltip, useTheme } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import HearingIcon from '@mui/icons-material/Hearing';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import UserAvatar from '../UserAvatar';
@@ -20,8 +18,9 @@ import { sneakInFade, SNEAK_IN_HIGHLIGHT_MS } from './sneakInHighlight';
 import CheckInLocation from './CheckInLocation';
 import HandRaisedIndicator from './HandRaisedIndicator';
 import { findCheckInRole, roleMatchesCheckIn, StationRole } from '../../utils/stationRoles';
-import { canRecordHeard, checkInTimeText, isLogOpen } from '../../utils/netLog';
+import { checkInTimeText, isLogOpen } from '../../utils/netLog';
 import { sameRowProps, StationRow } from '../../utils/stationRows';
+import CheckInRowActions, { ActionSlot, actionSlotsFor } from './CheckInRowActions';
 import StationChannels from './StationChannels';
 import StationTimeline from './StationTimeline';
 import StayNotConfirmed from './StayNotConfirmed';
@@ -57,6 +56,10 @@ export interface MobileRowSharedProps {
   onRefreshRoles: () => Promise<any> | void;
   onRefreshCheckIns: () => Promise<any> | void;
   onDeleteCheckIn: (checkInId: number, groupIds?: number[]) => void;
+  onToggleHand: (checkInId: number) => Promise<any> | void;
+  onSetActiveSpeaker: (checkInId: number) => void;
+  // May record what any station hears (NCS, Logger, Relay)
+  canReportCanHear: boolean;
   // Net control marks a station's channel offline or back (StationChannels).
   onMarkChannel?: (checkInId: number, frequencyId: number, offline: boolean) => void;
   formatFrequencyDisplay: (freq: any) => string;
@@ -92,8 +95,11 @@ interface CheckInMobileRowProps extends MobileRowSharedProps {
   registerRow: (checkInId: number, el: HTMLTableRowElement | null) => void;
   // Every column, for the channels and timeline row under a station.
   columnCount: number;
-  showCanHear: boolean;
   showActions: boolean;
+  // Every button any row has (CheckInRowActions.tsx::tableSlotsFor)
+  tableSlots: ActionSlot[];
+  // Not enough room for every button: the rest open from a menu.
+  compact: boolean;
 }
 
 const CheckInMobileRow: React.FC<CheckInMobileRowProps> = ({
@@ -108,8 +114,9 @@ const CheckInMobileRow: React.FC<CheckInMobileRowProps> = ({
   stickyShadow,
   registerRow,
   columnCount,
-  showCanHear,
   showActions,
+  tableSlots,
+  compact,
   sites = NO_SITES,
   net,
   netRoles,
@@ -127,6 +134,9 @@ const CheckInMobileRow: React.FC<CheckInMobileRowProps> = ({
   onRefreshRoles,
   onRefreshCheckIns,
   onDeleteCheckIn,
+  onToggleHand,
+  onSetActiveSpeaker,
+  canReportCanHear,
   onMarkChannel,
   formatFrequencyDisplay,
   onShowProfile,
@@ -288,9 +298,8 @@ const CheckInMobileRow: React.FC<CheckInMobileRowProps> = ({
               <span>📡</span>
             </Tooltip>
           )}
-          {/* Raised hand: read-only, visible to every viewer (this
-              list has no hand toggle, so it is the only place a
-              phone user, staff included, sees it) */}
+          {/* Raised hand: read-only, visible to every viewer. Net control
+              raises or lowers it from the row's Actions. */}
           <HandRaisedIndicator handRaised={checkIn.hand_raised} status={checkIn.status} />
           {net?.authenticated && (
             canManageCheckIns && checkIn.user_id ? (
@@ -355,26 +364,21 @@ const CheckInMobileRow: React.FC<CheckInMobileRowProps> = ({
             boxShadow: stickyShadow,
           }}
         >
-          {canManage && !checkIn.deleted && (
-            <IconButton
-              size="small"
-              onClick={() => onDeleteCheckIn(checkIn.id, group.rows.map((r) => r.id))}
-              title={group.rows.length > 1 ? `Delete all ${group.rows.length} check-ins here` : 'Delete check-in'}
-            >
-              <DeleteIcon fontSize="small" />
-            </IconButton>
-          )}
-          {showCanHear && !checkIn.deleted && canRecordHeard(net, checkIn.status) && (
-            <IconButton
-              size="small"
-              onClick={() => onOpenCanHearDialog(checkIn.id)}
-              color={hasHeardReports ? 'info' : 'default'}
-              title="Who can this station hear?"
-              sx={{ opacity: hasHeardReports ? 1 : 0.4 }}
-            >
-              <HearingIcon fontSize="small" />
-            </IconButton>
-          )}
+          <CheckInRowActions
+            touch
+            compact={compact}
+            checkIn={checkIn}
+            groupIds={group.rows.map((r) => r.id)}
+            tableSlots={tableSlots}
+            rowSlots={actionSlotsFor(checkIn, { net, user, canManage, canReportCanHear, canEditOwn: false, staffOnly: true })}
+            isActiveSpeaker={isActiveSpeaker}
+            hasHeardReports={hasHeardReports}
+            onStatusChange={onStatusChange}
+            onToggleHand={onToggleHand}
+            onSetActiveSpeaker={onSetActiveSpeaker}
+            onDelete={onDeleteCheckIn}
+            onOpenCanHear={onOpenCanHearDialog}
+          />
         </TableCell>
       )}
     </TableRow>

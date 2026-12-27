@@ -2155,6 +2155,8 @@ const NetView: React.FC = () => {
               onRefreshRoles={refreshRoles}
               onRefreshCheckIns={refreshCheckIns}
               onDeleteCheckIn={handleDeleteCheckIn}
+              onToggleHand={handleToggleHand}
+              onSetActiveSpeaker={handleSetActiveSpeaker}
               onMarkChannel={handleMarkChannel}
               formatFrequencyDisplay={formatFrequencyDisplay}
               onShowProfile={setProfileUserId}

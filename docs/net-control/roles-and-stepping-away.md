@@ -48,7 +48,7 @@ Choosing **Check In as Participant** when you check yourself in steps you down t
   <figcaption>Acting as switches the NCS role you already hold off and on. It never grants NCS.</figcaption>
 </figure>
 
-**Stepping away** (**You**, then **Step away**) is a status change on your own check-in. It marks you Away, the same as anyone else's Away status. Unlike stepping down, this is allowed even if you're the only active NCS, but then it asks you to confirm first: "No one else is acting as NCS on this net. Stepping away leaves it without anyone actively running it until you return or hand the NCS role to someone else." Confirm and it goes ahead; it's a warning, not a lock.
+**Stepping away** (**You**, then **Step away**) is a status change on your own check-in. It marks you Away, the same as anyone else's Away status, and you keep your role. The same goes for an NCS or Logger you mark away from the check-in list. Unlike stepping down, this is allowed even if you're the only active NCS, but then it asks you to confirm first: "No one else is acting as NCS on this net. Stepping away leaves it without anyone actively running it until you return or hand the NCS role to someone else." Confirm and it goes ahead; it's a warning, not a lock.
 
 ## The paused-net banner
 

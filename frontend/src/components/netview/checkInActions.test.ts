@@ -13,7 +13,7 @@ vi.mock('../../services/api', () => ({
 }));
 
 import { applyLookupFill, getCheckInActions } from './checkInActions';
-import { callsignRoleApi, checkInApi, netBlockApi, userApi } from '../../services/api';
+import api, { callsignRoleApi, checkInApi, netBlockApi, userApi } from '../../services/api';
 
 // ========== TEST HARNESS ==========
 // Mirrors NetView's state wiring closely enough to observe what the operator
@@ -142,27 +142,59 @@ describe('handleStatusChange — optimistic update', () => {
   });
 
   it("never treats one guest's callsign role as another guest's", async () => {
-    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, status: 'away' } });
+    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, status: 'listening' } });
     const otherGuestsRole = { id: 3, role: 'NCS', callsign: 'W1OTHER', callsign_only: true, user_id: null, assigned_at: '' };
     const h = harness([{ ...ROW, user_id: null }], {
       netRoles: [otherGuestsRole],
       net: { status: 'active', frequencies: [], actions: { manage_roles: true } },
     });
-    await h.actions.handleStatusChange(7, 'away');
+    await h.actions.handleStatusChange(7, 'listening');
 
     expect(callsignRoleApi.remove).not.toHaveBeenCalled();
   });
 
   it("removes a guest's own callsign role when staff pick a plain status", async () => {
-    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, status: 'away' } });
+    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, status: 'listening' } });
     const ownRole = { id: 4, role: 'NCS', callsign: 'N1KWG', callsign_only: true, user_id: null, assigned_at: '' };
     const h = harness([{ ...ROW, user_id: null }], {
       netRoles: [ownRole],
       net: { status: 'active', frequencies: [], actions: { manage_roles: true } },
     });
-    await h.actions.handleStatusChange(7, 'away');
+    await h.actions.handleStatusChange(7, 'listening');
 
     expect(callsignRoleApi.remove).toHaveBeenCalledWith(1, 4);
+  });
+});
+
+describe('handleStatusChange: stepping away keeps the role', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+  const logger = (status: string) => {
+    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, user_id: 5, status } });
+    return harness([{ ...ROW, user_id: 5, status }], {
+      isOwner: true, netRoles: [{ id: 31, user_id: 5, role: 'LOGGER', is_active: true }],
+    }).actions;
+  };
+
+  it('leaves the role alone going away and coming back', async () => {
+    await logger('checked_in').handleStatusChange(7, 'away');
+    await logger('away').handleStatusChange(7, 'checked_in');
+    expect(checkInApi.update).toHaveBeenCalledTimes(2);
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  it("keeps a guest's own callsign role too", async () => {
+    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, status: 'away' } });
+    const h = harness([ROW], {
+      netRoles: [{ id: 4, role: 'NCS', callsign: 'N1KWG', callsign_only: true, user_id: null, assigned_at: '' }],
+      net: { status: 'active', frequencies: [], actions: { manage_roles: true } },
+    });
+    await h.actions.handleStatusChange(7, 'away');
+    expect(callsignRoleApi.remove).not.toHaveBeenCalled();
+  });
+
+  it('still removes the role when a plain status is picked', async () => {
+    await logger('checked_in').handleStatusChange(7, 'checked_in');
+    expect(api.delete).toHaveBeenCalledWith('/nets/1/roles/31');
   });
 });
 

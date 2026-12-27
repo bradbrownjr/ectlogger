@@ -17,15 +17,10 @@ import {
   Tooltip,
   useTheme,
 } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditNoteIcon from '@mui/icons-material/EditNote';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import HearingIcon from '@mui/icons-material/Hearing';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
-import PanToolIcon from '@mui/icons-material/PanTool';
-import PauseCircleOutlineIcon from '@mui/icons-material/PauseCircleOutlineOutlined';
 import UserAvatar from '../UserAvatar';
 import { formatTimeWithDate } from '../../utils/dateUtils';
 import { STATUS_SELECT_MENU_PROPS } from './statusSelectMenuProps';
@@ -40,8 +35,9 @@ import { placeChoice, placeChoiceLabel } from '../../utils/stationPlace';
 import HandRaisedIndicator from './HandRaisedIndicator';
 import { looksLikeEmailOrUrl, NAME_FIELD_EMAIL_WARNING } from '../../utils/nameFieldGuard';
 import { findCheckInRole, roleMatchesCheckIn, StationRole } from '../../utils/stationRoles';
-import { canRecordHeard, checkInTimeText, isLogOpen } from '../../utils/netLog';
+import { checkInTimeText, isLogOpen } from '../../utils/netLog';
 import { sameRowProps, StationRow } from '../../utils/stationRows';
+import CheckInRowActions, { ActionSlot, actionSlotsFor } from './CheckInRowActions';
 import StationChannels from './StationChannels';
 import StationTimeline from './StationTimeline';
 import StayNotConfirmed from './StayNotConfirmed';
@@ -56,44 +52,6 @@ import { NcsColor } from './ncsColors';
 //     (isOnline, isActiveSpeaker), never as the list it was looked up in.
 //   - Handlers keep one identity (hooks/useLatestHandlers.ts) and helpers are
 //     memoized on their data (hooks/useCheckInListData.ts).
-
-// ========== ROW ACTION SLOTS ==========
-// Which per-row buttons a check-in gets. A button any row in the table has
-// keeps its slot on every row (an invisible stand-in where that row doesn't
-// get it), so Delete and the rest line up down the column instead of
-// shifting left on a checked-out row that only has Delete.
-export type ActionSlot = 'edit' | 'away' | 'hand' | 'speaker' | 'delete' | 'hear';
-export const ACTION_SLOTS: ActionSlot[] = ['edit', 'away', 'hand', 'speaker', 'delete', 'hear'];
-
-interface ActionSlotContext {
-  net: any;
-  user: any;
-  canManage: boolean;
-  canReportCanHear: boolean;
-  // Whether this list can open Edit your check-in.
-  canEditOwn: boolean;
-}
-
-export function actionSlotsFor(
-  checkIn: any, { net, user, canManage, canReportCanHear, canEditOwn }: ActionSlotContext,
-): Record<ActionSlot, boolean> {
-  const own = checkIn.user_id === user?.id;
-  const live = (net.status === 'active' || net.status === 'lobby') && checkIn.status !== 'checked_out';
-  return {
-    // Your own row only: a station fixes its own check-in here, which net
-    // control does by clicking the row.
-    edit: own && live && canEditOwn,
-    away: (canManage || own) && live,
-    hand: (canManage || own) && live,
-    speaker: canManage && live,
-    delete: canManage,
-    // Relay staff can report without managing check-ins, and a station can
-    // report what it itself hears unless the net turned that off.
-    hear: !!net.propagation_logging_enabled
-      && (canReportCanHear || (own && net.self_can_hear_enabled !== false))
-      && canRecordHeard(net, checkIn.status),
-  };
-}
 
 const NO_SITES: CoverageSite[] = [];
 
@@ -770,72 +728,20 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          {tableSlots.map((slot) => {
-            const button = slot === 'edit' ? (
-              <IconButton
-                size="small"
-                onClick={() => onEditOwnCheckIn?.(checkIn.id)}
-                color="primary"
-                title="Edit your check-in"
-              >
-                <EditNoteIcon fontSize="small" />
-              </IconButton>
-            ) : slot === 'away' ? (
-              <IconButton
-                size="small"
-                onClick={() => handleStatusChange(checkIn.id, checkIn.status === 'away' ? 'checked_in' : 'away')}
-                color={checkIn.status === 'away' ? 'warning' : 'default'}
-                title={checkIn.status === 'away' ? 'Return from break' : 'Step away'}
-                sx={{ opacity: checkIn.status === 'away' ? 1 : 0.4 }}
-              >
-                <PauseCircleOutlineIcon fontSize="small" />
-              </IconButton>
-            ) : slot === 'hand' ? (
-              <IconButton
-                size="small"
-                onClick={() => handleToggleHand(checkIn.id)}
-                color={checkIn.hand_raised ? 'warning' : 'default'}
-                title={checkIn.hand_raised ? 'Lower hand' : 'Raise hand'}
-                sx={{ opacity: checkIn.hand_raised ? 1 : 0.4 }}
-              >
-                <PanToolIcon fontSize="small" />
-              </IconButton>
-            ) : slot === 'speaker' ? (
-              <IconButton
-                size="small"
-                onClick={() => handleSetActiveSpeaker(checkIn.id)}
-                color={isActiveSpeaker ? 'primary' : 'default'}
-                title="Mark as active speaker"
-                sx={{ width: 30, height: 30, fontSize: '1rem' }}
-              >
-                🗣️
-              </IconButton>
-            ) : slot === 'delete' ? (
-              <IconButton
-                size="small"
-                onClick={() => handleDeleteCheckIn(checkIn.id, group.rows.map((r) => r.id))}
-                title={group.rows.length > 1 ? `Delete all ${group.rows.length} check-ins here` : 'Delete check-in'}
-              >
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            ) : (
-              <IconButton
-                size="small"
-                onClick={() => onOpenCanHearDialog(checkIn.id)}
-                color={hasHeardReports ? 'info' : 'default'}
-                title="Who can this station hear?"
-                sx={{ opacity: hasHeardReports ? 1 : 0.4 }}
-              >
-                <HearingIcon fontSize="small" />
-              </IconButton>
-            );
-            // This row doesn't get the button: hold its 30px slot
-            return !checkIn.deleted && rowSlots[slot]
-              ? <React.Fragment key={slot}>{button}</React.Fragment>
-              : <Box key={slot} aria-hidden sx={{ width: 30, height: 30, flexShrink: 0 }} />;
-          })}
-          </Box>
+          <CheckInRowActions
+            checkIn={checkIn}
+            groupIds={group.rows.map((r) => r.id)}
+            tableSlots={tableSlots}
+            rowSlots={rowSlots}
+            isActiveSpeaker={isActiveSpeaker}
+            hasHeardReports={hasHeardReports}
+            onEditOwn={onEditOwnCheckIn}
+            onStatusChange={handleStatusChange}
+            onToggleHand={handleToggleHand}
+            onSetActiveSpeaker={handleSetActiveSpeaker}
+            onDelete={handleDeleteCheckIn}
+            onOpenCanHear={onOpenCanHearDialog}
+          />
         </TableCell>
       </TableRow>
       {/* ========== FREQUENCY EDIT ROW: inline edit, multi-frequency nets ========== */}
