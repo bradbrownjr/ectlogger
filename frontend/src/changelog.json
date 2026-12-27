@@ -94,6 +94,11 @@
               "docs": "/docs/net-control/the-net-control-desk/"
             },
             {
+              "text": "Mobile: Run a net from your phone — Net control can now mark the active speaker, raise or lower a hand, and step a station away from the check-in list on a phone, the same as on a computer.",
+              "userImpact": true,
+              "docs": "/docs/operators/in-the-field/#whats-different-on-a-small-screen"
+            },
+            {
               "text": "Net View: The check-in list keeps up — When you're at the end of the check-in list, it scrolls by itself as stations check in. Scroll up and it stays where you put it.",
               "docs": "/docs/net-control/logging-check-ins/#sorting-the-list"
             },
@@ -121,6 +126,11 @@
             {
               "text": "Schedule: Unfinished logs stay open — Creating a schedule's next net no longer archives a net whose log you still have to send.",
               "userImpact": true
+            },
+            {
+              "text": "Check-in: Stepping away keeps your role — When a net's manager marked an NCS or Logger as away, that station lost its role. The role now stays, and is still there when they return.",
+              "userImpact": true,
+              "docs": "/docs/net-control/roles-and-stepping-away/#stepping-down-and-stepping-away"
             },
             {
               "text": "Net View: Headings stay readable — Scrolling the check-in list no longer draws the action buttons over the headings."

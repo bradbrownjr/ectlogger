@@ -55,6 +55,7 @@ All notable changes to ECTLogger are documented here.
 
 * **Performance: Faster on big nets, and easier to use** — Typing a check-in stays quick with 100 stations on the list, where each key may have lagged. The initial page load is smaller and loads faster. We also updated the libraries ECTLogger is built on. The check-in list and its entry boxes now fit smaller windows, the button you reach with the Tab key has a clear outline, and ECTLogger follows your device's reduced motion and high contrast settings, if you use them.
 * **Net View: A shorter toolbar** — Buttons you use all through a net stay in view, and the rest are grouped into Panels, Net and Reports menus. Your own actions, such as Step away, Edit check-in and Check out, are together under a You button that shows your role or status. If you prefer the earlier toolbar, choose Earlier toolbar in the Net menu. You can switch back at any time. [Learn more](/docs/net-control/the-net-control-desk/)
+* **Mobile: Run a net from your phone** — Net control can now mark the active speaker, raise or lower a hand, and step a station away from the check-in list on a phone, the same as on a computer. [Learn more](/docs/operators/in-the-field/#whats-different-on-a-small-screen)
 * **Net View: The check-in list keeps up** — When you're at the end of the check-in list, it scrolls by itself as stations check in. Scroll up and it stays where you put it. [Learn more](/docs/net-control/logging-check-ins/#sorting-the-list)
 * **Net View: See who's back** — When a station returns from stepping away, its row flashes gold so net control notices. [Learn more](/docs/net-control/logging-check-ins/)
 * **Traffic: Radiograms follow the 2026 rules** — Punctuation, email addresses, the word count and the handling codes now match RRI's current guidelines, and the ARL texts match ARRL's latest list. [Learn more](/docs/operators/filing-traffic/#how-a-radiograms-text-is-written)
@@ -66,6 +67,7 @@ All notable changes to ECTLogger are documented here.
 
 * **Sign-in: Back to where you were going** — If you open a link or scan a code after your session has expired, signing in now takes you to that page instead of the Nets page.
 * **Schedule: Unfinished logs stay open** — Creating a schedule's next net no longer archives a net whose log you still have to send.
+* **Check-in: Stepping away keeps your role** — When a net's manager marked an NCS or Logger as away, that station lost its role. The role now stays, and is still there when they return. [Learn more](/docs/net-control/roles-and-stepping-away/#stepping-down-and-stepping-away)
 * **Net View: Headings stay readable** — Scrolling the check-in list no longer draws the action buttons over the headings.
 * **Maps: Stations no longer go missing** — When the map service was too busy to look up a place, that station could stay off the map for days. It is now looked up again the next time you open the map.
 * **Check-in map: Coverage lines in the PDF** — Lines between stations now meet their markers in the PDF you save, so it matches the map on your screen.
