@@ -31,7 +31,9 @@ All notable changes to ECTLogger are documented here.
     * Plan ahead, see who is on site, and catch up on the notes afterward
     * Email people when you need them, and see who is available
     * Texting is coming, once our phone number is approved
+    * Notify active, ISS, reserve or trainee members, or whole units
     * See the year's exercises, who took part and what to fix
+    * Keep a storm or incident's nets together, with each county's status and a reminder before each net
   * **Equipment and radio**
     * Keep track of equipment, procedures and radio plans
     * Start a quick-start plan for each scenario from your agencies and radio plans
@@ -42,6 +44,7 @@ All notable changes to ECTLogger are documented here.
     * Maine teams: make the annual CERT report due July 31, with the year's activities, training and roster in one spreadsheet
   * **Section coordinators**
     * See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place
+    * Run your section's nets and see which counties checked in, for one net or several
 * **Net View: Reopen a net closed by mistake** — If you close a net too soon, or it closes itself while it's still running, click Reopen within 24 hours. It carries on with the same start time, check-ins and chat. When you close it again, the new log says it replaces the one already sent, and if nothing changed, no second log goes out. [Learn more](/docs/net-control/closing-the-net/#after-the-log-has-gone-out)
 * **Net View: Undo a close** — For 5 minutes after you close a net, click Undo to put it back on the air before anyone is emailed. The log goes out after that, or as soon as you click Send now or archive the net. [Learn more](/docs/net-control/closing-the-net/#in-the-first-5-minutes)
 * **Net View: Sort the check-in list** — Click a column heading to find a station by callsign, name or location. Only your own view changes. [Learn more](/docs/net-control/logging-check-ins/#sorting-the-list)

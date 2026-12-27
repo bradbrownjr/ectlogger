@@ -29,7 +29,9 @@
                     "Plan ahead, see who is on site, and catch up on the notes afterward",
                     "Email people when you need them, and see who is available",
                     "Texting is coming, once our phone number is approved",
-                    "See the year's exercises, who took part and what to fix"
+                    "Notify active, ISS, reserve or trainee members, or whole units",
+                    "See the year's exercises, who took part and what to fix",
+                    "Keep a storm or incident's nets together, with each county's status and a reminder before each net"
                   ]
                 },
                 {
@@ -51,7 +53,8 @@
                 {
                   "title": "Section coordinators",
                   "points": [
-                    "See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place"
+                    "See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place",
+                    "Run your section's nets and see which counties checked in, for one net or several"
                   ]
                 }
               ]
