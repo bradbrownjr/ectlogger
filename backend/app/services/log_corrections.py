@@ -19,7 +19,7 @@ DOCUMENT_CHECK_IN_FIELDS = frozenset({
     "relayed_by", "topic_response", "poll_response", "custom_fields",
     "status", "frequency_id", "available_frequencies", "operating_position",
     "coverage_site_id", "checked_in_at", "checked_out_at", "time_not_recorded",
-    "in_person",
+    "in_person", "represents", "represents_as", "represents_remote",
 })
 
 

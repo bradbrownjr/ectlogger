@@ -1513,6 +1513,8 @@ class NetTemplateSubscriptionDetailResponse(NetTemplateSubscriptionResponse):
 # How the radio was set up where the station is: part of the building, in a
 # vehicle, brought and set up for the day, or carried.
 RadioPlacement = Literal["installed", "mobile", "portable", "handheld"]
+# Who a station on a section's net answered as (services/section_check_ins.py).
+RepresentsAs = Literal["agency", "member", "iss", "general"]
 
 
 class CheckInBase(BaseModel):
@@ -1535,6 +1537,11 @@ class CheckInBase(BaseModel):
     # Topic of the Week / Poll responses
     topic_response: Optional[str] = Field(None, max_length=2000)
     poll_response: Optional[str] = Field(None, max_length=255)
+    # The county or agency it is for, on a section's net. Ignored on any other.
+    represents: Optional[str] = Field(None, max_length=200)
+    represents_county_id: Optional[int] = None
+    represents_as: Optional[RepresentsAs] = None
+    represents_remote: Optional[bool] = None
 
     @field_validator('callsign')
     @classmethod
@@ -1635,6 +1642,10 @@ class CheckInUpdate(BaseModel):
     topic_response: Optional[str] = Field(None, max_length=2000)
     poll_response: Optional[str] = Field(None, max_length=255)
     hand_raised: Optional[bool] = None
+    represents: Optional[str] = Field(None, max_length=200)
+    represents_county_id: Optional[int] = None
+    represents_as: Optional[RepresentsAs] = None
+    represents_remote: Optional[bool] = None
 
     @field_validator('skywarn_number')
     @classmethod
@@ -7691,20 +7702,28 @@ class ServiceRequestResponse(BaseModel):
     version: int
 
 
+NotifyStage = Literal["active", "reserve", "trainee"]
+
+
 class CalloutAudience(BaseModel):
-    """The whole team, some units with the units under them, or picked people."""
+    """The whole team, some groups, or picked people. kind "units" is groups:
+    members at the chosen stages, and the chosen units with the units under
+    them. Someone in more than one is counted once."""
     model_config = {"extra": "forbid"}
     kind: Literal["team", "units", "people"]
     unit_ids: CalloutIds = Field(default_factory=list)
+    stages: list[NotifyStage] = Field(default_factory=list, max_length=3)
     membership_ids: CalloutIds = Field(default_factory=list)
 
     @model_validator(mode="after")
     def names_somebody(self):
-        if self.kind == "units" and not self.unit_ids:
-            raise ValueError("Choose at least one unit")
+        if self.kind == "units" and not self.unit_ids and not self.stages:
+            raise ValueError("Choose at least one group")
         if self.kind == "people" and not self.membership_ids:
             raise ValueError("Choose at least one person")
         self.unit_ids = list(dict.fromkeys(self.unit_ids)) if self.kind == "units" else []
+        self.stages = [stage for stage in ("active", "reserve", "trainee")
+                       if self.kind == "units" and stage in self.stages]
         self.membership_ids = list(dict.fromkeys(self.membership_ids)) if self.kind == "people" else []
         return self
 
@@ -7845,6 +7864,7 @@ class CalloutPerson(BaseModel):
 class CalloutAudienceResponse(BaseModel):
     kind: str
     unit_ids: list[int]
+    stages: list[str] = []
     units: list[str]
     count: int
     # Named on a replaced revision. The current one's are CalloutResponse.people.
@@ -8041,6 +8061,7 @@ class CalloutResponse(BaseModel):
 
 class CalloutOptionPerson(CalloutPerson):
     unit_ids: list[int]
+    stage: str
 
 
 class CalloutOptionPlan(BaseModel):

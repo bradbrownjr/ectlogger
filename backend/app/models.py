@@ -209,6 +209,8 @@ class Net(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), nullable=True, index=True)
+    # The incident it belongs to (Incident). Neither opens or closes the other.
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="SET NULL"), nullable=True, index=True)
     name = Column(String(255), nullable=False)
     description = Column(Text)
     info_url = Column(String(500))  # URL for net, club, or organization info
@@ -763,6 +765,13 @@ class CheckIn(Base):
     # The id the entry was given on the device that typed it, so one sent
     # again after a lost connection is logged once (services/queued_check_ins.py).
     client_id = Column(String(36), nullable=True)
+    # Which county or agency the station answered for, on a section's own net
+    # only (services/section_check_ins.py). The name stays as it was logged.
+    represents = Column(String(200), nullable=True)
+    represents_county_id = Column(Integer, ForeignKey("team_section_counties.id", ondelete="SET NULL"),
+                                  nullable=True, index=True)
+    represents_as = Column(String(12), nullable=True)  # agency, member, iss or general
+    represents_remote = Column(Boolean, nullable=True)  # not at the agency; null: not stated
 
     @validates('status')
     def _track_in_person(self, _key, status):
@@ -4145,6 +4154,8 @@ class TeamTagBoard(Base):
     authorized_by_role = Column(String(200))
     authorized_by_agency = Column(String(200))
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="SET NULL"))
+    # The incident it belongs to (Incident). Neither opens or closes the other.
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="SET NULL"), nullable=True, index=True)
     incident_label = Column(String(200))
     closed_at = Column(UTCDateTime)
     closed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
@@ -4446,6 +4457,8 @@ class TeamCallout(Base):
     closed_at = Column(UTCDateTime)
     board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="SET NULL"), index=True)
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="SET NULL"), index=True)
+    # The incident it belongs to (Incident). Neither opens or closes the other.
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="SET NULL"), nullable=True, index=True)
     version = Column(Integer, nullable=False, default=1)
 
 
@@ -4464,7 +4477,8 @@ class TeamCalloutRevision(Base):
     # Whether an answer to an earlier revision no longer counts as an answer to this one.
     asks_again = Column(Boolean, nullable=False, default=True)
     audience_kind = Column(String(10), nullable=False)  # team, units or people
-    audience_units = Column(JSON, nullable=False, default=list)  # [{"id", "name"}], as they were
+    # kind units: the groups, as they were. [{"id", "name"}] for a unit, [{"stage", "name"}] for a stage.
+    audience_units = Column(JSON, nullable=False, default=list)
     instructions = Column(EncryptedText(TEAM_CALLOUT_PURPOSE), nullable=False)
     answer_by = Column(UTCDateTime)
     valid_until = Column(UTCDateTime)
@@ -4859,3 +4873,116 @@ class SupportDonation(Base):
     id = Column(Integer, primary_key=True)
     month = Column(String(7), nullable=False, unique=True)  # "2026-12"
     amount_cents = Column(BigInteger, nullable=False)
+
+
+# ========== INCIDENTS (docs/ROADMAP.md, "Incident Operations Log") ==========
+
+class Incident(Base):
+    """One operation, such as a storm, that ties its records together: nets,
+    activities and deployments name it (their incident_id). It holds identity
+    and status and nothing else: no shifts, assignments, roster or attendance.
+    It opens nothing and closes nothing, and may have no net at all.
+
+    team_id is the team that opened it. A section's incident is also its
+    linked county teams' (IncidentTeam); each sees its own records and never
+    another's (app/teams/incidents.py)."""
+    __tablename__ = "incidents"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    kind = Column(String(20), nullable=False)  # incidents.KINDS: real, drill, exercise, event
+    # The served agency's own name and number for it, when one was given.
+    agency = Column(String(200))
+    agency_reference = Column(String(100))
+    opened_at = Column(UTCDateTime, nullable=False)
+    opened_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    closed_at = Column(UTCDateTime)
+    closed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class IncidentPeriod(Base):
+    """An operational period. A net belongs to the one it started in, worked
+    out from its time and never stored."""
+    __tablename__ = "incident_periods"
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True)
+    starts_at = Column(UTCDateTime, nullable=False)
+    ends_at = Column(UTCDateTime, nullable=False)
+
+
+class IncidentTeam(Base):
+    """A team taking part: the one that opened it, and a county that joined.
+    Also who that team reminds before each net, chosen by its own leads:
+    remind_stages and remind_unit_ids as a deployment's groups are."""
+    __tablename__ = "incident_teams"
+    __table_args__ = (UniqueConstraint("incident_id", "team_id", name="uq_incident_team"),)
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    joined_at = Column(UTCDateTime, nullable=False)
+    joined_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    remind_minutes = Column(Integer)  # null: this team reminds nobody
+    remind_stages = Column(JSON, nullable=False, default=list)
+    remind_unit_ids = Column(JSON, nullable=False, default=list)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class IncidentReminder(Base):
+    """One person's own choice about an incident's nets, over their team's.
+    minutes 0: no reminders."""
+    __tablename__ = "incident_reminders"
+    __table_args__ = (UniqueConstraint("incident_id", "user_id", name="uq_incident_reminder"),)
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    minutes = Column(Integer, nullable=False)
+
+
+class IncidentReminderSent(Base):
+    """Written before a reminder leaves, so nobody gets two for one net."""
+    __tablename__ = "incident_reminders_sent"
+    __table_args__ = (UniqueConstraint("net_id", "user_id", name="uq_incident_reminder_sent"),)
+
+    id = Column(Integer, primary_key=True)
+    net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    sent_at = Column(UTCDateTime, nullable=False)
+
+
+class IncidentStatusReport(Base):
+    """What one county said when asked for its status. Never changed: a later
+    report is a new row, and the newest in a period is shown. A county with
+    none reads "Not heard", which is never taken to mean all is well.
+    answers: [{"question", "answer"}] with the questions as asked, so changing
+    them later leaves this as it was."""
+    __tablename__ = "incident_status_reports"
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True)
+    period_id = Column(Integer, ForeignKey("incident_periods.id", ondelete="SET NULL"), index=True)
+    county_id = Column(Integer, ForeignKey("team_section_counties.id", ondelete="SET NULL"), index=True)
+    county_name = Column(String(200), nullable=False)
+    answers = Column(EncryptedText(TEAM_TAG_PURPOSE), nullable=False)
+    reported_by = Column(String(100))  # the station that said it, as logged
+    reported_at = Column(UTCDateTime, nullable=False)
+    entered_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    entered_by_label = Column(String(255))
+    entered_at = Column(UTCDateTime, nullable=False)
+
+
+class SectionStatusQuestions(Base):
+    """The questions a section asks each county. No row: the defaults
+    (app/teams/incident_status.py)."""
+    __tablename__ = "section_status_questions"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    questions = Column(JSON, nullable=False)  # [{"question", "choices": [str]}]
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)

@@ -8,6 +8,7 @@ import json
 import logging
 from app.permissions import is_admin as acts_as_admin
 from app.database import get_db
+from app.services import section_check_ins
 from app.services.callsign_people import find_user_by_callsign, follow_callsign_correction
 from app.audit import record_net_event
 from app.models import CheckIn, CheckInRevision, CoverageSite, FieldDefinition, Net, NetStatus, User, UserRole, StationStatus, NetRole, Contact, Frequency
@@ -267,6 +268,10 @@ async def _merge_queued(
         old.checked_out_at = entered_at
     had_location = bool((row.location or '').strip())
     differences = merge_into(row, entry, status_in, entered_at)
+    if row.represents_as is None:
+        given = {name: getattr(entry, name) for name in section_check_ins.FIELDS if name in entry.model_fields_set}
+        for name, value in (await section_check_ins.for_new_check_in(db, net, row.callsign, given)).items():
+            setattr(row, name, value)
     if not had_location and row.location:
         row.grid_square = live_location_for_check_in(matching_user, row.location)
     timed_earlier = as_utc(row.checked_in_at) == entered_at
@@ -363,6 +368,7 @@ async def create_check_in(
         'feedback': check_in_data.feedback,
         'notes': check_in_data.notes,
         'relayed_by': check_in_data.relayed_by,
+        'represents': check_in_data.represents,
         **(check_in_data.custom_fields or {}),
     })
 
@@ -589,6 +595,12 @@ async def create_check_in(
         )).scalar_one_or_none()
         location = saved or ''
 
+    # The county or agency it is for, on a section's net
+    represents = await section_check_ins.for_new_check_in(
+        db, net, check_in_data.callsign,
+        {name: getattr(check_in_data, name) for name in section_check_ins.FIELDS
+         if name in check_in_data.model_fields_set})
+
     # Every check-in — whether first or re-check — creates a new row.
     # Re-checks link back to the root (original) check-in via parent_check_in_id.
     available_frequencies_json = json.dumps(available_freq_ids)
@@ -632,6 +644,7 @@ async def create_check_in(
             checked_in_by_id=current_user.id,
             status=status_in,
             time_not_recorded=time_not_recorded,
+            **represents,
         )
     else:
         location_changed = False
@@ -665,6 +678,7 @@ async def create_check_in(
             checked_in_by_id=current_user.id,
             status=status_in,
             time_not_recorded=time_not_recorded,
+            **represents,
         )
     if logged_at is not None:
         check_in.checked_in_at = logged_at
@@ -995,7 +1009,7 @@ async def update_check_in(
         raise HTTPException(status_code=403, detail=TEAM_ONLY_CHANGE_REFUSED)
 
     await _enforce_spam_guard(db, {
-        **{k: v for k, v in update_data.items() if k in _SPAM_GUARDABLE_BUILTIN_FIELDS},
+        **{k: v for k, v in update_data.items() if k in _SPAM_GUARDABLE_BUILTIN_FIELDS or k == 'represents'},
         **(update_data.get('custom_fields') or {}),
     })
 
@@ -1024,6 +1038,11 @@ async def update_check_in(
     elif 'operating_position' in update_data:
         update_data['operating_position'] = (update_data['operating_position'] or '').strip()[:50] or None
         update_data['coverage_site_id'] = None
+
+    # The county or agency it is for, on a section's net
+    given = {name: update_data.pop(name) for name in section_check_ins.FIELDS if name in update_data}
+    if given and net:
+        update_data.update(await section_check_ins.for_edit(db, net, check_in, given))
 
     # Update remaining fields
     for field, value in update_data.items():
