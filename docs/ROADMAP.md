@@ -25,7 +25,6 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
-| [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
 | [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
 | [Participation scoring](#participation-scoring) | Earn a point for each way you take part in a net, such as voice and digital, and see the totals across a schedule's nets. | Designing | — |
@@ -37,7 +36,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Terminal and packet client](#tui--packet-client) | Run a net from a text terminal, or over a slow packet radio link. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TUI-PACKET-CLIENT.md) |
 | [Terminal over SSH](#ssh-hosted-tui) | Run `ssh ectlogger.us` and use a text version of the app with nothing to install. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/SSH-HOSTED-TUI.md) |
 | [Self-hosting enhancements](#self-hosting-enhancements) | A ready-made Docker image, moving net templates between servers, and staying useful if the hosted server is down. | Long-term | — |
-| [Behind-the-scenes groundwork](#milestone-2--longer-term--architectural) | Database and time handling work that nobody sees, but that lets the site grow. See Database Migration Path, UTC-Aware Datetime Hardening, and MUI Upgrade under Milestone 2. | Long-term | — |
+| [Behind-the-scenes groundwork](#milestone-2--longer-term--architectural) | Database and time handling work that nobody sees, but that lets the site grow. See Database Migration Path and UTC-Aware Datetime Hardening under Milestone 2. | Long-term | — |
 | [Auto-check-in for subscribed stations](#backburner-ideas) | Be checked in automatically on nets you subscribe to, if both the net and you opt in. | Backburner | — |
 | [Net trivia](#trivia-integration) | Pose a trivia question to a station during a net and log the answer. | Backburner | — |
 
@@ -212,58 +211,6 @@ A net or schedule can already carry an audio stream link (Edit Net, Basic Info),
 **Open questions.** Where recordings are kept and for how long. Whether hamcast pushes to the relay over TLS (not written yet).
 
 **Docs:** Operators (listening to a net), Net managers (adding a stream link or a recording), Administrators (only if the relay is set up from the app).
-
-### Net View Usability
-
-**🔧 Separate "stepped away" from "no answer when called", and flash the row on return** *(KC1JMH, 2026-09-08)*  
-**Model:** Sonnet — a new `StationStatus` member touches the status dropdowns, the row tint logic,
-exports, and statistics, so it is a small-but-wide change rather than a one-file one.
-
-Two different facts currently share one status. A station that sets itself `away` is saying "I am
-stepping out, call me later." NCS marking a station `away` after calling it with no response is
-recording something else entirely: the station may be off the air, out of range, or gone. Both
-render as the same yellow row, so a net log cannot distinguish an operator who told the net they
-were leaving from one who vanished mid-net — a distinction ARES/SKYWARN after-action review
-cares about.
-
-- [ ] New `StationStatus` member for the NCS-set case (`NO_ANSWER`, label "No answer") alongside
-      the existing self-set `AWAY`. Existing rows keep meaning `away`; nothing is migrated
-- [ ] Distinct row tint and status-menu entry for each, in `CheckInTable.tsx` (`rowBgColor`,
-      ~`:388`) and `CheckInMobileList.tsx`. The two hard-coded `validValues` status arrays in those
-      files both need the new member — they are the kind of list that silently drops an unknown
-      status
-- [ ] Only staff can set "No answer". **Staff must keep being able to set Away too**: Brad
-      marks a station that says it is stepping away with the pause action all the time, during
-      his own nets (2026-10-29). The toolbar's step-away toggle stays self-only and never
-      produces the new status
-- [ ] **Worth doing only if it doesn't confuse operators** (Brad, 2026-10-29). Two yellow-ish
-      states a station can't tell apart is worse than one. The labels and the row legend must
-      make the difference obvious at a glance, and a station looking at its own row should see
-      "No answer" as "net control couldn't reach you", not as an accusation
-- [ ] **Toolbar icon change:** the self step-away action currently uses `PauseCircleOutline`. Swap
-      it for a walking/boot glyph so the two states read differently at a glance — MUI has
-      `DirectionsWalk` and `Hiking`; `Hiking` is the closer match to the requested hiking boot.
-      Keep the active/warning tone it already has
-- [ ] Include both statuses distinctly in the net report, the ICS-309 export, and the check-in
-      status counts, or the split buys nothing outside the live view
-
-**Return-from-away flash.** When a station comes back — its status leaves `away` — briefly
-highlight the row so NCS notices without watching the table, then let it fade. Reuse
-`sneakInFade` / `SNEAK_IN_HIGHLIGHT_MS` from `sneakInHighlight.ts` rather than inventing a second
-flash: the app should have exactly one "something just happened in this row" animation.
-
-- [ ] Fire only on a live WebSocket `status_change`, never on the initial load or a reconnect
-      resync — the same rule the sneak-in highlight and the chat mention highlights already
-      follow, and the reason neither of them flashes the whole table on every reload
-- [ ] **Read the request the other way before building.** "Add a timeout for the highlighted row
-      when someone comes back from away" can also mean *the away tint itself should time out* —
-      a station that steps away and never returns stays yellow for the rest of the net. If that is
-      the actual complaint, the fix is an auto-expiry on the away state (or an "away for 20 min"
-      age badge), not a return flash. Confirm which before writing code; they are different
-      features and only one was asked for
-- [ ] Whichever it is, give the flash timer its own lifetime. The sneak-in arrival arrow
-      (fixed 2026-09-08, see the changelog) got stuck on screen because its timer's lifetime was
-      borrowed from another component's state
 
 ### QRZ Callsign Lookup
 
@@ -645,24 +592,6 @@ In other words, the SQLite→Postgres migration will **break time handling app-w
 - [ ] Sequence this **before** flipping `DATABASE_URL` in the PostgreSQL migration
 
 **Trigger:** complete alongside (and ahead of) the PostgreSQL migration. Low user-visible risk if done carefully; high risk if deferred until after the Postgres cutover.
-
-### MUI Upgrade (v5 to v9)
-
-**🔧 Move the frontend from MUI 5 to the current MUI 9** *(KC1JMH, 2026-12-03)*  
-**Model:** Sonnet high for the codemods and fixes, Opus review gate on the behaviour checks; size **large**.  
-The frontend runs `@mui/material` and `@mui/icons-material` 5.18. MUI 5 ships icons as CommonJS, so `frontend/vite.config.ts` carries an alias that points every icon at its ES module copy (the open entry in `STALE.md`); without it Vite 8 renders every icon as an object. MUI 9.6.0's exports map resolves the ES module files itself, and the [v7 migration guide](https://mui.com/material-ui/migration/upgrade-to-v7/) says to remove exactly this alias. There was no Material UI v8: the path is [v5 to v6](https://mui.com/material-ui/migration/upgrade-to-v6/), [v6 to v7](https://mui.com/material-ui/migration/upgrade-to-v7/), then [v7 to v9](https://mui.com/material-ui/migration/upgrade-to-v9/).
-
-What it touches here (sized 2026-12-03 from the guides; counts are candidate files, not exact edits):
-- Legacy `Grid` is removed in v9: 14 files. Codemod `v7.0.0/grid-props`, then check each responsive layout.
-- `TextField` `InputProps`/`inputProps`/`InputLabelProps`/`SelectProps` move to `slotProps`: about 56 files. Codemod `deprecations/text-field-props`.
-- Autocomplete `renderInput` params change shape (4 files), and `freeSolo`/`onInputChange` callbacks need a review (8 files each).
-- Dialog `PaperProps`/`TransitionProps` move to slots (about 19 files); `disableEscapeKeyDown` is removed, which `ProfileSetupDialog.tsx` relies on to stay open, so that needs a hand-written replacement.
-- Icons ending in `Outline` are removed (12 files), `Typography paragraph` is removed (5 files), system props on `Box`/`Typography` go to `sx` (codemod `v9.0.0/system-props`).
-- Accordion summary markup changes (`FoldingFormSection.tsx`) and menu keyboard focus changes (39 files use `MenuItem`).
-- React 18 stays (v9 supports React 17 to 19), but `react-is` has to be pinned to match React 18 per MUI's install guide. Emotion stays.
-- Browser floor rises to Safari/iOS 17 and Firefox 121.
-
-Plan: one branch targeting v9, worked in v6, v7, v9 order with the codemods first; remove the alias and its `STALE.md` entry; typecheck and build; then a desktop and phone pass in light and dark over net view, the forms, dialogs, autocompletes, the reports and their PDF/PNG exports, and a full docs-screenshot re-run. Nothing is broken today; the alias works.
 
 ### Offline-Capable Web Client (PWA)
 
