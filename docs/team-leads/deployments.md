@@ -4,7 +4,7 @@ summary: Opening a deployment, texting the people on it, working through the lis
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-26
+revised: 2026-12-27
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/deployments/
@@ -37,7 +37,7 @@ Assignments, who is present and who authorized the response are recorded elsewhe
 3. Enter a **Title** and choose the **Stage**. The line under it is what members are told that stage asks of them.
 4. Choose a **Program**, such as SKYWARN or ARES, if it helps. It is a label and changes nothing.
 5. Under **What people are asked to do**, say what you need. Include whether to travel.
-6. Choose who it goes to: **The whole team**, **Units** (each with the units under it) or **People you pick**. Former, interested and external records are never included.
+6. Choose who it goes to: **The whole team**, **Kinds of member or units**, or **People you pick**. The kinds are Active, ISS, Reserve and Trainees, as on [Incidents](/docs/team-leads/incidents/#get-reminded-before-each-net). Each unit includes the units under it. Someone in more than one is counted once. Former, interested and external records are never included.
 7. Add an **Answer by** time, a **Valid until** time and when the **Next update** is due, if you have them. Times are in the team's time zone.
 8. Choose a **Radio plan**, an **Activity** or a **Net** to go with it, if there is one.
 9. Open **Who asked for the team** and enter what you know. You can do this later.

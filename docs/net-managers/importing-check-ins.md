@@ -4,7 +4,7 @@ summary: Bringing a net that ran on paper or in another program into ECTLogger, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-27
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/importing-check-ins/
@@ -28,7 +28,7 @@ Importing into a net that's already **lobby**, **active**, **closed**, or **arch
 
 ## The file format
 
-**Download the template** rather than building the CSV from scratch; it has the exact column headers the importer expects, plus two sample rows showing the format (delete them before importing; they're detected and skipped automatically if you don't). Only **Check-in Time** and **Callsign** are required; every other column (Name, Location, Available Frequencies, Spotter #, Weather Observation, Power Src, Power, Feedback, Notes, Relayed By, Status, and Topic/Poll responses if the net collects them) is optional.
+**Download the template** rather than building the CSV from scratch; it has the exact column headers the importer expects, plus two sample rows showing the format (delete them before importing; they're detected and skipped automatically if you don't). Only **Check-in Time** and **Callsign** are required; every other column (Name, Location, Available Frequencies, Spotter #, Weather Observation, Power Src, Power, Feedback, Notes, Relayed By, Checking In For, Checking In As, Remote, Status, and Topic/Poll responses if the net collects them) is optional.
 
 Check-in Time accepts a full date and time (`6/3/2026 2:24 PM`, `3/6/2026 14:24`, `6/3/26 2:24 PM`) or just a time of day (`2:24 PM`, `14:24`). A bare time is placed on whichever day fits inside the net's start/end window, so give a full date if the window spans more than 24 hours to avoid ambiguity. Choose an **Import Time Zone** for timestamps with no zone marker of their own; anything already tagged with `Z`, `UTC`, `GMT`, or an explicit offset uses that regardless of what you select. A **Status** column matching one of the [station statuses](/docs/reference/station-statuses/) is honored; leave it blank and the row checks in normally.
 

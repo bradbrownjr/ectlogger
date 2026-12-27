@@ -57,6 +57,7 @@ from app.services.net_log_due import email_released_log, release_due_log
 from app.services.net_purge import purge_net
 from app.traffic.formatters import format_form
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
+from app.services import section_check_ins
 from app.traffic.rri_strip import make_nts_safe
 from app.utils import GUEST_REDACTED_CHECK_IN_FIELDS, check_in_time_for_net, display_callsign, format_time_for_net, redact_contact_info, resolve_display_tz, to_display_tz
 
@@ -123,6 +124,10 @@ async def export_net_csv(
         headers.append("Topic Response")
     if net.poll_enabled:
         headers.append("Poll Response")
+    # Only a log that recorded who stations answered for (a section's net)
+    represents = any(check_in.represents_as for check_in in net.check_ins)
+    if represents:
+        headers.extend(section_check_ins.CSV_COLUMNS)
     writer.writerow(headers)
 
     # Write check-ins
@@ -148,6 +153,9 @@ async def export_net_csv(
             row.append(shown(check_in, "topic_response") or "")
         if net.poll_enabled:
             row.append(check_in.poll_response or "")
+        if represents:
+            name, *rest = section_check_ins.csv_values(check_in)
+            row.extend([redact_contact_info(name) if redact else name, *rest])
         writer.writerow(row)
     
     # Prepare response
@@ -351,6 +359,7 @@ async def import_net_csv(
         )
         matched_user = user_result.scalar_one_or_none()
         payload["user_id"] = matched_user.id if matched_user else None
+        payload.update(await section_check_ins.for_new_check_in(db, net, callsign, payload.pop("represents_given", {})))
         imported_rows.append(CheckIn(**payload))
 
     # ========== PERSIST, AND CLOSE IF THIS WAS A BACKFILL ==========

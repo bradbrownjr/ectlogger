@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError  # noqa: F401 – re-exported for router
 
+from app.services.section_check_ins import CSV_COLUMNS, from_csv
 from app.models import StationStatus
 from app.utils import normalize_spotter_number
 
@@ -284,6 +285,11 @@ def process_csv_rows(reader: csv.DictReader, config: CsvImportConfig) -> CsvImpo
             "parent_check_in_id": None,
             "checked_in_by_id": config.checked_in_by_id,
         }
+
+        # Settled by the router, which knows whether this is a section's net
+        given = from_csv(*(_get_value(row, header_lookup, name) for name in CSV_COLUMNS))
+        if given:
+            payload["represents_given"] = given
 
         if checked_in_at:
             # Microsecond offset preserves CSV row order for equal timestamps.

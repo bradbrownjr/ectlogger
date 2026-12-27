@@ -28,6 +28,8 @@ from app.routers.teams_binder import router as teams_binder_router
 from app.routers.teams_county_sheets import router as teams_county_sheets_router
 from app.routers.teams_section_capabilities import router as teams_section_capabilities_router
 from app.routers.teams_section_meetings import router as teams_section_meetings_router
+from app.routers.teams_section_nets import router as teams_section_nets_router
+from app.routers.teams_incidents import router as teams_incidents_router
 from app.routers.teams_section_report import router as teams_section_report_router
 from app.routers.teams_section_calendar import router as teams_section_calendar_router
 from app.routers.teams_locations import router as teams_locations_router
@@ -49,6 +51,9 @@ from app.routers.teams_texting import router as teams_texting_router
 
 router = APIRouter(tags=["teams"], dependencies=[Depends(seen_by_teammate)])
 router.include_router(teams_claims_router, prefix="/teams")
+# Its /teams/nets-due comes before /teams/{team_id}.
+router.include_router(teams_incidents_router, prefix="/teams")
+router.include_router(teams_section_nets_router, prefix="/teams")
 # Before teams_core, so /teams/admin-requests is never read as a team id.
 router.include_router(teams_admin_requests_router, prefix="/teams")
 # Before teams_core, so /teams/library/references is never read as a team id.

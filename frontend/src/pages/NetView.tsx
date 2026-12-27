@@ -109,6 +109,7 @@ import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
 import CanHearDialog from '../components/netview/CanHearDialog';
 import { useSiteCoverage } from '../hooks/useSiteCoverage';
 import SiteField, { netHasSites } from '../components/netview/SiteField';
+import SectionNetField from '../components/netview/SectionNetField';
 import SitesBoard from '../components/netview/SitesBoard';
 import EditOwnCheckInDialog from '../components/netview/EditOwnCheckInDialog';
 import CustomFieldInput from '../components/netview/CustomFieldInput';
@@ -2316,6 +2317,17 @@ const NetView: React.FC = () => {
                         />
                       </TableCell>
                     )}
+                    {/* Whom it is for, on a section's net */}
+                    {net?.section_net && (
+                      <TableCell sx={{ minWidth: 170 }}>
+                        <SectionNetField
+                          netId={net.id}
+                          form={checkInForm}
+                          setForm={setCheckInForm}
+                          textFieldProps={{ size: 'small', placeholder: 'Checking in for', slotProps: { htmlInput: { style: { fontSize: '0.875rem' } } }, fullWidth: true }}
+                        />
+                      </TableCell>
+                    )}
                     {/* Site, ahead of Location, on a net with sites. No Enter-to-submit:
                         Enter picks the highlighted site (same as the poll box below). */}
                     {netHasSites(siteCoverage.sites) && (
@@ -2628,6 +2640,16 @@ const NetView: React.FC = () => {
                     />
                   )}
                   
+                  {/* Whom it is for, on a section's net */}
+                  {net?.section_net && (
+                    <SectionNetField
+                      netId={net.id}
+                      form={checkInForm}
+                      setForm={setCheckInForm}
+                      textFieldProps={{ size: 'small', label: 'Checking in for', fullWidth: true }}
+                    />
+                  )}
+
                   {/* Site, ahead of Location, on a net with sites */}
                   {netHasSites(siteCoverage.sites) && (
                     <SiteField
@@ -2939,6 +2961,12 @@ const NetView: React.FC = () => {
                     {net?.field_config?.name?.enabled && (
                       <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
                     )}
+                    {/* Whom it is for, on a section's net */}
+                    {net?.section_net && (
+                      <Box sx={{ width: 190 }}>
+                        <SectionNetField netId={net.id} form={checkInForm} setForm={setCheckInForm} textFieldProps={{ size: 'small', placeholder: 'Checking in for', fullWidth: true }} />
+                      </Box>
+                    )}
                     {/* Site, ahead of Location, on a net with sites */}
                     {netHasSites(siteCoverage.sites) && (
                       <Box sx={{ width: 150 }}>
@@ -3114,6 +3142,7 @@ const NetView: React.FC = () => {
         customFields={getEnabledCustomFields()}
         coverageSites={siteCoverage.sites}
         savedTown={lookupFilledRef.current.location || selfCheckInLocation}
+        sectionNetId={net?.section_net ? net.id : undefined}
         dialog={checkInDialog}
         participantsOnly={!!net?.participants_only}
         fieldDefinitions={fieldDefinitions as any[]}

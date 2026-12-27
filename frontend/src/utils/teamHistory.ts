@@ -161,6 +161,17 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'callout.request_recorded': 'Recorded the request for a deployment',
   'callout.revised': 'Changed a deployment',
   'callout.texted': 'Texted people about a deployment',
+  'incident.attached': 'Attached a record to an incident',
+  'incident.changed': 'Changed an incident',
+  'incident.closed': 'Closed an incident',
+  'incident.detached': 'Took a record off an incident',
+  'incident.nets_made': 'Made nets for an incident',
+  'incident.opened': 'Opened an incident',
+  'incident.periods_set': "Set an incident's operational periods",
+  'incident.questions_changed': 'Changed the status board questions',
+  'incident.reminders_set': "Set the reminders before an incident's nets",
+  'incident.reopened': 'Reopened an incident',
+  'incident.status_reported': "Recorded a county's status",
   'open_action.added': 'Added an open action',
   'open_action.changed': 'Changed an open action',
   'open_action.closed': 'Closed an open action',
@@ -581,6 +592,20 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
         details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`),
         entry.action === 'callout.texted' && (details.people === 1 ? '1 text' : `${details.people} texts`)].filter(Boolean).join(', ');
       break;
+    case 'incident.attached':
+    case 'incident.changed':
+    case 'incident.closed':
+    case 'incident.detached':
+    case 'incident.nets_made':
+    case 'incident.opened':
+    case 'incident.periods_set':
+    case 'incident.reminders_set':
+    case 'incident.reopened':
+    case 'incident.status_reported':
+      // Never what a county said.
+      extra = [details.name, details.county, details.record].filter((part) => typeof part === 'string').join(', ');
+      if (typeof details.count === 'number') extra += `, ${details.count}`;
+      break;
     case 'radio_plan.adopted':
     case 'radio_plan.archived':
     case 'radio_plan.draft_discarded':
@@ -830,7 +855,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'actions' | 'radio' | 'locations' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'incidents' | 'actions' | 'radio' | 'locations' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -840,6 +865,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
   { id: 'callouts', label: 'Deployments' },
+  { id: 'incidents', label: 'Incidents' },
   { id: 'actions', label: 'Open actions' },
   { id: 'radio', label: 'Radio plans' },
   { id: 'locations', label: 'Locations' },
@@ -860,6 +886,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('library.') || action.startsWith('binder.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
   if (action.startsWith('callout.')) return 'callouts';
+  if (action.startsWith('incident.')) return 'incidents';
   if (action.startsWith('open_action.')) return 'actions';
   if (action.startsWith('radio_plan.')) return 'radio';
   if (action.startsWith('team.location') || action.startsWith('team.coverage')) return 'locations';

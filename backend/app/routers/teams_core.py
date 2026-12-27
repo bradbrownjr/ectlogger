@@ -129,9 +129,11 @@ async def _detail(db, team, access, user):
     fields = _overview(team, access)
     fields["actions"]["see_section_calendar"] = A.may_see_section_calendar(access)
     fields["actions"]["see_exercises"] = A.may_see_exercises(access)
+    fields["actions"]["see_incidents"] = A.may_see_incidents(access)
     if access.is_section_team:
         fields["actions"]["see_section_meeting_attendance"] = A.may_see_section_meeting_attendance(access)
         fields["actions"]["see_section_capabilities"] = A.may_see_section_capabilities(access)
+        fields["actions"]["see_section_check_ins"] = A.may_see_section_check_ins(access)
     fields["description"] = team.description
     # Import choices belong only on a manager's team page.
     if A.may_import_any(access):

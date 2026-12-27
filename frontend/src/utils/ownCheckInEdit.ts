@@ -1,5 +1,6 @@
 import type { CheckInFormState } from '../components/netview/CheckInFormDialog';
 import { DETAIL_FIELDS, type DetailField, withOnlyShownFields } from './checkInFields';
+import { representsEdit, representsOf } from './sectionNet';
 
 // ========== EDIT YOUR OWN CHECK-IN: FORM AND SAVE ==========
 // What EditOwnCheckInDialog loads from a check-in and sends back when a
@@ -24,6 +25,7 @@ export const formFromCheckIn = (checkIn: any): CheckInFormState => ({
   status: checkIn.status,
   coverage_site_id: checkIn.coverage_site_id ?? null,
   operating_position: checkIn.operating_position ?? null,
+  ...representsOf(checkIn),
 });
 
 // The update to send. Fields the dialog shows always go (minus any the net
@@ -54,6 +56,7 @@ export function ownCheckInChanges(
     changes.coverage_site_id = form.coverage_site_id;
     changes.operating_position = form.operating_position;
   }
+  Object.assign(changes, representsEdit(original, form));
   if (form.status !== original.status) changes.status = form.status;
   return withOnlyShownFields(changes, fieldConfig);
 }

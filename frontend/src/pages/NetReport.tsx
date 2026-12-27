@@ -166,6 +166,7 @@ import { CoverageSite, EMPTY_SITE_COVERAGE, SiteCoverageSummary } from '../utils
 import { buildSiteBoard } from '../utils/stationPlace';
 import { SiteGroups } from '../components/netview/SitesBoard';
 import { netHasSites } from '../components/netview/SiteField';
+import { representsText } from '../utils/sectionNet';
 import ICS309PrintView, { Ics309LogData } from '../components/traffic/print/ICS309PrintView';
 import { checkInTimeText, DRAFT_LOG_NOTICE, isLogHeld } from '../utils/netLog';
 import { REPORT_PAGE_SECTIONS, ReportPageSectionId, reportPageAllows } from '../utils/reportSections';
@@ -571,6 +572,8 @@ const NetReport: React.FC = () => {
 
   // Compute dual-map data (memoized) - must be before any early returns to satisfy React hooks rules
   // The Sites section: on a net with sites, once somebody was placed.
+  // A section's net: whom each station checked in for
+  const showFor = checkIns.some((row: any) => row.represents_as);
   const siteBoard = useMemo(() => {
     if (!netHasSites(sites)) return [];
     const groups = buildSiteBoard(checkIns as any[], sites, false);
@@ -1653,6 +1656,7 @@ const NetReport: React.FC = () => {
                 <TableCell sx={{ fontWeight: 'bold' }}>Time</TableCell>
                 <TableCell sx={{ fontWeight: 'bold' }}>Callsign</TableCell>
                 <TableCell sx={{ fontWeight: 'bold' }}>Name</TableCell>
+                {showFor && <TableCell sx={{ fontWeight: 'bold' }}>For</TableCell>}
                 <TableCell sx={{ fontWeight: 'bold' }}>{netHasSites(sites) ? 'Site / Location' : 'Location'}</TableCell>
                 <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 'bold' }}>Channels</TableCell>
@@ -1684,6 +1688,7 @@ const NetReport: React.FC = () => {
                       }}><RevisionOriginal row={checkIn} path={['callsign']} enabled />{checkIn.callsign}</Typography><EarlierCorrections group={group} preferUtc={user?.prefer_utc || false} enabled site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={getFrequencyById} />
                     </TableCell>
                     <TableCell><RevisionOriginal row={checkIn} path={['name']} enabled />{checkIn.name || '—'}</TableCell>
+                    {showFor && <TableCell><RevisionProjected row={checkIn} enabled project={(row) => representsText(row as any)} />{representsText(checkIn)}</TableCell>}
                     <TableCell sx={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       <RevisionProjected row={checkIn} enabled project={(row) => { const choice = placeChoice(row as any); return choice?.startsWith('site:') ? placeChoiceLabel(choice, sites) : (row.location || (choice ? placeChoiceLabel(choice, sites) : '—')); }} />{place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
                     </TableCell>
@@ -1717,7 +1722,7 @@ const NetReport: React.FC = () => {
               })}
               {checkIns.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={logFields.length > 0 ? 8 : 7} align="center">
+                  <TableCell colSpan={(logFields.length > 0 ? 8 : 7) + (showFor ? 1 : 0)} align="center">
                     <Typography sx={{
                       color: "text.secondary"
                     }}>No check-ins recorded</Typography>

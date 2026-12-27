@@ -4,7 +4,7 @@ summary: Finding who can work a band and mode, saving a search as a team view, a
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-27
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/the-roster/
@@ -138,7 +138,7 @@ A person's status is on their record and in the **Status and participation** col
 | Interested | Interested in joining, not yet in training | Nothing. Not a teammate, and any permission held is suspended |
 | Trainee | In training | A teammate: sees the team's page and directory, and permissions count |
 | Active | A working member | The same as Trainee |
-| Reserve | A reserve member | The same as Trainee |
+| Reserve | A reserve or stand-by member, who helps when they can | The same as Trainee |
 | Former | A former member | Nothing. On the record it needs **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. Their contact details are removed on the schedule in [Keeping records](/docs/team-leads/keeping-records/) |
 | External | Someone who took part but isn't a member, such as a guest at a meeting | Nothing. The team isn't listed under **Your teams** for them, and they can still apply |
 

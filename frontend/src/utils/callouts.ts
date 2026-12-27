@@ -2,6 +2,7 @@ import type {
   AnswerInput, Callout, CalloutAnswer, CalloutAnswerKind, CalloutCounts, CalloutList, CalloutListedPerson, CalloutOptions,
   CalloutRevision, CalloutStage, CalloutVoice, AudienceKind, RequestMethod, ServiceRequest, ServiceRequestFields, TextPreview, TextPreviewInput,
 } from '../services/teamCallouts';
+import type { MemberGroup } from '../services/teamIncidents';
 import { instant, teamTime, zoneName } from './tagBoard';
 
 // ========== CALLOUTS ==========
@@ -198,11 +199,11 @@ export function requestLines(request: ServiceRequest | null, zone: string, now =
 
 // ---------- Who the form would call ----------
 /** The ids a choice covers now. The server works it out again when the callout is saved. */
-export function chosenIds(options: CalloutOptions, kind: AudienceKind, unitIds: readonly number[], personIds: readonly number[]): number[] {
+export function chosenIds(options: CalloutOptions, kind: AudienceKind, unitIds: readonly number[], personIds: readonly number[], groups: readonly MemberGroup[] = []): number[] {
   if (kind === 'people') return options.people.filter((p) => personIds.includes(p.membership_id)).map((p) => p.membership_id);
   if (kind === 'team') return options.people.map((p) => p.membership_id);
   const units = new Set(unitIds.flatMap((id) => options.unit_covers[id] ?? []));
-  return options.people.filter((p) => p.unit_ids.some((id) => units.has(id))).map((p) => p.membership_id);
+  return options.people.filter((p) => groups.includes(p.group) || p.unit_ids.some((id) => units.has(id))).map((p) => p.membership_id);
 }
 const LEFT_OUT: Record<string, string> = { historical: 'former', interested: 'interested', external: 'external' };
 /** "2 former, 1 interested", the records a callout never goes to. */

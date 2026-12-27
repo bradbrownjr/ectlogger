@@ -42,6 +42,7 @@ import CheckInQueueSender from './components/CheckInQueueSender';
 import MaintenanceBanner from './components/MaintenanceBanner';
 import UpdateAvailableBanner from './components/UpdateAvailableBanner';
 import TrainingBanner from './components/TrainingBanner';
+import NetsDueBanner from './components/NetsDueBanner';
 import FlashNotice from './components/FlashNotice';
 import ErrorBoundary from './components/ErrorBoundary';
 import { isTabletPath } from './utils/tablet';
@@ -101,6 +102,9 @@ const TeamRadioPlans = teamsPage('TeamRadioPlans');
 const TeamCounties = teamsPage('TeamCounties');
 const SectionCalendar = teamsPage('SectionCalendar');
 const SectionReport = teamsPage('SectionReport');
+const SectionNets = teamsPage('SectionNets');
+const TeamIncidents = teamsPage('TeamIncidents');
+const TeamIncident = teamsPage('TeamIncident');
 const MeetingAttendance = teamsPage('MeetingAttendance');
 const SectionCapabilities = teamsPage('SectionCapabilities');
 const TeamExercises = teamsPage('TeamExercises');
@@ -281,6 +285,8 @@ const AppRoutes: React.FC = () => {
       {!isPaneWindow && <UpdateAvailableBanner />}
       {/* Announces the next training session; shows on the main pages only */}
       {!isPaneWindow && <TrainingBanner />}
+      {/* A net of one of the reader's incidents starts in a few minutes */}
+      {!isPaneWindow && <NetsDueBanner />}
       {isAuthenticated && !isPaneWindow && <ProfileSetupDialog />}
       {/* A short message that outlives a page change (utils/flashNotice.ts) */}
       <FlashNotice />
@@ -442,6 +448,9 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/counties" element={<TeamCounties />} />
             <Route path="/teams/:teamId/calendar" element={<SectionCalendar />} />
             <Route path="/teams/:teamId/meeting-attendance" element={<MeetingAttendance />} />
+            <Route path="/teams/:teamId/net-check-ins" element={<SectionNets />} />
+            <Route path="/teams/:teamId/incidents" element={<TeamIncidents />} />
+            <Route path="/teams/:teamId/incidents/:incidentId" element={<TeamIncident />} />
             <Route path="/teams/:teamId/capabilities" element={<SectionCapabilities />} />
             <Route path="/teams/:teamId/exercises" element={<TeamExercises />} />
             <Route path="/teams/:teamId/section-report" element={<SectionReport />} />

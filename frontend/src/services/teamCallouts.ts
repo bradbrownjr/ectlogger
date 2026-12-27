@@ -1,3 +1,4 @@
+import type { MemberGroup } from './teamIncidents';
 import api, { BACKGROUND_REQUEST_CONFIG, type TeamIdentity } from './api';
 
 // ========== TEAM CALLOUTS (backend app/teams/callouts.py) ==========
@@ -62,7 +63,7 @@ export interface CalloutRevision extends CalloutContent {
   /** When the next version replaced it. */
   replaced_at: string | null;
   /** Staff only. people is null on the version in force, whose people are Callout.people. */
-  audience: { kind: AudienceKind; unit_ids: number[]; units: string[]; count: number; people: CalloutPerson[] | null } | null;
+  audience: { kind: AudienceKind; unit_ids: number[]; groups: MemberGroup[]; units: string[]; count: number; people: CalloutPerson[] | null } | null;
 }
 export interface CalloutAttempt {
   id: number;
@@ -167,7 +168,7 @@ export interface Callout {
 }
 export interface CalloutOptions {
   whole_team: boolean;
-  people: (CalloutPerson & { unit_ids: number[] })[];
+  people: (CalloutPerson & { unit_ids: number[]; group: MemberGroup })[];
   units: TeamIdentity[];
   /** Each unit with the units under it. */
   unit_covers: Record<string, number[]>;
@@ -206,7 +207,7 @@ export interface TextPreview {
   without: (CalloutPerson & { reason: 'no_account' | 'not_signed_up' | 'same_phone' })[];
 }
 
-export interface AudienceInput { kind: AudienceKind; unit_ids: number[]; membership_ids: number[] }
+export interface AudienceInput { kind: AudienceKind; unit_ids: number[]; membership_ids: number[]; groups?: MemberGroup[] }
 export type ContentInput = CalloutContent & { radio_plan_version_id: number | null };
 export interface LinksInput { activity_id: number | null; net_id: number | null }
 export interface AnswerInput {
