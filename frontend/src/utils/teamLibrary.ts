@@ -143,8 +143,16 @@ export function libraryDownloadName(name: string | null | undefined): string {
 // Mirrors backend/app/teams/library.py. The server decides: its message is shown as sent. These
 // only spare a person a long upload that is certain to be refused.
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_REPORT_FILES = 10;
 export const FILE_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'md', 'png', 'jpg', 'jpeg'] as const;
 export const FILE_ACCEPT = FILE_EXTENSIONS.map((ext) => `.${ext}`).join(',');
+// With the image types named, a phone offers its camera and photos too. HEIC is left out on purpose: Safari then
+// hands over a JPEG (https://bugs.webkit.org/show_bug.cgi?id=267277, https://bugs.webkit.org/show_bug.cgi?id=303803).
+export const PHOTO_OR_FILE_ACCEPT = `image/jpeg,image/png,${FILE_ACCEPT}`;
+export const HEIC_REFUSED = "This photo is in Apple's HEIC format. Save it as a JPEG, then attach that.";
+/** An iPhone can keep the .heic name on a photo it has already turned into a JPEG. */
+export const namedForItsType = (file: File) => file.type === 'image/jpeg' && !/\.jpe?g$/i.test(file.name)
+  ? new File([file], `${file.name.replace(/\.[^.]*$/, '')}.jpg`, { type: file.type }) : file;
 export const FILE_TYPE_REFUSED = 'Upload a PDF, office document, text file or image.';
 export const FILE_TOO_LARGE = 'The file is larger than 20 MB.';
 export const FILE_EMPTY = 'The file is empty.';
@@ -154,6 +162,7 @@ export const FILE_EMPTY = 'The file is empty.';
 export function fileProblem(name: string, size: number, extensions: readonly string[] = FILE_EXTENSIONS,
   refused: string = FILE_TYPE_REFUSED): string | null {
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+  if (ext === 'heic' || ext === 'heif') return HEIC_REFUSED;
   if (!extensions.includes(ext)) return refused;
   if (size > MAX_FILE_BYTES) return FILE_TOO_LARGE;
   if (size === 0) return FILE_EMPTY;

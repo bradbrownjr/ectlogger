@@ -174,11 +174,17 @@ export interface ActivityFile {
   added_at: string;
 }
 export interface AfterAction {
+  written_on: string | null;
+  completed_by: string | null;
+  position: string | null;
+  objectives: 'met' | 'not_met' | 'none_set' | null;
   went_well: string | null;
   to_improve: string | null;
+  not_met_reason: string | null;
+  other: string | null;
   follow_up: string | null;
 }
-export interface Header extends Opening {
+export interface Header extends Opening, Partial<AfterAction> {
   training_session?: TrainingSession | null;
   training_credit?: CreditSummary | null;
   id: number;
@@ -212,9 +218,6 @@ export interface Header extends Opening {
   has_report?: boolean;
   notes?: string | null;
   notes_version?: number | null;
-  went_well?: string | null;
-  to_improve?: string | null;
-  follow_up?: string | null;
   report_version?: number | null;
   files?: ActivityFile[] | null;
   /** What was written when it was planned. */

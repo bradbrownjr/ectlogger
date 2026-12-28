@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams } from 'react-router-dom';
 import axios from 'axios';
 import {
   Alert, Box, Button, Chip, CircularProgress, Container, IconButton, MenuItem, Paper, Snackbar, Stack, TextField, Tooltip, Typography,
@@ -21,6 +21,7 @@ import ReportMasthead from '../../components/report/ReportMasthead';
 import ReportPaper from '../../components/report/ReportPaper';
 import { table } from '../../components/teams/report/reportPrint';
 import { incidentApi, sectionNetsApi, type Incident, type IncidentRecord } from '../../services/teamIncidents';
+import { ownLine, receivedLine } from '../../utils/afterAction';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { currentPeriod, INCIDENT_KINDS, isPractice, minutesText, NET_STATUS, netsByPeriod, openedLine, periodLabel, REMIND_MINUTES } from '../../utils/incidents';
 import { exportElementToPdf } from '../../utils/pdfExport';
@@ -169,6 +170,12 @@ function IncidentPage({ teamId, incidentId }: { teamId: number; incidentId: numb
         {actions.attach && detach(record)}
       </Box>)}
     </Section>}
+
+    {/* ========== AFTER-ACTION REPORT ========== */}
+    <Section title="After-action report" actions={<Button component={RouterLink} to={`/teams/${teamId}/incidents/${incident.id}/after-action`} variant="outlined" sx={{ minHeight: 44 }}>
+      {incident.after_action.own === 'none' && actions.manage ? 'Write or attach' : 'Open'}</Button>}>
+      <Typography>{[ownLine(incident.after_action.own, incident.team.name, !own && incident.questions !== null), receivedLine(incident.after_action)].filter(Boolean).join(' ')}</Typography>
+    </Section>
 
     {dialog === 'change' && <IncidentDialog {...props} />}
     {dialog === 'periods' && <PeriodsDialog {...props} />}
