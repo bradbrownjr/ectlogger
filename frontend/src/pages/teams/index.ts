@@ -9,6 +9,7 @@ export { default as TeamExercises } from './TeamExercises';
 export { default as SectionNets } from './SectionNets';
 export { default as SectionReport } from './SectionReport';
 export { default as TeamIncident } from './TeamIncident';
+export { default as IncidentAfterAction } from './IncidentAfterAction';
 export { default as TeamIncidents } from './TeamIncidents';
 export { default as TeamActivities } from './TeamActivities';
 export { default as TeamTraining } from './TeamTraining';

@@ -105,6 +105,7 @@ const SectionReport = teamsPage('SectionReport');
 const SectionNets = teamsPage('SectionNets');
 const TeamIncidents = teamsPage('TeamIncidents');
 const TeamIncident = teamsPage('TeamIncident');
+const IncidentAfterAction = teamsPage('IncidentAfterAction');
 const MeetingAttendance = teamsPage('MeetingAttendance');
 const SectionCapabilities = teamsPage('SectionCapabilities');
 const TeamExercises = teamsPage('TeamExercises');
@@ -451,6 +452,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/net-check-ins" element={<SectionNets />} />
             <Route path="/teams/:teamId/incidents" element={<TeamIncidents />} />
             <Route path="/teams/:teamId/incidents/:incidentId" element={<TeamIncident />} />
+            <Route path="/teams/:teamId/incidents/:incidentId/after-action" element={<IncidentAfterAction />} />
             <Route path="/teams/:teamId/capabilities" element={<SectionCapabilities />} />
             <Route path="/teams/:teamId/exercises" element={<TeamExercises />} />
             <Route path="/teams/:teamId/section-report" element={<SectionReport />} />

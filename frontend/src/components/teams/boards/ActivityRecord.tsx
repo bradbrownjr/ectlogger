@@ -1,20 +1,22 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Link, Paper, Stack, TextField, Typography } from '@mui/material';
-import AttachFileIcon from '@mui/icons-material/AttachFile';
-import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import { ManagementButton as Button } from '../manage/ManagementControls';
 import MemberDialog from '../MemberDialog';
-import TitleLink from '../../shared/TitleLink';
-import { tagBoards, type ActivityFile, type Header, type RecordSection } from '../../../services/teamTagBoards';
+import { useTeamWorkspace } from '../teamWorkspaceContext';
+import { draftOf, ReportFields, ReportText, saveOf } from '../afterAction/ReportFields';
+import { AttachButton, FileList, type AttachedFile } from '../afterAction/ReportFiles';
+import { pdfName, useReportPdf } from '../afterAction/useReportPdf';
+import { tagBoards, type Header, type RecordSection } from '../../../services/teamTagBoards';
+import { hasText } from '../../../utils/afterAction';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { teamTime } from '../../../utils/tagBoard';
-import { blobErrorMessage, saveBlob } from '../../../utils/teamExport';
-import { FILE_ACCEPT, fileProblem, formatFileSize } from '../../../utils/teamLibrary';
 
 const headings: Record<RecordSection, string> = { notes: 'Notes', after_action: 'After-action report' };
 // FEMA's After-Action Report/Improvement Plan: strengths, areas for improvement, corrective actions
-// (backend app/teams/activity_records.py).
-const parts = [['went_well', 'What went well'], ['to_improve', 'What to improve'], ['follow_up', 'What happens next']] as const;
+// (backend app/teams/activity_records.py). The rest is the Maine Section's form (utils/afterAction.ts).
+const labels = { went_well: 'What went well', to_improve: 'What to improve' };
+const NEXT = 'What happens next';
 const readers = 'Everyone on the team can read this, including people who weren\'t there. Leave out medical and other private details about a person.';
 
 // ========== NOTES, OR THE AFTER-ACTION REPORT ==========
@@ -26,13 +28,16 @@ export function RecordSectionCard({ team, board, section, edit, saved }: {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number>();
   const [error, setError] = useState('');
-  const [removing, setRemoving] = useState<ActivityFile>();
-  const input = useRef<HTMLInputElement>(null);
+  const { team: teamInfo } = useTeamWorkspace();
+  const pdf = useReportPdf();
   const api = tagBoards(team);
   const files = board.files?.filter(item => item.section === section) ?? [];
-  const filled = parts.filter(([key]) => board[key]);
-  const written = section === 'notes' ? Boolean(board.notes) : filled.length > 0;
+  const report = saveOf(draftOf(board));
+  const next = board.follow_up?.trim();
+  // The date and names are filled in ready for whoever writes it, so they alone aren't a report.
+  const written = section === 'notes' ? Boolean(board.notes) : hasText(report) || Boolean(next);
   const may = board.actions.write_record;
+  const load = (file: AttachedFile) => api.file(board.id, file.id).then(({ data }) => data);
 
   const act = async (send: () => Promise<{ data: Header }>, fallback: string) => {
     setBusy(true);
@@ -46,65 +51,32 @@ export function RecordSectionCard({ team, board, section, edit, saved }: {
       setProgress(undefined);
     }
   };
-  const pick = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    const problem = fileProblem(file.name, file.size);
-    if (problem) setError(problem);
-    else void act(() => api.addFile(board.id, section, file, setProgress), 'Could not attach the file.');
-  };
-  const download = async (file: ActivityFile) => {
-    setError('');
-    try {
-      saveBlob((await api.file(board.id, file.id)).data, file.file_name);
-    } catch (err) {
-      setError(await blobErrorMessage(err, 'Could not download the file.'));
-    }
-  };
+  const print = () => void pdf.make(pdfName(board.name), [{
+    key: String(board.id), group: teamInfo?.name ?? '', event: board.name, exercise: board.kind === 'drill', report, followUp: next, files, load }]);
+  const failure = error || pdf.error;
 
   return (
     <Paper component="section" aria-label={headings[section]} sx={{ p: { xs: 2, sm: 3 } }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography component="h2" variant="h6">{headings[section]}</Typography>
-        {may && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          <Button variant="outlined" onClick={edit}>{written ? 'Edit' : 'Write'}</Button>
-          <Button variant="outlined" startIcon={<AttachFileIcon />} busy={busy} onClick={() => input.current?.click()}>
-            {progress === undefined ? 'Attach a file' : progress < 100 ? `Uploading ${progress}%` : 'Saving'}
-          </Button>
-          <input ref={input} type="file" hidden accept={FILE_ACCEPT} aria-label={`Attach a file to ${headings[section].toLowerCase()}`} onChange={pick} />
-        </Box>}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {may && <Button variant="outlined" onClick={edit}>{written ? 'Edit' : 'Write'}</Button>}
+          {may && <AttachButton label="Attach a file" describes={`Attach a file to ${headings[section].toLowerCase()}`} busy={busy} progress={progress} multiple={false}
+            onProblem={setError} onFiles={([file]) => void act(() => api.addFile(board.id, section, file, setProgress), 'Could not attach the file.')} />}
+          {section === 'after_action' && (written || files.length > 0) && <Button variant="outlined" startIcon={<PictureAsPdfIcon />} busy={pdf.busy} onClick={print}>Download PDF</Button>}
+        </Box>
       </Box>
       <Stack spacing={1.5} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
-        {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+        {failure && <Alert severity="error" onClose={error ? () => setError('') : undefined}>{failure}</Alert>}
         {!written && !files.length && <Typography sx={{
           color: "text.secondary"
         }}>{section === 'notes' ? 'No notes yet.' : 'No report yet.'}</Typography>}
         {section === 'notes' && board.notes && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{board.notes}</Typography>}
-        {section === 'after_action' && filled.map(([key, label]) => <Box key={key}>
-          <Typography component="h3" variant="subtitle1" sx={{
-            fontWeight: "bold"
-          }}>{label}</Typography>
-          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{board[key]}</Typography>
-        </Box>)}
-        {!!files.length && <Stack component="ul" sx={stripedRows}>
-          {files.map(file => <Box component="li" key={file.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box sx={{ minWidth: 0, flex: '1 1 200px' }}>
-              <Typography><TitleLink onClick={() => void download(file)}>{file.file_name}</TitleLink></Typography>
-              <Typography variant="body2" sx={{
-                color: "text.secondary"
-              }}>
-                {[formatFileSize(file.size), file.added_by && `Added by ${file.added_by}`, teamTime(file.added_at, board.timezone)].filter(Boolean).join(' · ')}
-              </Typography>
-            </Box>
-            {may && <Button aria-label={`Remove ${file.file_name}`} disabled={busy} onClick={() => setRemoving(file)}>Remove</Button>}
-          </Box>)}
-        </Stack>}
+        {section === 'after_action' && written && <ReportText report={report} labels={labels} after={next ? [[NEXT, next]] : []} />}
+        <FileList files={files} zone={board.timezone} load={load} busy={busy} error={error}
+          remove={may ? file => act(() => api.removeFile(board.id, file.id), 'Could not remove the file.') : undefined} />
       </Stack>
-      {removing && <MemberDialog title="Remove this file?" action="Remove" color="error" busy={busy} error={error} onClose={() => setRemoving(undefined)}
-        onSubmit={() => void act(() => api.removeFile(board.id, removing.id), 'Could not remove the file.').then(() => setRemoving(undefined))}>
-        <Typography>{removing.file_name} is deleted for everyone and can't be brought back.</Typography>
-      </MemberDialog>}
+      {pdf.node}
     </Paper>
   );
 }
@@ -115,7 +87,8 @@ export function RecordDialog({ team, board, section, dismiss, done }: {
 }) {
   // As it was when this opened. A newer save by somebody else is refused and never replaced.
   const [version] = useState((section === 'notes' ? board.notes_version : board.report_version) ?? 0);
-  const [text, setText] = useState({ notes: board.notes ?? '', went_well: board.went_well ?? '', to_improve: board.to_improve ?? '', follow_up: board.follow_up ?? '' });
+  const [text, setText] = useState({ notes: board.notes ?? '', follow_up: board.follow_up ?? '' });
+  const [report, setReport] = useState(() => draftOf(board));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const sent = (key: keyof typeof text) => text[key].trim() || null;
@@ -125,7 +98,7 @@ export function RecordDialog({ team, board, section, dismiss, done }: {
     try {
       const api = tagBoards(team);
       done((section === 'notes' ? await api.saveNotes(board.id, sent('notes'), version)
-        : await api.saveReport(board.id, { went_well: sent('went_well'), to_improve: sent('to_improve'), follow_up: sent('follow_up') }, version)).data);
+        : await api.saveReport(board.id, { ...saveOf(report), follow_up: sent('follow_up') }, version)).data);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not save the change.'));
       setBusy(false);
@@ -141,7 +114,7 @@ export function RecordDialog({ team, board, section, dismiss, done }: {
         color: "text.secondary"
       }}>{readers}</Typography>
       {section === 'notes' ? field('notes', 'Notes', 10) : <>
-        {parts.map(([key, label]) => field(key, label, 4))}
+        <ReportFields draft={report} onChange={setReport} labels={labels} event={board.name} after={field('follow_up', NEXT, 3)} />
         <Typography variant="body2" sx={{
           color: "text.secondary"
         }}>
