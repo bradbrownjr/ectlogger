@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-31
+revised: 2027-01-01
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -16,7 +16,7 @@ All notable changes to ECTLogger are documented here.
 
 ---
 
-# December 31, 2026
+# January 1, 2027
 
 **ECTLogger Version 2**
 
