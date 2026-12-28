@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-28
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -192,13 +192,20 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Import radio plans from a CSV file as drafts, and reverse the import | Team administrators and library editors, while the team isn't archived |
 | See a team's radio plan channels first in the frequency list of a net or schedule linked to it | Teammates who can edit the net or schedule |
 | Read every deployment, with everyone on it, the calls and the answers | Team administrators and roster managers |
-| Read a deployment that includes you, and answer it for yourself | Teammates; answering stops when the deployment closes or the team is archived |
+| Read a deployment that includes you, and answer it for yourself | Teammates, and a county's leaders for their section's; answering stops when the deployment closes or the team is archived |
 | Open, change, close or reopen a deployment, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
+| Send a deployment, an announcement or an incident's reminders to every county's leaders | A section's administrators and roster managers over the whole section. A county is included while its team shares its leadership |
+| Read an [announcement](/docs/team-leads/announcements/) | The people it was sent to; the team's administrators and roster managers |
+| Send an announcement | Team administrators and roster managers over the whole team; a roster manager over units to people in their units. Not while the team is archived |
+| Delete an announcement | Whoever sent it, and team administrators |
 | Record a call or an answer for someone on a deployment | Team administrators and roster managers, for the people they manage, while the deployment is open and the team isn't archived |
 | See a phone number or a staff note on a deployment | Whoever sees it on that person's record |
 | Read the team's [incidents](/docs/team-leads/incidents/) and its section's | Members, administrators and roster managers, and admins in admin mode. On a section's incident, a county team sees its own part only |
 | Open, change or close an incident, set its periods, attach records, or choose who is reminded | Team administrators and roster managers over the whole team. Only the team that opened it changes the incident itself |
 | Make an incident's nets from a schedule | The same people, if they manage the schedule or are on its staff |
+| Read a team's after-action report on an incident | The team's members, administrators and roster managers; once it is sent, the section's administrators, its roster managers over the whole section, and admins in admin mode |
+| Write, attach files to or send an after-action report | Team administrators and roster managers over the whole team, while the team isn't archived |
+| Enter a county's after-action report for it | The section's administrators and roster managers over the whole section |
 | Choose your own reminder before an incident's nets | Members, for themselves |
 | Add a county's status to a section's incident | The section's administrators and roster managers over the whole section; NCS and Loggers on the section's nets for the incident; a linked team's administrators and roster managers over the whole team, for their own county |
 | Plan an activity, and start one that was planned | Whoever may start an activity: teammates with an account, or team administrators and roster managers when the team limits it to staff. Not while the team is archived |

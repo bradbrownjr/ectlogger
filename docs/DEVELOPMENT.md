@@ -1228,6 +1228,13 @@ A check-in on a net whose `Net.team_id` is a section carries whom it is for: `Ch
 
 Tests: `backend/tests/test_section_check_ins.py`, `test_teams_incidents.py`, `incident_gate_cases.py`, `frontend/src/utils/incidents.test.ts`, `sectionNet.test.ts`.
 
+### County leaders and team announcements
+
+- **Who is a leader.** `teams/titles.py` reads the typed title, and `utils/countySheets.ts` `isEcTitle` follows the same rule. Both tests carry the same table of spellings, so change them together. A title grants nothing.
+- **County leaders** (`teams/county_leaders.py`) is one more `MemberGroup`, offered only on a section's team. A `TeamCalloutRecipient` or `TeamAnnouncementRecipient` then points at a membership of the county's team, never a copy. `MemberTarget.section_groups` limits what the section reads of it to what the link and the person share. When the link, the sharing or the membership ends, `addressed` no longer finds them and they are treated as having left.
+- **Announcements** (`teams/announcements.py`, revision `0072`) reuse a deployment's audience (`callouts.resolve_audience`, `components/teams/AudienceField.tsx`) and its email rule: the try is committed before the first one leaves, so none goes twice. There is no edit route, since the email has gone. The daily limit counts history rows, so deleting one doesn't make room.
+- **The notice.** `GET /teams/announcements-now` feeds `AnnouncementsBanner`, once a minute with the background-request header. Hiding one is saved on the recipient's row, and no route returns who did.
+
 ### Incident and activity after-action reports
 
 Revision `0071` adds the Maine Section *ARES/RACES/AUXCOM After Action Report - Debrief for Activations, Drills and Exercises* (221225) fields. The activity keeps its third question, `follow_up`, from the [FEMA After-Action Report/Improvement Plan](https://www.mass.gov/doc/template-after-action-report-and-improvement-plan-aarip/download). A null `objectives` means unanswered. The other choices are `met`, `not_met` and `none_set`.

@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-28
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -55,6 +55,7 @@ These come from a team's roster, not from a net or a schedule, and they are not 
 | *Team*: Moved, New place, Cancelled or Back on: *activity* | A planned activity people knew about was changed | Same as above | Same as above |
 | *Team*: Deployment: *title* | A [deployment](/docs/team-leads/deployments/) that includes you opens. An exercise starts with EXERCISE | The people on it with a linked account | Profile setting "Team deployments" (on by default), the link in the email, and the master switch |
 | *Team*: Deployment changed, or Deployment closed: *title* | A change to it needs a new answer, or it is over | The people on it. For a close, those who were emailed about it before | Same as above |
+| *Team*: *subject* | A team or its section sends an [announcement](/docs/team-leads/announcements/). It has the whole message. An exercise starts with EXERCISE | The people it was sent to who have a linked account | Profile setting "Team announcements" (on by default), the link in the email, and the master switch |
 | *Net* in 15 minutes, 7:00 PM Eastern time | A net on one of your team's [incidents](/docs/team-leads/incidents/#get-reminded-before-each-net) is about to start. An exercise starts with EXERCISE | The kinds of member and units the team lead chose, and anyone who asked for their own. Each needs a linked account | **Don't remind me** on the incident's page, and the master switch. The team's reminders also follow "Team deployments" and the link in the email |
 | *Team*: *month* report to review | An ARES team's month is over and its [monthly report](/docs/team-leads/monthly-report/#review-it-and-mark-it-as-submitted) isn't marked as submitted. Once a week until it is | Each of the team's administrators, at their sign-in address | The team's setting **Email administrators when a monthly report is waiting**, or your **Enable email notifications** switch |
 | *Team* will be deleted on *date* | An administrator of the team [set it to be deleted](/docs/team-leads/setting-up-a-team/#delete-a-team) | Each of the team's administrators, at their sign-in address | Nothing to turn off. It is sent regardless of your email preferences. |

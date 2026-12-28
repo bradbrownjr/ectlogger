@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-26
+revised: 2026-12-28
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -341,9 +341,17 @@ If a deployment includes you, the team's page says so at the top, with an **Answ
 
 Being available isn't an assignment, so wait to be given one. **Change answer** replaces your answer, and your earlier ones are kept. If your team changes what the deployment asks, you are asked to answer again.
 
+If you are your county's EC, an assistant EC or its backup leader, your section can include you too. Those are under **From your section** on the same page.
+
 To stop the emails, click the link at the bottom of one, or turn off **Team deployments** under **Notifications** in your [profile](/docs/operators/account-and-profile/). Your team then has to call you.
 
 Your team's leads see your answer and your note. Other members don't. See [Deployments](/docs/team-leads/deployments/).
+
+## Read an announcement
+
+When your team or its section has something to tell you, you get an email and a notice at the top of ECTLogger. Choose **Read** to see all of it. **Done** or the **X** hides the notice on all your devices. **Activities**, then **Announcements**, keeps the ones sent to you.
+
+To stop the emails, turn off **Team announcements** under **Notifications** in your [profile](/docs/operators/account-and-profile/). The notice still shows.
 
 ## Print your team's binder
 

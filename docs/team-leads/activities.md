@@ -4,7 +4,7 @@ summary: Start or plan a meeting, work session, drill or activation, record arri
 kind: How-to
 audience: Whoever runs an activity, team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-28
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/activities/
@@ -242,7 +242,9 @@ Whoever ran the activity, team administrators and whole-team roster managers can
 2. Type them in, or choose **Attach a file** for minutes or a report you already have. A file can be up to 20 MB, of the types the [library](/docs/team-leads/library/) takes, and counts toward the team's file storage. One activity holds up to 10.
 3. Click **Save**.
 
-The report asks what went well, what to improve and what happens next. Those are the parts of FEMA's After-Action Report and Improvement Plan: strengths, areas for improvement and corrective actions. For a task with a person and a due date, add an [open action](/docs/team-leads/open-actions/).
+The report asks what went well, what to improve and what happens next. Those are the parts of FEMA's After-Action Report and Improvement Plan: strengths, areas for improvement and corrective actions. It also has the rest of the Maine Section's after-action form: the date, who completed it, and whether objectives were met. Fill in what you need.
+
+**Download PDF** makes it on a page laid out like that form, with attached pictures after it. When the activity is part of a storm or a section's drill, write the report on the [incident](/docs/team-leads/incidents/#write-the-after-action-report) to send it to your section. It starts from this one. For a task with a person and a due date, add an [open action](/docs/team-leads/open-actions/).
 
 For a drill or another exercise, **Write up**, then **Exercise details** holds its type and the messages passed. They are listed with the year's other [exercises](/docs/team-leads/exercises/#add-the-details).
 

@@ -4,7 +4,7 @@ summary: Starting a team, the Setup steps and the decision log, the Getting star
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-28
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -212,7 +212,7 @@ A team has one pending or active link at a time, and a section team can't link t
 
 Under **What the section sees**, each switch saves as soon as you click it:
 
-- **Share leadership and their contact details** shows the section the people who hold a current title, such as EC or AEC. A person's email and phone numbers appear only if that person turned on **Share my contact details with the section** on their own record.
+- **Share leadership and their contact details** shows the section the people who hold a current title, such as EC or AEC. It also lets the section send [deployments and announcements to county leaders](/docs/team-leads/deployments/#reach-every-countys-leaders). A person's email and phone numbers appear only if that person turned on **Share my contact details with the section** on their own record.
 - **Share the member list (names, callsigns, titles)** shows every teammate, with the same rule for contact details.
 - **Share the county information sheet** shows the section your [county sheet](/docs/team-leads/county-sheets/).
 - **Share what your EOC can work by radio** shares the bands, modes and last tests at each EOC you support on the county sheet and in [Capabilities](/docs/team-leads/section-capabilities/).

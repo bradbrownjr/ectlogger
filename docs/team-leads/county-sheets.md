@@ -4,7 +4,7 @@ summary: One page per county for your section, with its EC, alternates, agencies
 kind: How-to
 audience: Team administrators and section leaders
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-28
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/county-sheets/
@@ -29,7 +29,7 @@ Your team needs an active [link to its section](/docs/team-leads/setting-up-a-te
 
 | Line | Where it comes from |
 |---|---|
-| EC and alternates | Members with a current title. The title EC or Emergency Coordinator is listed first, and anyone else with a title is listed as an alternate |
+| EC and alternates | Members with a current title. The county's EC is listed first, however the title is written, such as "EC", "Emergency Coordinator (EC)" or "Acting EC". Anyone else with a title is listed as an alternate |
 | License class and Winlink address | The **License class** and **Winlink address** on that member's record |
 | Email, phone and Winlink address | Shown only for a person who turned on **Share my contact details with the section** |
 | Supported agencies | The names on [Served agencies](/docs/team-leads/served-agencies/). The people there and their numbers are never included |
