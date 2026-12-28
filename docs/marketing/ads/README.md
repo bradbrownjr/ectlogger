@@ -7,15 +7,17 @@ video kit.
 |---|---|---|
 | `on-the-air/` | Net logging, live now: "The log is done when the net is." | `on-the-air-letter.png`, `on-the-air-4x5.png` |
 | `one-year/` | First year in figures: "One year on the air." | `one-year-letter.png`, `one-year-4x5.png` |
-| `teams-coming-soon/` | Teams, coming soon: "Stand by for Teams." | `teams-coming-soon-letter.png`, `teams-coming-soon-4x5.png` |
+| `teams-coming-soon/` | Teams, coming soon: "Stand by for Teams." | `teams-coming-soon-letter.png`, `teams-coming-soon-4x5.png`; page two, "More to follow.": `teams-coming-soon-letter-2.png`, `teams-coming-soon-4x5-2.png`; both pages: `teams-coming-soon.pdf` |
 
 **Which size where**
 
 - `-letter.png` (1275 × 1650, the shape of a letter page): Slack, and Instagram, which
   takes upright posts as tall as 3:4.
 - `-4x5.png` (1080 × 1350): Facebook, which crops feed images taller than 4:5.
+- `.pdf` (letter): both pages of an ad that has two, for email and printing.
 
-Both sizes carry the same text. The 4:5 one crops the photo shorter.
+Both sizes carry the same text, except the Teams ad's page two: the 4:5 one lists 12 of
+the 16 features so the text can be read on a phone. The 4:5 one crops the photo shorter.
 
 ## Changing an ad
 
@@ -24,8 +26,13 @@ logo come from `../../training/video-kit/source/` (Barlow and Barlow Semi Conden
 SIL Open Font License). Edit the HTML, then rebuild every PNG:
 
 ```bash
-./render.sh          # set CHROME=/path/to/chrome-headless-shell if Playwright's is not installed
+./render.sh                     # every ad
+./render.sh teams-coming-soon   # one ad
 ```
+
+Set `CHROME=/path/to/chrome-headless-shell` if Playwright's is not installed. The PDF
+needs `pdfunite` (Debian's `poppler-utils`). A second page is `letter-2.html` and
+`4x5-2.html`.
 
 Check the result at both sizes: nothing may run into the footer, and no line may end
 with one word on its own.
@@ -99,7 +106,9 @@ hand than generated.
 
 ## The Teams ad's features
 
-Teams arrives in stages. The roster, applications, the tag board and the section link
-are planned for v2. Equipment, callouts, Form 2 reporting and incident planning come in
-later phases. "Coming soon" carries no date on purpose; update the ad before giving it
-one.
+Everything on both pages is built for version 2, and page two follows its approved
+changelog. Two things to keep right:
+
+- "Coming soon" and "Coming in version 2" carry no date on purpose. Change both once
+  version 2 is on production.
+- Texting is left off until the phone number is approved.
