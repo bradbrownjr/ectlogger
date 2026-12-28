@@ -3,7 +3,12 @@ import api, { BACKGROUND_REQUEST_CONFIG, type TeamIdentity } from './api';
 // ========== INCIDENTS AND SECTION NET TOTALS (backend routers/teams_incidents.py, teams_section_nets.py) ==========
 
 export type IncidentKind = 'real' | 'drill' | 'exercise' | 'event';
-export type MemberGroup = 'active' | 'iss' | 'reserve' | 'trainee';
+/** county_leaders is a section's own choice (backend app/teams/county_leaders.py). */
+export type MemberGroup = 'active' | 'iss' | 'reserve' | 'trainee' | 'county_leaders';
+export interface CountyLeaders {
+  membership_ids: number[]; counties: number;
+  left_out: { name: string; reason: 'no_team' | 'no_leader' | 'not_shared' }[];
+}
 
 export interface ParticipationLine {
   name: string; county_id: number | null; listed: boolean; check_ins: number; nets: number; rechecks: number; remote: number;
@@ -45,8 +50,30 @@ export interface Incident extends IncidentFields {
   status: StatusBoardData[] | null; questions: StatusQuestion[] | null; own_county_id: number | null;
   reminders: IncidentReminders | null; team_minutes: number | null; own_minutes: number | null;
   actions: { manage: boolean; attach: boolean; report_status: boolean };
+  after_action: AfterActionSummary;
 }
-export interface IncidentOptions { records: IncidentRecord[]; schedules: TeamIdentity[]; units: TeamIdentity[] }
+// ---------- After-action reports ----------
+export interface AfterActionText {
+  written_on: string | null; completed_by: string | null; position: string | null; objectives: 'met' | 'not_met' | 'none_set' | null;
+  went_well: string | null; to_improve: string | null; not_met_reason: string | null; other: string | null;
+}
+export interface ReportFile { id: number; file_name: string; content_type?: string; size: number; added_by: string | null; added_at: string }
+export interface AfterActionReport extends AfterActionText {
+  id: number; team_id: number; group_name: string; on_behalf: boolean; county_id: number | null; version: number;
+  created_at: string; updated_at: string; updated_by: string | null; sent_at: string | null; files: ReportFile[];
+}
+export interface AfterActionSummary { own: 'none' | 'draft' | 'sent' | 'written'; received: number | null; waiting: number | null }
+export interface AfterActionPage {
+  incident: { id: number; name: string; kind: IncidentKind; team: TeamIdentity; timezone: string; closed_at: string | null };
+  own: AfterActionReport | null;
+  blank: (AfterActionText & { group_name: string; starts_from: TeamIdentity | null }) | null;
+  received: AfterActionReport[];
+  waiting: { county_id: number; name: string }[];
+  counties: TeamIdentity[];
+  actions: { write: boolean; send: boolean; enter: boolean };
+}
+export type AfterActionSave = AfterActionText & { group_name: string; version: number };
+export interface IncidentOptions { records: IncidentRecord[]; schedules: TeamIdentity[]; units: TeamIdentity[]; county_leaders: CountyLeaders | null }
 export interface NetDue { net_id: number; name: string; incident: string; starts_at: string }
 
 export const incidentApi = (teamId: number) => {
@@ -70,6 +97,28 @@ export const incidentApi = (teamId: number) => {
     questions: () => api.get<{ questions: StatusQuestion[]; version: number }>(`/teams/${teamId}/status-questions`),
     saveQuestions: (version: number, questions: StatusQuestion[]) =>
       api.put<{ questions: StatusQuestion[]; version: number }>(`/teams/${teamId}/status-questions`, { version, questions }),
+  };
+};
+
+export const afterActionApi = (teamId: number, incidentId: number) => {
+  const base = `/teams/${teamId}/incidents/${incidentId}/after-action`;
+  return {
+    get: () => api.get<AfterActionPage>(base),
+    save: (data: AfterActionSave) => api.put<AfterActionPage>(base, data),
+    send: (version: number) => api.post<AfterActionPage>(`${base}/send`, { version }),
+    enter: (data: AfterActionSave & { county_id: number | null }) => api.post<AfterActionPage>(`${base}/received`, data),
+    change: (id: number, data: AfterActionSave & { county_id: number | null }) => api.put<AfterActionPage>(`${base}/received/${id}`, data),
+    remove: (id: number, version: number) => api.delete<AfterActionPage>(`${base}/received/${id}`, { params: { version } }),
+    addFile: (id: number, file: File, progress?: (percent: number) => void) => {
+      const form = new FormData();
+      form.append('file', file);
+      return api.post<AfterActionPage>(`${base}/${id}/files`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (event) => { if (event.total) progress?.(Math.round((event.loaded / event.total) * 100)); },
+      });
+    },
+    file: (id: number, file: number) => api.get<Blob>(`${base}/${id}/files/${file}`, { responseType: 'blob' }),
+    removeFile: (id: number, file: number) => api.delete<AfterActionPage>(`${base}/${id}/files/${file}`),
   };
 };
 

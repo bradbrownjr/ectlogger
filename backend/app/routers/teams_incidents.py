@@ -1,12 +1,14 @@
 """Incidents and their status boards, read and changed as one team (app/teams/incidents.py)."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 from app import schemas as S
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.services.queued_check_ins import as_utc
-from app.teams import access as A, incident_reminders, incident_status, incidents as I
+from app.teams import access as A, incident_reminders, incident_status, incidents as I, library as L
+from app.teams import incident_after_actions as reports
 
 router = APIRouter()
 ALL = "/{team_id}/incidents"
@@ -33,7 +35,7 @@ async def _writing(db, team_id, user, incident_id, *, own=False, closed_too=Fals
 async def _shown(db, team, access, user, incident):
     await db.flush()  # the page is read back with queries, and sessions here don't flush by themselves
     data = await I.detail(db, team, access, user, incident)
-    A.note_support_read(db, access, user, team, "incident", rule=A.may_see_incidents)
+    A.note_support_read(db, access, user, team, "incident", rule=_read_rule(access, incident))
     await db.commit()
     return data
 
@@ -164,3 +166,122 @@ async def save_questions(team_id: int, data: S.StatusQuestionsUpdate, db: Db, us
     await incident_status.save_questions(db, team, user, data)
     await db.commit()
     return await _questions(db, team, access)
+
+
+# ========== AFTER-ACTION REPORTS ==========
+
+AFTER_ACTION = ONE + "/after-action"
+RECEIVED = AFTER_ACTION + "/received"
+FILES = AFTER_ACTION + "/{report_id}/files"
+
+
+def _read_rule(access, incident):
+    # A support admin can also be a section member with no county access.
+    return A.may_see_counties if A.may_read_received(access, incident) else A.may_see_incidents
+
+
+async def _report_access(db, team_id, user, incident_id, *, write=True):
+    """An inaccessible report id gets the same answer as an unknown one."""
+    team, access = await _team_for(db, team_id, user, write=write)
+    if not A.may_see_incidents(access):
+        raise HTTPException(404, reports.MISSING)
+    return team, access, await I.get_incident(db, team, incident_id)
+
+
+async def _reports(db, team, access, user, incident, *, pending=None, remove=()):
+    try:
+        await db.flush()
+        page = await reports.page(db, team, access, incident)
+        A.note_support_read(db, access, user, team, "incident after-action", rule=_read_rule(access, incident))
+        await db.commit()
+    except BaseException:
+        if pending:
+            pending.discard()
+        raise
+    if pending:
+        pending.keep()
+    L.remove_files(remove)
+    return page
+
+
+@router.get(AFTER_ACTION, response_model=S.IncidentAfterActionPage)
+async def after_action(team_id: int, incident_id: int, db: Db, user: Viewer):
+    """The team's own report and any it may read as the section."""
+    team, access, incident = await _reading(db, team_id, user, incident_id)
+    return await _reports(db, team, access, user, incident)
+
+
+@router.put(AFTER_ACTION, response_model=S.IncidentAfterActionPage)
+async def save_after_action(team_id: int, incident_id: int, data: S.IncidentReportFields, db: Db, user: Viewer):
+    """Save the team's own report. The section sees edits once sent."""
+    team, access, incident = await _writing(db, team_id, user, incident_id, closed_too=True)
+    await reports.save(db, team, access, user, incident, data)
+    return await _reports(db, team, access, user, incident)
+
+
+@router.post(AFTER_ACTION + "/send", response_model=S.IncidentAfterActionPage)
+async def send_after_action(team_id: int, incident_id: int, data: S.TeamVersion, db: Db, user: Viewer):
+    """Share this report with the section that opened the incident."""
+    team, access, incident = await _writing(db, team_id, user, incident_id, closed_too=True)
+    await reports.send(db, team, access, user, incident, data.version)
+    return await _reports(db, team, access, user, incident)
+
+
+@router.post(RECEIVED, response_model=S.IncidentAfterActionPage, status_code=201)
+async def enter_report(team_id: int, incident_id: int, data: S.ReceivedReportFields, db: Db, user: Viewer):
+    """Record a report that reached the section another way."""
+    team, access, incident = await _writing(db, team_id, user, incident_id, closed_too=True, rule=A.may_manage_counties)
+    await reports.save(db, team, access, user, incident, data, entry=True)
+    return await _reports(db, team, access, user, incident)
+
+
+@router.put(RECEIVED + "/{report_id}", response_model=S.IncidentAfterActionPage)
+async def change_received(team_id: int, incident_id: int, report_id: int, data: S.ReceivedReportFields, db: Db, user: Viewer):
+    """Change a report entered by the section."""
+    team, access, incident = await _report_access(db, team_id, user, incident_id)
+    await reports.save(db, team, access, user, incident, data, entry=True, report_id=report_id)
+    return await _reports(db, team, access, user, incident)
+
+
+@router.delete(RECEIVED + "/{report_id}", response_model=S.IncidentAfterActionPage)
+async def delete_received(team_id: int, incident_id: int, report_id: int, version: int, db: Db, user: Viewer):
+    """Remove the section's entry and its files."""
+    team, access, incident = await _report_access(db, team_id, user, incident_id)
+    row = await reports.editable(db, access, incident, report_id, version, entry=True)
+    remove = await reports.remove_entry(db, incident, row, user)
+    return await _reports(db, team, access, user, incident, remove=remove)
+
+
+@router.get(FILES + "/{file_id}")
+async def read_after_action_file(team_id: int, incident_id: int, report_id: int, file_id: int, db: Db, user: Viewer):
+    """Download a file with the same visibility as its report."""
+    team, access, incident = await _report_access(db, team_id, user, incident_id, write=False)
+    row = await reports.visible_report(db, access, incident, report_id)
+    file = await reports.get_file(db, row, file_id)
+    path = reports.path_of(row, file)
+    if not path.is_file():
+        raise HTTPException(404, reports.NO_FILE)
+    rule = A.may_see_incidents if row.team_id == team.id and not row.on_behalf else A.may_see_counties
+    A.note_support_read(db, access, user, team, "incident after-action file", rule=rule)
+    await db.commit()
+    return FileResponse(path, media_type=file.content_type, headers={
+        "Content-Disposition": L.content_disposition(file.file_name), "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+
+@router.post(FILES, response_model=S.IncidentAfterActionPage, status_code=201)
+async def add_after_action_file(team_id: int, incident_id: int, report_id: int, file: UploadFile, db: Db, user: Viewer):
+    """Attach a file. It may be the whole report."""
+    team, access, incident = await _report_access(db, team_id, user, incident_id)
+    row = await reports.editable(db, access, incident, report_id)
+    pending = await reports.add_file(db, incident, row, user, file)
+    return await _reports(db, team, access, user, incident, pending=pending)
+
+
+@router.delete(FILES + "/{file_id}", response_model=S.IncidentAfterActionPage)
+async def remove_after_action_file(team_id: int, incident_id: int, report_id: int, file_id: int, db: Db, user: Viewer):
+    """Remove one file and keep the report."""
+    team, access, incident = await _report_access(db, team_id, user, incident_id)
+    row = await reports.editable(db, access, incident, report_id)
+    path = await reports.remove_file(db, incident, row, user, file_id)
+    return await _reports(db, team, access, user, incident, remove=[path])

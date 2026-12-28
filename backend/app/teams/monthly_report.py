@@ -26,6 +26,7 @@ from app.teams import hours as H
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.maintenance import local_day
 from app.teams.members import _is_current
+from app.teams.titles import is_ec_title
 
 # Stored with every submitted month. Change it with any change to which row an
 # activity goes to or what an item counts: a submitted month is never recounted.
@@ -156,8 +157,8 @@ async def _drafted_header(db, team_id, roster, today):
     titled = (await db.scalars(
         select(TeamAppointment).join(TeamMembership, TeamMembership.id == TeamAppointment.membership_id)
         .where(TeamMembership.team_id == team_id, TeamMembership.stage.in_(TEAMMATE_STAGES),
-               func.upper(TeamAppointment.title) == "EC", TeamAppointment.unit_id.is_(None)))).all()
-    holders = {row.membership_id for row in titled if _is_current(row, today)}
+               TeamAppointment.unit_id.is_(None)))).all()
+    holders = {row.membership_id for row in titled if is_ec_title(row.title) and _is_current(row, today)}
     ec_name = ""
     if len(holders) == 1:
         person = roster.people[holders.pop()]

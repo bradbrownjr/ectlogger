@@ -3,37 +3,32 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, FormControl, FormControlLabel, FormLabel, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import AudienceField, { audienceIds, audienceInput, NO_AUDIENCE, type Audience } from '../../components/teams/AudienceField';
 import TeamTrail from '../../components/teams/TeamTrail';
 import FoldingFormSection from '../../components/forms/FoldingFormSection';
 import TeamError from '../../components/teams/TeamError';
 import AlsoText from '../../components/teams/callouts/AlsoText';
 import { LinkFields } from '../../components/teams/callouts/CalloutDialogs';
 import { ExerciseBanner } from '../../components/teams/callouts/CalloutNotice';
-import GroupsField from '../../components/teams/GroupsField';
-import PeoplePicker from '../../components/teams/callouts/PeoplePicker';
 import { RequestFields } from '../../components/teams/callouts/ServiceRequest';
 import { ManagementButton } from '../../components/teams/manage/ManagementControls';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamCalloutApi, type AudienceKind, type Callout, type CalloutOptions, type CalloutStage } from '../../services/teamCallouts';
-import type { MemberGroup } from '../../services/teamIncidents';
+import { teamCalloutApi, type Callout, type CalloutOptions, type CalloutStage } from '../../services/teamCallouts';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { chosenIds, EMPTY_REQUEST, leftOutText, OPEN_STAGES, requestInput, requestIsBlank, STAGES, wallTime, zoneNote, type RequestDraft } from '../../utils/callouts';
+import { EMPTY_REQUEST, OPEN_STAGES, requestInput, requestIsBlank, STAGES, wallTime, zoneNote, type RequestDraft } from '../../utils/callouts';
 import { instant } from '../../utils/tagBoard';
 import { PROGRAMS } from '../../utils/teams';
 
-interface Draft {
+interface Draft extends Audience {
   exercise: '' | 'exercise' | 'real';
   title: string; stage: CalloutStage; program: string; instructions: string;
-  /** 'same' keeps the people already on it. */
-  audience: AudienceKind | 'same' | '';
-  groups: MemberGroup[]; units: number[]; people: number[];
   answer_by: string; valid_until: string; next_update_at: string;
   plan: string; activity: string; net: string;
 }
 const NEW: Draft = {
-  exercise: '', title: '', stage: 'standby', program: '', instructions: '', audience: '', groups: [], units: [], people: [],
+  exercise: '', title: '', stage: 'standby', program: '', instructions: '', ...NO_AUDIENCE,
   answer_by: '', valid_until: '', next_update_at: '', plan: '', activity: '', net: '',
 };
 
@@ -96,13 +91,11 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
     inputLabel: { shrink: true }
   }} />;
 
-  const chosen = options && draft.audience && draft.audience !== 'same' ? chosenIds(options, draft.audience, draft.units, draft.people, draft.groups) : undefined;
+  const chosen = audienceIds(options, draft);
   const problem = !draft.exercise ? 'Choose whether this is real or an exercise.' : !draft.title.trim() ? 'Enter a title.'
     : !draft.instructions.trim() ? 'Say what people are asked to do.' : !draft.audience ? 'Choose who this goes to.'
       : chosen && !chosen.length ? 'Nobody is in that choice yet.' : '';
 
-  const audienceInput = (kind: AudienceKind | 'same') =>
-    kind === 'same' ? null : { kind, groups: kind === 'units' ? draft.groups : [], unit_ids: kind === 'units' ? draft.units : [], membership_ids: kind === 'people' ? draft.people : [] };
   const save = () => {
     setTried(true);
     const { audience: kind } = draft;
@@ -115,7 +108,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         answer_by: instant(draft.answer_by, zone), valid_until: instant(draft.valid_until, zone), next_update_at: instant(draft.next_update_at, zone),
         radio_plan_version_id: Number(draft.plan) || null,
       };
-      const audience = audienceInput(kind);
+      const audience = audienceInput(draft);
       const { data } = callout ? await api.revise(callout.id, { ...content, version: callout.version, audience, also_text: alsoText })
         : await api.open({ ...content, exercise: draft.exercise === 'exercise', audience: audience!, activity_id: Number(draft.activity) || null, net_id: Number(draft.net) || null, also_text: alsoText,
           request: requestIsBlank(request) ? null : { version: null, ...requestInput(request, zone) } });
@@ -169,23 +162,8 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
 
         {/* ========== WHO ========== */}
         <Paper sx={card}><Stack spacing={2}>
-          <FormControl required error={tried && !draft.audience}>
-            <FormLabel>Who it goes to</FormLabel>
-            <RadioGroup value={draft.audience} onChange={(e) => set({ audience: e.target.value as Draft['audience'] })}>
-              {callout && <FormControlLabel value="same" control={<Radio />} label={`The ${callout.people?.length ?? 0} already on it`} sx={{ minHeight: 44 }} />}
-              {options.whole_team && <FormControlLabel value="team" control={<Radio />} label="The whole team" sx={{ minHeight: 44 }} />}
-              {(options.whole_team || options.units.length > 0) && <FormControlLabel value="units" control={<Radio />} label={options.whole_team ? 'Kinds of member or units' : 'Units'} sx={{ minHeight: 44 }} />}
-              <FormControlLabel value="people" control={<Radio />} label="People you pick" sx={{ minHeight: 44 }} />
-            </RadioGroup>
-          </FormControl>
-          {draft.audience === 'units' && <GroupsField label="Kinds of member" wholeTeam={options.whole_team} groups={draft.groups} unitIds={draft.units} units={options.units}
-            onChange={({ groups, unitIds }) => set({ groups, units: unitIds })} />}
-          {draft.audience === 'people' && <PeoplePicker label="People" people={options.people} value={draft.people} onChange={(people) => set({ people })} />}
-          {chosen && <Typography variant="body2">{chosen.length === 1 ? '1 person' : `${chosen.length} people`}. The list is set when you save; someone who joins later is not added.</Typography>}
-          {/* Whoever a callout never goes to, so the number above can be checked against the roster. */}
-          {draft.audience === 'team' && leftOutText(options.left_out) && <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>Not included: {leftOutText(options.left_out)}.</Typography>}
+          <AudienceField options={options} value={draft} already={callout && (callout.people?.length ?? 0)} error={tried && !draft.audience}
+            note="The list is set when you save; someone who joins later is not added." onChange={set} />
         </Stack></Paper>
 
         {/* ========== WHEN ========== */}
@@ -216,7 +194,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         {options.may_text && <Paper sx={card}><AlsoText teamId={teamId} checked={alsoText} onChange={(checked) => { setAlsoText(checked); setChanged(true); }}
           ask={draft.title.trim() && draft.audience && (!chosen || chosen.length > 0) ? {
             callout_id: calloutId ?? null, exercise: draft.exercise === 'exercise', title: draft.title.trim(), stage: draft.stage,
-            answer_by: instant(draft.answer_by, options.timezone), audience: audienceInput(draft.audience) } : null} /></Paper>}
+            answer_by: instant(draft.answer_by, options.timezone), audience: audienceInput(draft) } : null} /></Paper>}
 
         {/* ========== SAVE ========== */}
         {tried && problem && <Alert severity="error">{problem}</Alert>}

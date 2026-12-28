@@ -151,6 +151,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.updated': "Changed a member's status or dates",
   'binder.changed': 'Changed what goes in the binder',
   'binder.made': 'Made a binder',
+  'announcement.deleted': 'Deleted an announcement',
+  'announcement.emailed': 'Emailed people an announcement',
+  'announcement.sent': 'Sent an announcement',
   'callout.closed': 'Closed a deployment',
   'callout.emailed': 'Emailed people about a deployment',
   'callout.linked': "Changed a deployment's activity or net",
@@ -161,6 +164,12 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'callout.request_recorded': 'Recorded the request for a deployment',
   'callout.revised': 'Changed a deployment',
   'callout.texted': 'Texted people about a deployment',
+  'incident.after_action_saved': 'Saved an incident after-action report',
+  'incident.after_action_entered': 'Recorded a report for another group',
+  'incident.after_action_sent': 'Sent an after-action report to the section',
+  'incident.after_action_removed': 'Removed a report recorded for another group',
+  'incident.after_action_file_saved': 'Attached a file to an incident report',
+  'incident.after_action_file_removed': 'Removed a file from an incident report',
   'incident.attached': 'Attached a record to an incident',
   'incident.changed': 'Changed an incident',
   'incident.closed': 'Closed an incident',
@@ -577,6 +586,13 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [typeof details.station === 'string' ? details.station : '', combination, result].filter(Boolean).join(', ');
       break;
     }
+    case 'announcement.deleted':
+    case 'announcement.emailed':
+    case 'announcement.sent':
+      // Its subject and how many people. Never the message.
+      extra = [typeof details.name === 'string' && details.name, details.exercise === true && 'exercise',
+        typeof details.people === 'number' && plural(details.people, 'person', 'people')].filter(Boolean).join(', ');
+      break;
     case 'callout.closed':
     case 'callout.emailed':
     case 'callout.linked':
@@ -592,6 +608,12 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
         details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`),
         entry.action === 'callout.texted' && (details.people === 1 ? '1 text' : `${details.people} texts`)].filter(Boolean).join(', ');
       break;
+    case 'incident.after_action_saved':
+    case 'incident.after_action_entered':
+    case 'incident.after_action_sent':
+    case 'incident.after_action_removed':
+    case 'incident.after_action_file_saved':
+    case 'incident.after_action_file_removed':
     case 'incident.attached':
     case 'incident.changed':
     case 'incident.closed':
@@ -864,7 +886,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
-  { id: 'callouts', label: 'Deployments' },
+  { id: 'callouts', label: 'Deployments and announcements' },
   { id: 'incidents', label: 'Incidents' },
   { id: 'actions', label: 'Open actions' },
   { id: 'radio', label: 'Radio plans' },
@@ -885,7 +907,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('asset.') || action.startsWith('team.asset_')) return 'equipment';
   if (action.startsWith('library.') || action.startsWith('binder.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
-  if (action.startsWith('callout.')) return 'callouts';
+  if (action.startsWith('callout.') || action.startsWith('announcement.')) return 'callouts';
   if (action.startsWith('incident.')) return 'incidents';
   if (action.startsWith('open_action.')) return 'actions';
   if (action.startsWith('radio_plan.')) return 'radio';

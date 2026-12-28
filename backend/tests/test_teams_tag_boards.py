@@ -150,7 +150,8 @@ async def test_limited_header_and_self_channel(client, db, owner):
     # and so does its training. None is sent, so a page drops the courses or credit once they are removed.
     assert header.pop("training_session") is None and header.pop("training_credit") is None
     assert not header["actions"].pop("give_training_credit")
-    record = ("notes", "notes_version", "went_well", "to_improve", "follow_up", "report_version", "files", "agenda")
+    record = ("notes", "notes_version", "written_on", "completed_by", "position", "objectives",
+              "went_well", "to_improve", "not_met_reason", "other", "follow_up", "report_version", "files", "agenda")
     assert {key: value for key, value in header.items() if key not in record} == (
         await request(client, "GET", f"/{team.id}/tag-boards", member))["boards"][0]
     assert header["in_count"] == 1 and header["actions"]["tag_in"] and header["actions"]["see_people"]

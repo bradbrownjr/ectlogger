@@ -232,6 +232,22 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               When your team asks for help and you're on the list, and when that changes or is over
             </Typography>
 
+            {/* ========== Team announcements (on by default) ==========
+                teams/announcements.py: one sent to them by a team or its section. */}
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={formData.notify_team_announcements}
+                  onChange={(e) => setFormData({ ...formData, notify_team_announcements: e.target.checked })}
+                  disabled={!formData.email_notifications}
+                />
+              }
+              label="Team announcements"
+            />
+            <Typography variant="body2" sx={{ color: 'text.secondary', ml: 4, mb: 1 }}>
+              When your team or its section has something to tell you
+            </Typography>
+
             {/* ========== "What's New" digest opt-in (off by default) ==========
                 Sends a single daily email at 8 AM (user's local TZ, PST fallback)
                 summarizing platform updates from the previous day. */}

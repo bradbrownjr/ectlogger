@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, statuses, units, who may 
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-28
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -105,6 +105,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Deployments](/docs/team-leads/deployments/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
 
+**[Announcements](/docs/team-leads/announcements/)** covers telling your team, or every county's leaders, something that needs no answer.
+
 **[Open actions](/docs/team-leads/open-actions/)** covers what the team still has to do, who has it, how it was closed, and handing a member's work to someone else.
 
 **[Team locations](/docs/team-leads/locations/)** — The shelters, EOCs, PODs and other places the team supports: what a member sees and what stays with the team's staff, importing an agency's site list, and archiving a location.
@@ -119,7 +121,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Section capabilities](/docs/team-leads/section-capabilities/)** shows what each county can do by radio, with member counts and EOC reports.
 
-**[Incidents](/docs/team-leads/incidents/)** covers keeping the nets, activities and deployments of one storm or drill together, making a day's nets in one step, reminders before each net, and the status of each county.
+**[Incidents](/docs/team-leads/incidents/)** covers keeping the nets, activities and deployments of one storm or drill together, making a day's nets in one step, reminders before each net, the status of each county, and the after-action report.
 
 **[Section net check-ins](/docs/team-leads/section-net-check-ins/)** covers recording the county each station is for, and adding up check-ins by county.
 

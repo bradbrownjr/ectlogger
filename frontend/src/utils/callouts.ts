@@ -87,6 +87,7 @@ export const textAsk = ({ id, exercise, revision }: Pick<Callout, 'id' | 'exerci
 });
 export const WITHOUT_TEXT: Record<TextPreview['without'][number]['reason'], string> = {
   no_account: 'no ECTLogger account', not_signed_up: 'not signed up for texts', same_phone: 'shares a phone with someone here',
+  other_team: "on their county's team, not yours",
 };
 /** Said beside the cost, to whoever is about to send (wording: Brad, 2026-12-25). */
 export const textCost = (dollars: number) => 'Texts cost money to send, so please keep them for emergencies and important events. '
@@ -142,8 +143,9 @@ export function audienceText(audience: NonNullable<CalloutRevision['audience']>)
 // ---------- The team's page ----------
 /** "2 open" for staff; a member is told of the ones that name them. */
 export function calloutsTileText(list: CalloutList): string {
-  const open = list.callouts.filter((item) => !item.closed_at).length;
-  return open ? `${open} open` : list.callouts.length ? 'None open' : 'None yet';
+  const all = [...list.callouts, ...list.from_section ?? []];
+  const open = all.filter((item) => !item.closed_at).length;
+  return open ? `${open} open` : all.length ? 'None open' : 'None yet';
 }
 /** Open callouts that ask this person and have no answer from them, or one only to an earlier version. */
 export const waitingForMe = (list: CalloutList | undefined) =>
@@ -203,7 +205,9 @@ export function chosenIds(options: CalloutOptions, kind: AudienceKind, unitIds: 
   if (kind === 'people') return options.people.filter((p) => personIds.includes(p.membership_id)).map((p) => p.membership_id);
   if (kind === 'team') return options.people.map((p) => p.membership_id);
   const units = new Set(unitIds.flatMap((id) => options.unit_covers[id] ?? []));
-  return options.people.filter((p) => groups.includes(p.group) || p.unit_ids.some((id) => units.has(id))).map((p) => p.membership_id);
+  const chosen = options.people.filter((p) => groups.includes(p.group) || p.unit_ids.some((id) => units.has(id))).map((p) => p.membership_id);
+  const leaders = groups.includes('county_leaders') ? options.county_leaders?.membership_ids ?? [] : [];
+  return [...new Set([...chosen, ...leaders])];
 }
 const LEFT_OUT: Record<string, string> = { historical: 'former', interested: 'interested', external: 'external' };
 /** "2 former, 1 interested", the records a callout never goes to. */

@@ -915,6 +915,7 @@ EMAIL_LISTS = {
     "whats_new": ("notify_whats_new", "What's New in ECTLogger"),
     "team_activities": ("notify_team_activities", "planned team activity"),
     "team_deployments": ("notify_team_deployments", "team deployment"),
+    "team_announcements": ("notify_team_announcements", "team announcement"),
 }
 
 
@@ -935,6 +936,7 @@ async def unsubscribe_from_emails(
       - ``whats_new`` -> clears notify_whats_new only
       - ``team_activities`` -> clears notify_team_activities only
       - ``team_deployments`` -> clears notify_team_deployments only
+      - ``team_announcements`` -> clears notify_team_announcements only
 
     This endpoint does not require authentication for CAN-SPAM compliance.
     """

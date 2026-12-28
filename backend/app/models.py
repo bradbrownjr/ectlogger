@@ -160,6 +160,7 @@ class User(Base):
     notify_traffic_reminder = Column(Boolean, default=True, nullable=False)  # Escalating reminder ladder for traffic you're holding too long (D4). On by default -- an operational obligation, not a passive preference.
     notify_team_activities = Column(Boolean, default=True, server_default="1", nullable=False)  # The day-before email about a team's planned activity, and one when it moves or is cancelled.
     notify_team_deployments = Column(Boolean, default=True, server_default="1", nullable=False)  # When a team deployment that includes them opens, changes or closes (teams/callout_emails.py)
+    notify_team_announcements = Column(Boolean, default=True, server_default="1", nullable=False)  # What a team tells people with no answer asked (teams/announcements.py)
     timezone = Column(String(64), nullable=True)  # IANA timezone (e.g. "America/New_York") used to schedule per-user emails. Falls back to PST when unset.
     unsubscribe_token = Column(String(64), unique=True, index=True, nullable=True)  # Token for one-click email unsubscribe
     show_activity_in_chat = Column(Boolean, default=True)  # Show check-in/out activity in chat
@@ -4182,9 +4183,15 @@ class TeamTagBoard(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     notes = Column(EncryptedText(TEAM_TAG_PURPOSE))
-    # The after-action report's three parts (app/teams/activity_records.py).
+    # The after-action report (app/teams/activity_records.py).
     # Every teammate may read these and the notes. Each version number stops
     # one person's save from replacing another's.
+    written_on = Column(Date)
+    completed_by = Column(String(200))
+    position = Column(String(200))
+    objectives = Column(String(10))
+    not_met_reason = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    other = Column(EncryptedText(TEAM_TAG_PURPOSE))
     went_well = Column(EncryptedText(TEAM_TAG_PURPOSE))
     to_improve = Column(EncryptedText(TEAM_TAG_PURPOSE))
     follow_up = Column(EncryptedText(TEAM_TAG_PURPOSE))
@@ -4507,6 +4514,42 @@ class TeamCalloutRecipient(Base):
     # When an email about this version was tried, and when one last went out (teams/callout_emails.py).
     email_tried_at = Column(UTCDateTime)
     emailed_at = Column(UTCDateTime)
+
+
+class TeamAnnouncement(Base):
+    """Something a team told people, with no answer asked (app/teams/announcements.py).
+    Never changed once sent: the email has gone."""
+    __tablename__ = "team_announcements"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject = Column(String(200), nullable=False)
+    message = Column(EncryptedText(TEAM_CALLOUT_PURPOSE), nullable=False)  # Markdown
+    exercise = Column(Boolean, nullable=False)
+    # As TeamCalloutRevision stores them.
+    audience_kind = Column(String(10), nullable=False)
+    audience_units = Column(JSON, nullable=False, default=list)
+    sent_at = Column(UTCDateTime, nullable=False)
+    sent_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    sent_by_label = Column(String(255))
+    # When the app stops showing it on its own.
+    show_until = Column(UTCDateTime, nullable=False)
+
+
+class TeamAnnouncementRecipient(Base):
+    """One person it was sent to. hidden_at is theirs, and shown to nobody."""
+    __tablename__ = "team_announcement_recipients"
+    __table_args__ = (UniqueConstraint("announcement_id", "membership_id", name="uq_team_announcement_recipient"),)
+
+    id = Column(Integer, primary_key=True)
+    announcement_id = Column(Integer, ForeignKey(
+        # Named, both: the usual names are longer than PostgreSQL and MySQL allow.
+        "team_announcements.id", ondelete="CASCADE", name="fk_team_announcement_recipients_row"), nullable=False)
+    membership_id = Column(Integer, ForeignKey(
+        "team_memberships.id", ondelete="CASCADE", name="fk_team_announcement_recipients_member"), nullable=False, index=True)
+    email_tried_at = Column(UTCDateTime)
+    emailed_at = Column(UTCDateTime)
+    hidden_at = Column(UTCDateTime)
 
 
 class TeamCalloutAttempt(Base):
@@ -4973,6 +5016,51 @@ class IncidentStatusReport(Base):
     entered_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     entered_by_label = Column(String(255))
     entered_at = Column(UTCDateTime, nullable=False)
+
+
+class IncidentAfterAction(Base):
+    """A team's report or one the section entered for another group."""
+    __tablename__ = "incident_after_actions"
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    on_behalf = Column(Boolean, nullable=False, default=False)
+    county_id = Column(Integer, ForeignKey("team_section_counties.id", ondelete="SET NULL"), index=True)
+    group_name = Column(String(200), nullable=False)
+    written_on = Column(Date)
+    completed_by = Column(String(200))
+    position = Column(String(200))
+    objectives = Column(String(10))
+    not_met_reason = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    other = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    went_well = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    to_improve = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    updated_by_label = Column(String(255))
+    sent_at = Column(UTCDateTime)
+    sent_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class IncidentAfterActionFile(Base):
+    """A form filled in by hand or in another program, photos, anything else
+    with the report. It may be the whole report. Stored in the folder of the
+    team that holds the report (app/teams/library.py)."""
+    __tablename__ = "incident_after_action_files"
+
+    id = Column(Integer, primary_key=True)
+    after_action_id = Column(Integer, ForeignKey("incident_after_actions.id", ondelete="CASCADE"), nullable=False, index=True)
+    stored_name = Column(String(80), nullable=False)
+    file_name = Column(EncryptedText(TEAM_TAG_PURPOSE), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    added_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    added_by_label = Column(String(255))
+    added_at = Column(UTCDateTime, nullable=False)
 
 
 class SectionStatusQuestions(Base):

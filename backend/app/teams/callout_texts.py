@@ -163,7 +163,9 @@ async def preview(db, team, zone, people, *, exercise, stage, title, answer_by, 
         # One more segment each for the text that says their answer was heard.
         cost=round(len(texts) * (each + (stage != "closed")) * X.SEGMENT_COST, 2), left=await X.left_for(db, site, team) if site else 0,
         support_open=await takes_donations(db),
-        without=[dict(**by_id[member.id].identity, reason=why) for member, why in without])
+        # A county's leader agreed to their county's texts, if any. That isn't agreeing to the section's.
+        without=[dict(**by_id[member.id].identity, reason="other_team" if by_id[member.id].county and why == "not_signed_up"
+                      else why) for member, why in without])
 
 
 # ========== QUEUEING (inside the transaction that saves the version) ==========

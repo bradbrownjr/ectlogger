@@ -4,7 +4,7 @@ summary: Opening a deployment, texting the people on it, working through the lis
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-28
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/deployments/
@@ -37,7 +37,7 @@ Assignments, who is present and who authorized the response are recorded elsewhe
 3. Enter a **Title** and choose the **Stage**. The line under it is what members are told that stage asks of them.
 4. Choose a **Program**, such as SKYWARN or ARES, if it helps. It is a label and changes nothing.
 5. Under **What people are asked to do**, say what you need. Include whether to travel.
-6. Choose who it goes to: **The whole team**, **Kinds of member or units**, or **People you pick**. The kinds are Active, ISS, Reserve and Trainees, as on [Incidents](/docs/team-leads/incidents/#get-reminded-before-each-net). Each unit includes the units under it. Someone in more than one is counted once. Former, interested and external records are never included.
+6. Choose who it goes to: **The whole team**, **Kinds of member or units**, or **People you pick**. The kinds are Active, ISS, Reserve and Trainees, as on [Incidents](/docs/team-leads/incidents/#get-reminded-before-each-net). Each unit includes the units under it. Someone in more than one is counted once. A section can also choose [**County leaders**](#reach-every-countys-leaders). Former, interested and external records are never included.
 7. Add an **Answer by** time, a **Valid until** time and when the **Next update** is due, if you have them. Times are in the team's time zone.
 8. Choose a **Radio plan**, an **Activity** or a **Net** to go with it, if there is one.
 9. Open **Who asked for the team** and enter what you know. You can do this later.
@@ -54,6 +54,22 @@ Assignments, who is present and who authorized the response are recorded elsewhe
 | Closed | Nothing more |
 
 The list of people is set when you save. Someone who joins the team or a unit afterward isn't added.
+
+## Reach every county's leaders
+
+On a section's team, **Kinds of member, county leaders or units** has **County leaders**. It is the people on each linked county team whose current title is one of these:
+
+- Emergency Coordinator or EC
+- Assistant Emergency Coordinator or AEC, also written as Asst, Deputy or Alternate EC
+- Backup leader
+
+The page says how many people that is, and names each county it leaves out with the reason: no team is linked, no leader is listed, or the county team doesn't share its leadership. Call those counties.
+
+The list comes from each county's own roster when you save, so a new EC is on the next one without a change by you. It is also offered for an [announcement](/docs/team-leads/announcements/) and for an [incident's reminders](/docs/team-leads/incidents/#get-reminded-before-each-net).
+
+On the call list each leader has their county under their name. You see a leader's phone number only if they share it with the section. A section can't text them, so **No text for** lists them.
+
+A leader sees it under **From your section** on their own team's **Deployments** page, and can answer there. They see what is asked and their own answers, and nothing else about the section's team.
 
 ## Work the call list
 
@@ -160,7 +176,8 @@ Their answers stay on the deployment under **Left the team since**. They come of
 - **Team administrators and roster managers over the whole team** open and change deployments and record calls for anyone. **A roster manager over units** can do that when everyone on the deployment is in their units. On any other deployment they record calls for their own people only.
 - **Members** see the deployments that include them, what is asked, who asked for the team, and their own answers. They don't see who else is on it, any count, or the calls made to them.
 - **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. What someone texted back is treated the same way, except that it is in their own download. Notes aren't in the team's history, on the printed list or in a member's download. They are kept, unless your team sets a number of days under **Keeping records** in its settings.
-- **Nobody else** sees a deployment: not applicants, former members, section leaders, visitors, or an administrator of the site.
+- **A county's leaders** see a section's deployment that includes them, as a member does.
+- **Nobody else** sees a deployment: not applicants, former members, visitors, or an administrator of the site. Section leaders don't see a county team's deployments.
 
 The team's **History** page lists each change under the **Deployments** chip. It names the deployment and its version, never what it asked or what anyone answered.
 

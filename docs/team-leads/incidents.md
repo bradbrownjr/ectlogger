@@ -1,10 +1,10 @@
 ---
 title: Incidents
-summary: Keep the nets, activities and deployments of one storm, drill or event together, with a status board by county and a reminder before each net.
+summary: Keep the nets, activities and deployments of one storm, drill or event together, with a status board by county, a reminder before each net and an after-action report.
 kind: How-to
 audience: Team leads and section leaders
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-28
 review_by: 2027-12-27
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/incidents/
@@ -46,7 +46,7 @@ Each net on the incident can send a reminder a few minutes before it starts, inc
 | Reserve | Reserve members, except those counted as ISS. Use this for stand-by members, who help when they can |
 | Trainees | Trainees |
 
-Each member is in one kind. Then choose 5, 10, 15 or 30 minutes, or 1 hour.
+Each member is in one kind. A section can also choose [**County leaders**](/docs/team-leads/deployments/#reach-every-countys-leaders). Then choose 5, 10, 15 or 30 minutes, or 1 hour.
 
 **For yourself**, use **Remind me before each net** on the incident's page. Your choice replaces the team's, and **Don't remind me** stops them. An email needs a linked account with email notifications on. Reminders from the team also follow the **Team deployments** setting on your profile.
 
@@ -67,6 +67,31 @@ These people can add a report:
 
 **Questions** changes what the board asks. Leave **Choices** empty for a question with a typed answer. Older reports keep the questions they answered. **Print a blank sheet** makes a PDF of the board to fill in by hand.
 
+## Write the after-action report
+
+Each team on an incident can write one report: what went right, what to do better, and whether objectives were met. The questions are those of the Maine Section's ARES/RACES/AUXCOM After Action Report. Under **After-action report** on the incident's page, click **Write or attach**.
+
+- **Write it here** opens the form with the date and your name filled in. If one of your activities on this incident already has a report, the form starts from it.
+- **Attach a filled-in form** takes a report you already have, such as a photo of a handwritten page, a PDF or a Word document. The attached form can be the whole report. You can add up to 10 files of 20 MB each.
+
+Team administrators and roster managers over the whole team write it. Everyone on the team can read it, so leave out medical and other private details about a person.
+
+### Send it to the section
+
+On a section's incident, click **Send to** and the section's name. Its leaders can read the report from then on. You can still edit it, and they see your changes when you save.
+
+### Read every county's report
+
+A section's page has **Reports received**.
+
+- **By team** shows each report in full. **By question** puts every county's answer to one question together, for a debrief.
+- **Add a report** is for one that reached you by email, radio or on paper. Type it in, attach it, or both.
+- **No report yet from** names the counties that took part and have no report.
+
+### Save it as a PDF
+
+**Download PDF** makes the report on one page, or more if the text needs it, laid out like the section's form. Attached pictures follow on their own pages. Other files are named on the report, so send those separately. **Download all as PDF** puts every report in one file.
+
 ## What a section and its counties see of each other
 
 Teams linked to the section see its incidents. A county team can attach its own nets, activities and deployments, and set its own reminders.
@@ -77,6 +102,7 @@ Teams linked to the section see its incidents. A county team can attach its own 
 | Check-ins | Totals by county | Its own county's |
 | Status board | Every county | Its own county's line |
 | Activities and deployments | Its own | Its own |
+| After-action reports | Its own, and each county's once it is sent | Its own |
 
 No county sees another county's part. An incident a county opens itself is not shown to the section.
 

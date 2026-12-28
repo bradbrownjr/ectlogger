@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import (
     Team, TeamCallout, TeamCalloutRecipient, TeamCalloutRevision, TeamMemberProfile, TeamMembership, User,
 )
+from app.teams import county_leaders
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.locks import lock_team
@@ -79,8 +80,12 @@ async def _claim(db, team, callout_id, now):
         select(TeamCalloutRecipient.membership_id).join(
             TeamCalloutRevision, TeamCalloutRevision.id == TeamCalloutRecipient.revision_id)
         .where(TeamCalloutRevision.callout_id == callout_id, TeamCalloutRecipient.emailed_at.is_not(None)))).all())
+    # A county's leader is emailed only while the section may still name them.
+    leaders = await county_leaders.load_people(db, team.id, {m.id for _, m, _, _ in rows if m.team_id != team.id})
     found, addresses = [], set()
     for recipient, membership, user, profile in rows:
+        if membership.id in leaders and not leaders[membership.id].on_team:
+            continue
         since = max(revision.created_at, recipient.added_at or revision.created_at)
         if now - since > FRESH or (revision.stage == "closed" and membership.id not in told):
             continue
@@ -128,13 +133,17 @@ async def send_callout_emails(db, callout_id, now=None):
     return len(sent)
 
 
-async def _send_later(bind, callout_id):
+async def in_own_session(bind, send, row_id, what):
     from app.logger import logger
     try:
         async with AsyncSession(bind, expire_on_commit=False) as db:
-            await send_callout_emails(db, callout_id)
+            await send(db, row_id)
     except Exception as exc:
-        logger.error("TEAMS", f"Emails about deployment {callout_id} failed ({type(exc).__name__})")
+        logger.error("TEAMS", f"Emails about {what} {row_id} failed ({type(exc).__name__})")
+
+
+async def _send_later(bind, callout_id):
+    await in_own_session(bind, send_callout_emails, callout_id, "deployment")
 
 
 def schedule_callout_emails(background_tasks: BackgroundTasks, db, callout_id):

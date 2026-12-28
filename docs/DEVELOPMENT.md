@@ -1228,6 +1228,26 @@ A check-in on a net whose `Net.team_id` is a section carries whom it is for: `Ch
 
 Tests: `backend/tests/test_section_check_ins.py`, `test_teams_incidents.py`, `incident_gate_cases.py`, `frontend/src/utils/incidents.test.ts`, `sectionNet.test.ts`.
 
+### County leaders and team announcements
+
+- **Who is a leader.** `teams/titles.py` reads the typed title, and `utils/countySheets.ts` `isEcTitle` follows the same rule. Both tests carry the same table of spellings, so change them together. A title grants nothing.
+- **County leaders** (`teams/county_leaders.py`) is one more `MemberGroup`, offered only on a section's team. A `TeamCalloutRecipient` or `TeamAnnouncementRecipient` then points at a membership of the county's team, never a copy. `MemberTarget.section_groups` limits what the section reads of it to what the link and the person share. When the link, the sharing or the membership ends, `addressed` no longer finds them and they are treated as having left.
+- **Announcements** (`teams/announcements.py`, revision `0072`) reuse a deployment's audience (`callouts.resolve_audience`, `components/teams/AudienceField.tsx`) and its email rule: the try is committed before the first one leaves, so none goes twice. There is no edit route, since the email has gone. The daily limit counts history rows, so deleting one doesn't make room.
+- **The notice.** `GET /teams/announcements-now` feeds `AnnouncementsBanner`, once a minute with the background-request header. Hiding one is saved on the recipient's row, and no route returns who did.
+
+### Incident and activity after-action reports
+
+Revision `0071` adds the Maine Section *ARES/RACES/AUXCOM After Action Report - Debrief for Activations, Drills and Exercises* (221225) fields. The activity keeps its third question, `follow_up`, from the [FEMA After-Action Report/Improvement Plan](https://www.mass.gov/doc/template-after-action-report-and-improvement-plan-aarip/download). A null `objectives` means unanswered. The other choices are `met`, `not_met` and `none_set`.
+
+- **Activities.** `activity_records.REPORT_FIELDS` contains only the five texts. Any text or a report attachment counts as a report. The activity PUT checks `model_fields_set` so an older tab can save the original three answers safely. Past-activity imports use `report_version` to detect edits and skip the six added columns when comparing old snapshots.
+- **Starting a report.** The writer gets today's date in the team's time zone, their name and callsign, and their current roster titles. An incident starts with the team's name. When one of its activities has a written report and no other does, `blank.starts_from` names it. Its answers and objectives carry over, with follow-up at the end of `other`. Reading a blank form saves nothing.
+- **Who sees it.** `GET /api/teams/{team_id}/incidents/{incident_id}/after-action` and the file route use the same filter in `teams/incident_after_actions.py`. The team's incident readers see its own report. Sending sets `sent_at` on that row. The section's county readers see it and later edits, even after unlinking. They also see reports the section entered under `/received`. Only county managers can change those entries. A hidden report ID returns 404.
+- **No report yet.** The waiting list includes a listed county when its team took part or the section heard it on an incident net. The incident page reuses its participation tally and adds one query without report text for `after_action`.
+- **Writes.** The team lock covers uniqueness and version checks, including on closed incidents. Use version 0 for a first PUT. Send the current version in JSON for edits and `POST /send`, in the upload form with `file`, and in the query for DELETE. Each write returns the full page. Team history holds the incident name and ID.
+- **Files.** A report holds up to 10 (`library.MAX_RECORD_FILES`) in `incident_after_action_files`, under `DATA_DIR/team_after_actions/<team_id>/`. A file may be the whole report: a photo of a handwritten form, or one filled in elsewhere. Adding or removing one doesn't raise the report's `version`, so it never interrupts somebody typing. The owning team's storage total includes them, and backups copy the whole data folder. Removal and team purge clean up after commit, including files in county folders when the section's incident goes away.
+
+The tests are in `backend/tests/test_teams_after_action.py` and `backend/tests/incident_gate_cases.py`.
+
 ## Teams: the exercise year
 
 `app/teams/exercises.py` builds a team's calendar year for `GET /teams/{id}/exercises`; `year_page` is the one builder for the page, a section's counties and the CSV. An exercise is a drill, an activity with the `exercise` purpose, one marked `TeamExercise.counts_as_exercise`, or a net with a drill plan. A net and the first exercise linked to it are one line.

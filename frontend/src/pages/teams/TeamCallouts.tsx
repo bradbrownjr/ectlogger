@@ -16,13 +16,14 @@ import { answerText, countItems, EXERCISE_HEADING, isExpired, peopleText, timeLi
 import { teamTime } from '../../utils/tagBoard';
 
 // ========== ONE CALLOUT ==========
-function CalloutCard({ item, to, zone }: { item: CalloutListItem; to: string; zone: string }) {
+function CalloutCard({ item, to, zone, from }: { item: CalloutListItem; to: string; zone: string; from?: string }) {
   const late = isExpired(item) && !item.closed_at;
   return (
     <Card variant="outlined" sx={{ width: '100%', opacity: item.closed_at ? 0.75 : 1 }}><CardContent>
       <Typography variant="h6" component="h2" sx={{ overflowWrap: 'anywhere', lineHeight: 1.3 }}>
         {item.exercise && `${EXERCISE_HEADING}: `}<TitleLink to={to}>{item.title}</TitleLink>
       </Typography>
+      {from && <Typography variant="body2">{from}</Typography>}
       <Box sx={{ my: 1 }}><CalloutChips exercise={item.exercise} stage={item.closed_at ? 'closed' : item.stage} program={item.program} /></Box>
       <Typography variant="body2" sx={{
         color: "text.secondary"
@@ -69,6 +70,8 @@ function CalloutsPage({ teamId }: { teamId: number }) {
     return () => { active = false; };
   }, [readTeam, teamId]);
   const add = () => navigate(`/teams/${teamId}/deployments/new`);
+  const grid = { display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(300px, 1fr))' } };
+  const fromSection = list?.from_section ?? [];
 
   return (
     <Stack spacing={2}>
@@ -86,10 +89,17 @@ function CalloutsPage({ teamId }: { teamId: number }) {
       {error && <Alert severity="error">{error}</Alert>}
       {!list && !error && <CircularProgress aria-label="Loading the deployments" />}
       {list && team?.archived && <Alert severity="info">This team is archived. Its deployments can be read but not changed.</Alert>}
-      {/* Nothing goes out by itself: whoever opens one has to make the calls. */}
+      {/* ========== THE SECTION'S, TO THIS COUNTY'S LEADERS ========== */}
+      {fromSection.length > 0 && <Stack component="section" aria-label="From your section" spacing={1.5}>
+        <Typography variant="h6" component="h2">From your section</Typography>
+        <Box sx={grid}>{fromSection.map((item) => <Box key={item.id} sx={{ display: 'flex', minWidth: 0 }}>
+          <CalloutCard item={item} from={item.section.name} to={`/teams/${item.section.id}/deployments/${item.id}`} zone={list!.timezone} /></Box>)}</Box>
+        <Typography variant="h6" component="h2">From your team</Typography>
+      </Stack>}
+      {/* An email may not be seen for hours, so whoever opens one still makes the calls. */}
       {list?.may_open && <Typography sx={{
         color: "text.secondary"
-      }}>ECTLogger doesn't contact anyone about a deployment. Your team calls people by phone or radio and records their answers here.</Typography>}
+      }}>People with an ECTLogger account are emailed. Call everyone else, and anyone who hasn't answered, and record their answers here.</Typography>}
       {list && !list.callouts.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
         {list.may_open ? <Stack spacing={1.5} sx={{
           alignItems: "flex-start"
@@ -101,7 +111,7 @@ function CalloutsPage({ teamId }: { teamId: number }) {
         }}>{list.sees_all ? 'No deployments yet.' : 'No deployment has included you.'}</Typography>}
       </Paper>}
       {/* ========== CALLOUT CARDS (DESIGN.md "Card Grids") ========== */}
-      {Boolean(list?.callouts.length) && <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(300px, 1fr))' } }}>
+      {Boolean(list?.callouts.length) && <Box sx={grid}>
         {list?.callouts.map((item) => <Box key={item.id} sx={{ display: 'flex', minWidth: 0 }}><CalloutCard item={item} to={`/teams/${teamId}/deployments/${item.id}`} zone={list.timezone} /></Box>)}
       </Box>}
       {list?.may_open && <Tooltip title="Open a deployment"><Fab color="primary" aria-label="Open a deployment" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={add}><AddIcon /></Fab></Tooltip>}

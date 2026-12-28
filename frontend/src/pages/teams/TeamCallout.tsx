@@ -107,7 +107,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
 
   const heading = { typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 } as const;
   const title = <Typography variant="h4" component="h1" sx={heading}>
-    <BackArrow to={`/teams/${teamId}/deployments`} label="Back to the deployments" />{callout?.revision.title ?? 'Deployment'}
+    <BackArrow to={callout?.section ? '/teams' : `/teams/${teamId}/deployments`} label={callout?.section ? 'Back to your teams' : 'Back to the deployments'} />{callout?.revision.title ?? 'Deployment'}
   </Typography>;
   if (!callout) return <Stack spacing={2}>{title}{error ? <Alert severity="error">{error}</Alert> : <CircularProgress aria-label="Loading the deployment" />}</Stack>;
 
@@ -129,6 +129,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
       {title}
       {callout.exercise && <ExerciseBanner />}
       <Box>
+        {callout.section && <Typography sx={{ mb: 1 }}>From {callout.section}</Typography>}
         <CalloutChips exercise={callout.exercise} stage={revision.stage} program={revision.program} />
         <Typography
           variant="body2"

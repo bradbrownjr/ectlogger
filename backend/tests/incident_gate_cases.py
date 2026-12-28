@@ -3,12 +3,17 @@ teams_section_nets.py) for the Teams gate."""
 from datetime import datetime, timedelta, timezone
 
 from app.models import (
-    CheckIn, Incident, IncidentStatusReport, IncidentTeam, Net, NetStatus, NetTemplate,
-    TeamSectionCounty, TeamTagBoard,
+    CheckIn, Incident, IncidentAfterAction, IncidentAfterActionFile, IncidentStatusReport, IncidentTeam, Net, NetStatus,
+    NetTemplate, TeamMembership, TeamSectionCounty, TeamTagBoard, User,
 )
+from app.teams import library as L
 
 ROOT = "/api/teams/{team_id}/incidents"
 ONE = ROOT + "/{incident_id}"
+REPORT = ONE + "/after-action"
+ENTRY = REPORT + "/received/{report_id}"
+FILES = REPORT + "/{report_id}/files"
+FILE = FILES + "/{file_id}"
 QUESTIONS = "/api/teams/{team_id}/status-questions"
 TOTALS = "/api/teams/{section_id}/net-check-ins"
 COUNTY = "/api/teams/{team_id}/section-net-check-ins"
@@ -16,7 +21,8 @@ COUNTY = "/api/teams/{team_id}/section-net-check-ins"
 # The net's name is public, like any net's. That it belongs to an incident is not.
 NET = "Gate incident net"
 NAME, BOARD, ANSWER, STATION = "incident-name-b-secret", "incident-board-b-secret", "status-answer-s-secret", "N1GATESECRET"
-SECRETS = (NAME, BOARD, ANSWER, STATION)
+DRAFT, SENT, ENTERED = "draft-secret", "sent-secret", "entered-secret"
+SECRETS = (NAME, BOARD, ANSWER, STATION, DRAFT, SENT, ENTERED)
 FIELDS = {"name": "Wind storm", "kind": "real", "agency": None, "agency_reference": None}
 
 
@@ -26,6 +32,15 @@ def cases(case, const):
     section = lambda w: {"team_id": w.S}  # noqa: E731
     of_section = lambda w: {**section(w), "incident_id": w.ids["section_incident"]}  # noqa: E731
     totals = lambda w: {"section_id": w.S}  # noqa: E731
+
+    def county(w):
+        return {**team(w), "incident_id": w.ids["section_incident"]}
+
+    def entry(w):
+        return {**of_section(w), "report_id": w.ids["entry"]}
+
+    def attachment(w):
+        return {**county(w), "report_id": w.ids["draft"], "file_id": w.ids["draft_file"]}
 
     async def link(db, w):
         return {"kind": "activity", "id": w.ids["incident_board"], "attached": True}
@@ -52,6 +67,16 @@ def cases(case, const):
                                           whole_team=True),
         ("PUT", ONE + "/my-reminder"): case("b_member", own, const({"minutes": 10}), teammates=True),
         ("POST", ONE + "/status"): case("s_admin", of_section, status),
+        ("GET", REPORT): case("s_admin", of_section, prepare=check_report_readers),
+        ("PUT", REPORT): case("b_admin", own, const({"group_name": "Team B", "version": 0}), whole_team=True),
+        ("POST", REPORT + "/send"): case("b_admin", county, const({"version": 1}), whole_team=True),
+        ("POST", REPORT + "/received"): case("s_admin", of_section, const({"group_name": "Town"})),
+        ("PUT", ENTRY): case("s_admin", entry, const({"group_name": "Town", "version": 1})),
+        ("DELETE", ENTRY): case("s_admin", entry, query="?version=1"),
+        ("GET", FILE): case("b_member", attachment, teammates=True),
+        ("POST", FILES): case("b_admin", attachment, const({
+            "files": {"file": ("notes.pdf", b"%PDF-1.4 notes", "application/pdf")}}), multipart=True, whole_team=True),
+        ("DELETE", FILE): case("b_admin", attachment, whole_team=True),
         ("GET", QUESTIONS): case("s_admin", section),
         ("PUT", QUESTIONS): case("s_admin", section, const({"version": 0, "questions": [{"question": "EOC", "choices": []}]})),
         ("GET", TOTALS): case("s_admin", totals),
@@ -84,6 +109,53 @@ async def seed(db, w, now):
                 represents_as="agency"),
     ])
     await db.flush()
+    db.add(IncidentTeam(incident_id=section.id, team_id=w.B, joined_at=now, remind_groups=[], remind_unit_ids=[]))
+    draft = await report(db, w.B, section.id, DRAFT, now)
+    entry = await report(db, w.S, section.id, ENTERED, now, on_behalf=True, county_id=county.id)
+    w.ids.update(draft=draft.id, entry=entry.id, draft_file=draft.file.id, entry_file=entry.file.id)
     w.ids.update(incident=incident.id, section_incident=section.id, incident_county=county.id, incident_board=board.id,
                  incident_schedule=schedule.id)
     await db.commit()
+
+
+async def report(db, team_id, incident_id, secret, now, **values):
+    """A report with one file. Its row is on .file."""
+    pending = L.PendingFile(team_id, "pdf", b"%PDF-1.4 " + secret.encode(), L.AFTER_ACTION_DIR)
+    pending.keep()
+    row = IncidentAfterAction(team_id=team_id, incident_id=incident_id, group_name=secret, went_well=secret,
+                              created_at=now, updated_at=now, **values)
+    db.add(row)
+    await db.flush()
+    row.file = IncidentAfterActionFile(
+        after_action_id=row.id, stored_name=pending.stored_name, file_name=secret + ".pdf", size=pending.size,
+        sha256=pending.sha256, content_type="application/pdf", added_at=now)
+    db.add(row.file)
+    await db.flush()
+    return row
+
+
+async def check_report_readers(client, db, w):
+    """The section lead, a section member and another county can all open this incident."""
+    from tests.conftest import auth_headers
+
+    now = datetime.now(timezone.utc)
+    incident_id = w.ids["section_incident"]
+    sent = await report(db, w.A, incident_id, SENT, now, sent_at=now)
+    files = {sent.id: sent.file.id, w.ids["draft"]: w.ids["draft_file"], w.ids["entry"]: w.ids["entry_file"]}
+    db.add_all([IncidentTeam(incident_id=incident_id, team_id=w.A, joined_at=now),
+                TeamMembership(team_id=w.S, user_id=w.uid["stranger"], stage="active", created_at=now)])
+    await db.commit()
+    for team_id, actor, visible, hidden in (
+        (w.S, "s_admin", [sent.id, w.ids["entry"]], {w.ids["draft"]: DRAFT}),
+        (w.S, "stranger", [], {sent.id: SENT, w.ids["entry"]: ENTERED, w.ids["draft"]: DRAFT}),
+        (w.B, "b_admin", [], {sent.id: SENT, w.ids["entry"]: ENTERED}),
+    ):
+        headers = auth_headers(await db.get(User, w.uid[actor]))
+        path = REPORT.format(team_id=team_id, incident_id=incident_id)
+        page = await client.get(path, headers=headers)
+        assert page.status_code == 200
+        assert {row["id"] for row in page.json()["received"]} == set(visible)
+        for report_id, secret in hidden.items():
+            assert secret not in page.text
+            denied = await client.get(f"{path}/{report_id}/files/{files[report_id]}", headers=headers)
+            assert denied.status_code == 404 and secret not in denied.text

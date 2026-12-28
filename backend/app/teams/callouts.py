@@ -41,12 +41,12 @@ from sqlalchemy.orm import defer, load_only
 
 from app import schemas as S
 from app.models import (
-    Net, TeamCallout, TeamCalloutAnswer, TeamCalloutAttempt, TeamCalloutRecipient, TeamCalloutRevision,
+    Net, Team, TeamCallout, TeamCalloutAnswer, TeamCalloutAttempt, TeamCalloutRecipient, TeamCalloutRevision,
     TeamMemberProfile, TeamMembership, TeamRadioPlan, TeamRadioPlanVersion, TeamTagBoard, TeamUnit,
     TeamUnitAssignment, User,
 )
 from app.teams import access as A
-from app.teams import callout_texts
+from app.teams import callout_texts, county_leaders
 from app.teams.agencies import now
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.maintenance import local_day
@@ -75,10 +75,13 @@ class Person(NamedTuple):
     name: Optional[str]
     callsign: Optional[str]
     profile: Optional[TeamMemberProfile]
+    county: Optional[str] = None  # the team they lead, for a county's leader on a section's list
 
     @property
     def on_team(self) -> bool:
-        return self.member.stage in TEAMMATE_STAGES
+        # A county's leader counts while the section may name them.
+        return self.member.stage in TEAMMATE_STAGES and (
+            self.target.section_groups is None or A.IDENTITY in self.target.section_groups)
 
     @property
     def group(self) -> str:
@@ -86,7 +89,7 @@ class Person(NamedTuple):
 
     @property
     def identity(self) -> dict:
-        return {"membership_id": self.member.id, "name": self.name, "callsign": self.callsign}
+        return {"membership_id": self.member.id, "name": self.name, "callsign": self.callsign, "county": self.county}
 
     @property
     def order(self):
@@ -94,9 +97,16 @@ class Person(NamedTuple):
 
 
 async def load_people(db, access, ids=None) -> Dict[int, Person]:
+    """The team's roster records and, among ids, any county leaders on a section's list."""
+    people = await load_own_people(db, access.team_id, ids, access.team_timezone)
+    others = set(ids or ()) - set(people)
+    return {**people, **await county_leaders.load_people(db, access.team_id, others)} if others else people
+
+
+async def load_own_people(db, team_id, ids=None, zone="UTC") -> Dict[int, Person]:
     """Roster records with what the access rules need, in two queries. Only
     the columns a callout uses, so no address or staff note is decrypted."""
-    scope = [TeamMembership.team_id == access.team_id]
+    scope = [TeamMembership.team_id == team_id]
     if ids is not None:
         scope.append(TeamMembership.id.in_(ids))
     assignments = defaultdict(list)
@@ -113,7 +123,7 @@ async def load_people(db, access, ids=None) -> Dict[int, Person]:
             TeamMemberProfile.participation,
             TeamMemberProfile.share_with_team, TeamMemberProfile.share_with_section))
         .where(*scope))
-    today = local_day(now(), access.team_timezone)
+    today = local_day(now(), zone)
     return {member.id: Person(member, member_target(member, profile, assignments[member.id], today),
                               display_name(member, user, profile), display_callsign(member, user, profile), profile)
             for member, user, profile in rows}
@@ -142,7 +152,7 @@ def unit_covers(units) -> Dict[int, List[int]]:
 
 
 MEMBER_GROUPS = {"active": "Active members", "iss": "Independent support stations", "reserve": "Reserve members",
-                 "trainee": "Trainees"}
+                 "trainee": "Trainees", county_leaders.GROUP: "County leaders"}
 HOME = {"home", "remote"}
 
 
@@ -163,8 +173,11 @@ async def group_members(db, access, people, groups, unit_ids):
     wanted = {covered for unit_id in unit_ids if unit_id in known for covered in covers[unit_id]}
     named = [{"group": group, "name": MEMBER_GROUPS[group]} for group in groups]
     named += [{"id": unit_id, "name": known[unit_id].name} for unit_id in unit_ids if unit_id in known]
-    return named, {mid: person for mid, person in people.items() if person.on_team and (
+    chosen = {mid: person for mid, person in people.items() if person.on_team and (
         person.group in groups or person.target.unit_ids & wanted)}
+    if county_leaders.GROUP in groups:
+        chosen |= (await county_leaders.find(db, access.team_id))[0]
+    return named, chosen
 
 
 async def resolve_audience(db, access, data: S.CalloutAudience):
@@ -183,6 +196,8 @@ async def resolve_audience(db, access, data: S.CalloutAudience):
             raise HTTPException(422, "Choose units on this team that are not archived.")
         if data.groups and not A.may_call_whole_team(access):
             raise HTTPException(403, "Choose units or people you manage.")
+        if county_leaders.GROUP in data.groups and not A.may_address_county_leaders(access):
+            raise HTTPException(422, "Only a section team has county leaders.")
         units, chosen = await group_members(db, access, team, data.groups, data.unit_ids)
     else:
         if any(mid not in team for mid in data.membership_ids):
@@ -389,9 +404,10 @@ def _actions(access, callout, people) -> dict:
                 print=A.may_read_every_callout(access))
 
 
-async def callout_response(db, access, callout: Callout, request) -> S.CalloutResponse:
+async def callout_response(db, access, callout: Callout, request, *, section=None) -> S.CalloutResponse:
     """One callout as this viewer may read it. The caller has checked
-    visible_revision."""
+    visible_revision. section: its name, for a county's leader who isn't on the
+    section's team. The pages it links to aren't theirs to open."""
     staff = A.may_read_every_callout(access)
     shown = visible_revision(access, callout)
     mine = access.membership_id
@@ -416,14 +432,16 @@ async def callout_response(db, access, callout: Callout, request) -> S.CalloutRe
                     created_at=row.created_at, created_by=row.created_by_label, replaced_at=following.get(row.id),
                     audience=audience)
 
-    activity, net = await linked(db, callout)
+    if section is not None:
+        plans = {i: {**plan, "may_open": False} for i, plan in plans.items()}
+    activity, net = (None, None) if section is not None else await linked(db, callout)
     row = callout.row
     fields = dict(
         id=row.id, exercise=row.exercise, version=row.version, timezone=access.team_timezone, opened_at=row.opened_at,
         opened_by=row.opened_by_label, closed_at=row.closed_at, revision=revision(shown),
         asked_number=callout.asked_number(shown),
         earlier=[revision(r) for r in reversed(readable) if r is not shown], included=callout.includes(mine),
-        my_answers=own_answers(callout, mine), request=request, activity=activity, net=net)
+        my_answers=own_answers(callout, mine), request=request, activity=activity, net=net, section=section)
     if staff:
         fields["actions"] = {**_actions(access, callout, people), "text": await callout_texts.offered(db, access)}
         texts, replies = await callout_texts.for_call_list(db, row.id)
@@ -448,23 +466,40 @@ async def list_response(db, access) -> S.CalloutList:
     mine = access.membership_id
     callouts = await load_callouts(db, access.team_id, texts=False)
     people = await load_people(db, access, {r.membership_id for c in callouts for r in c.audience}) if staff else {}
-    items = []
-    for callout in callouts:
-        shown = visible_revision(access, callout)
-        if shown is None:
-            continue
-        included = callout.includes(mine)
-        latest = callout.latest(mine) if included else None
-        items.append(S.CalloutListItem(
-            id=callout.row.id, exercise=callout.row.exercise, title=shown.title, stage=shown.stage,
-            program=shown.program, number=shown.number, asked_number=callout.asked_number(shown), answer_by=shown.answer_by, valid_until=shown.valid_until,
-            opened_at=callout.row.opened_at, closed_at=callout.row.closed_at if staff or included else None,
-            included=included, my_answer=_answer(latest, note=False) if latest is not None else None,
-            counts=counts(callout, people) if staff else None))
+    items = [item for callout in callouts if (item := _list_item(access, callout, people if staff else None))]
     # Open ones first; each half stays newest first.
     items.sort(key=lambda item: item.closed_at is not None)
     return S.CalloutList(callouts=items, may_open=A.may_open_callouts(access), sees_all=staff,
-                         timezone=access.team_timezone)
+                         from_section=await _from_section(db, access), timezone=access.team_timezone)
+
+
+async def _from_section(db, access):
+    """A section's deployments that name this person as a leader of this team."""
+    if access.is_section_team or not access.is_teammate:
+        return []
+    items = []
+    for row, member in await county_leaders.addressed(db, access.user_id, county_id=access.team_id):
+        team = await db.get(Team, row.team_id)
+        callout = (await load_callouts(db, row.team_id, row.id, texts=False))[0]
+        item = _list_item(county_leaders.as_named(await A.load_team_access(db, team, None), member), callout, None)
+        items.append(S.CalloutFromSection(**item.model_dump(), section=S.TeamIdentity(id=team.id, name=team.name)))
+    return sorted(items, key=lambda item: item.closed_at is not None)
+
+
+def _list_item(access, callout, people):
+    """people: for staff, everyone on the callouts listed."""
+    staff, mine = people is not None, access.membership_id
+    shown = visible_revision(access, callout)
+    if shown is None:
+        return None
+    included = callout.includes(mine)
+    latest = callout.latest(mine) if included else None
+    return S.CalloutListItem(
+        id=callout.row.id, exercise=callout.row.exercise, title=shown.title, stage=shown.stage,
+        program=shown.program, number=shown.number, asked_number=callout.asked_number(shown), answer_by=shown.answer_by, valid_until=shown.valid_until,
+        opened_at=callout.row.opened_at, closed_at=callout.row.closed_at if staff or included else None,
+        included=included, my_answer=_answer(latest, note=False) if latest is not None else None,
+        counts=counts(callout, people) if staff else None)
 
 
 async def options_response(db, access) -> S.CalloutOptions:
@@ -501,6 +536,7 @@ async def options_response(db, access) -> S.CalloutOptions:
         radio_plans=[S.CalloutOptionPlan(version_id=i, name=name, number=number) for i, name, number in plans],
         activities=[S.CalloutLinkedActivity(id=i, name=name, closed=closed is not None) for i, name, closed in activities],
         nets=[S.CalloutLinkedNet(id=i, name=name) for i, name in nets],
+        county_leaders=await county_leaders.offered(db, access.team_id) if A.may_address_county_leaders(access) else None,
         programs=list(PROGRAMS), timezone=access.team_timezone, may_text=await callout_texts.offered(db, access))
 
 
@@ -596,4 +632,15 @@ async def own_download(db, team_id, membership_id) -> List[dict]:
         rows += [dict(callout=titles[a.revision_number], exercise=callout.row.exercise, answer=a.answer,
                       available_from=a.available_from, available_until=a.available_until, channel=a.channel, at=a.at)
                  for a in callout.answers.get(membership_id, [])]
-    return rows
+    # What they answered to their section, as a leader of this team.
+    asked = await db.execute(
+        select(TeamCalloutAnswer, TeamCallout.exercise, TeamCalloutRevision.title)
+        .options(load_only(*(getattr(TeamCalloutAnswer, name) for name in (
+            "answer", "available_from", "available_until", "channel", "at"))))
+        .join(TeamCallout, TeamCallout.id == TeamCalloutAnswer.callout_id)
+        .join(TeamCalloutRevision, (TeamCalloutRevision.callout_id == TeamCallout.id)
+              & (TeamCalloutRevision.number == TeamCalloutAnswer.revision_number))
+        .where(TeamCalloutAnswer.membership_id == membership_id, TeamCallout.team_id != team_id)
+        .order_by(TeamCalloutAnswer.at.desc(), TeamCalloutAnswer.id.desc()))
+    return rows + [dict(callout=title, exercise=exercise, answer=a.answer, available_from=a.available_from,
+                        available_until=a.available_until, channel=a.channel, at=a.at) for a, exercise, title in asked]

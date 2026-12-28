@@ -1,4 +1,4 @@
-import type { Incident, IncidentKind, IncidentPeriod, MemberGroup, StatusReport } from '../services/teamIncidents';
+import type { Incident, IncidentKind, CountyLeaders, IncidentPeriod, MemberGroup, StatusReport } from '../services/teamIncidents';
 import { span, teamTime } from './tagBoard';
 
 // ========== INCIDENTS ==========
@@ -9,9 +9,20 @@ export const isPractice = (kind: IncidentKind) => kind === 'drill' || kind === '
 
 // Each member is in one of these (backend teams/callouts.py member_group).
 export const MEMBER_GROUPS: Record<MemberGroup, string> = {
-  active: 'Active', iss: 'ISS', reserve: 'Reserve', trainee: 'Trainees',
+  active: 'Active', iss: 'ISS', reserve: 'Reserve', trainee: 'Trainees', county_leaders: 'County leaders',
 };
-export const GROUPS = Object.keys(MEMBER_GROUPS) as MemberGroup[];
+export const GROUPS: readonly MemberGroup[] = ['active', 'iss', 'reserve', 'trainee'];
+/** In the order they are shown. */
+export const ALL_GROUPS: readonly MemberGroup[] = [...GROUPS, 'county_leaders'];
+const LEFT_OUT = [['no_leader', 'no leader listed'], ['not_shared', 'not shared'], ['no_team', 'no team linked']] as const;
+/** "14 people in 9 counties. Not included: Knox (no leader listed); Franklin, York (no team linked)." */
+export function countyLeadersText({ membership_ids: { length: people }, counties, left_out }: CountyLeaders): string {
+  const who = people ? `${people === 1 ? '1 person' : `${people} people`} in ${counties === 1 ? '1 county' : `${counties} counties`}.` : 'Nobody yet.';
+  // By reason, since a section may have most of its counties still to link.
+  const missing = LEFT_OUT.map(([key, words]) => [left_out.filter(({ reason }) => reason === key).map(({ name }) => name.replace(/ County$/, '')).join(', '), words])
+    .filter(([names]) => names).map(([names, words]) => `${names} (${words})`);
+  return missing.length ? `${who} Not included: ${missing.join('; ')}.` : who;
+}
 export const ISS_NOTE = 'ISS (independent support stations) are active or reserve members who take part only from home or remotely.';
 
 export const REMIND_MINUTES = [5, 10, 15, 30, 60] as const;

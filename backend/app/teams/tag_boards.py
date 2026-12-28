@@ -343,8 +343,20 @@ async def list_boards(db, access):
                          "manage_templates": A.may_manage_roster_templates(access)})
 
 
+async def _report_defaults(db, board, header, viewers):
+    if board.report_version or header.get("has_report"):
+        return {}
+    writers = [a for a in viewers if A.may_write_activity_record(a, board)]
+    if not writers:
+        return {}
+    return await activity_records.report_defaults(db, board.team_id, writers[0].team_timezone, [a.user_id for a in writers])
+
+
 async def header(db, access, board):
-    return (await headers(db, access, [board], full=True))[0]
+    result = (await headers(db, access, [board], full=True))[0]
+    defaults = await _report_defaults(db, board, result, [access])
+    result.update(defaults.get(access.user_id, {}))
+    return result
 
 
 async def held_equipment(db, team_id):
@@ -492,6 +504,7 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
         return {}
     first, _ = next(iter(viewers.values()))
     common = (await headers(db, first, [board], full=True, credit=False))[0]
+    defaults = await _report_defaults(db, board, common, [viewer for viewer, _ in viewers.values()])
     credit_people = await training_sessions.credit_people(db, first, board)
     claims = await _claims(db, [board], [viewer.membership_id for viewer, _ in viewers.values()],
                            ZoneInfo(first.team_timezone))
@@ -517,6 +530,7 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
                        actions=_board_actions(viewer, board, True, own, bool(visits)),
                        tablets=_tablets(viewer, board, meetings), my_claim=_own_claim(claims, board, viewer, own),
                        pending_count=_pending_count(viewer, board, pending))
+        current.update(defaults.get(user_id, {}))
         current["actions"]["give_training_credit"] = A.may_give_activity_training_credit(viewer, board)
         current["training_credit"] = training_sessions.visible_credit(viewer, credit_people) if credit_people else None
         current = S.TeamTagBoardHeader(**current).model_dump(mode="json")

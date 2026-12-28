@@ -192,6 +192,7 @@ class UserUpdate(BaseModel):
     notify_traffic_reminder: Optional[bool] = None
     notify_team_activities: Optional[bool] = None
     notify_team_deployments: Optional[bool] = None
+    notify_team_announcements: Optional[bool] = None
     notify_ics309: Optional[bool] = None
     notify_whats_new: Optional[bool] = None
     timezone: Optional[str] = Field(None, max_length=64)
@@ -302,6 +303,7 @@ class UserResponse(UserBase):
     notify_traffic_reminder: bool = True
     notify_team_activities: bool = True
     notify_team_deployments: bool = True
+    notify_team_announcements: bool = True
     notify_ics309: bool = False
     notify_whats_new: bool = False
     timezone: Optional[str] = None
@@ -7667,7 +7669,9 @@ class RadioPlanNetChannels(BaseModel):
 # frontend/src/utils/callouts.ts holds the words for them.
 CalloutStage = Literal["normal", "advisory", "standby", "activated", "demobilizing", "closed"]
 CalloutProgram = Literal[tuple(PROGRAMS)]
-CalloutTitle = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a title"))]
+# One line: it goes in an email's subject.
+CalloutTitle = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a title")),
+                         AfterValidator(lambda title: " ".join(title.split()))]
 CalloutInstructions = Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_library_text("Say what people are asked to do"))]
 CalloutNote = Annotated[str, Field(max_length=1000), AfterValidator(clean_text)]
 CalloutIds = Annotated[list[Annotated[int, Field(strict=True, gt=0)]], Field(max_length=1000)]
@@ -7707,7 +7711,8 @@ class ServiceRequestResponse(BaseModel):
 
 
 # teams/callouts.py MEMBER_GROUPS
-MemberGroup = Literal["active", "iss", "reserve", "trainee"]
+# county_leaders: a section's own choice (teams/county_leaders.py).
+MemberGroup = Literal["active", "iss", "reserve", "trainee", "county_leaders"]
 
 
 class CalloutAudience(BaseModel):
@@ -7717,7 +7722,7 @@ class CalloutAudience(BaseModel):
     model_config = {"extra": "forbid"}
     kind: Literal["team", "units", "people"]
     unit_ids: CalloutIds = Field(default_factory=list)
-    groups: list[MemberGroup] = Field(default_factory=list, max_length=4)
+    groups: list[MemberGroup] = Field(default_factory=list, max_length=5)
     membership_ids: CalloutIds = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -7863,6 +7868,8 @@ class CalloutPerson(BaseModel):
     membership_id: int
     name: str | None = None
     callsign: str | None = None
+    # The county team they lead, for somebody on a section's list who isn't on its own team.
+    county: str | None = None
 
 
 class CalloutAudienceResponse(BaseModel):
@@ -7941,7 +7948,8 @@ class CalloutReply(BaseModel):
 
 
 class CalloutTextWithout(CalloutPerson):
-    reason: Literal["no_account", "not_signed_up", "same_phone"]
+    # other_team: they may have agreed to their county's texts. This team's need an agreement of their own.
+    reason: Literal["no_account", "not_signed_up", "same_phone", "other_team"]
 
 
 class CalloutTextPreview(BaseModel):
@@ -8031,8 +8039,14 @@ class CalloutListItem(BaseModel):
     counts: CalloutCounts | None = None  # staff only
 
 
+class CalloutFromSection(CalloutListItem):
+    section: TeamIdentity
+
+
 class CalloutList(BaseModel):
     callouts: list[CalloutListItem]
+    # The section's, for a leader of this team that they name.
+    from_section: list[CalloutFromSection] = []
     may_open: bool
     # The viewer reads every callout, not only their own.
     sees_all: bool
@@ -8057,6 +8071,8 @@ class CalloutResponse(BaseModel):
     request: ServiceRequestResponse | None = None
     activity: CalloutLinkedActivity | None = None
     net: CalloutLinkedNet | None = None
+    # The section's name, for a county's leader who isn't on its team.
+    section: str | None = None
     actions: CalloutActions
     # Staff only.
     counts: CalloutCounts | None = None
@@ -8074,6 +8090,18 @@ class CalloutOptionPlan(BaseModel):
     number: int
 
 
+class CountyLeftOut(BaseModel):
+    name: str
+    reason: Literal["no_team", "no_leader", "not_shared"]
+
+
+class CountyLeaders(BaseModel):
+    """Who "County leaders" is now, and the counties it leaves out."""
+    membership_ids: list[int]
+    counties: int
+    left_out: list[CountyLeftOut]
+
+
 class CalloutOptions(BaseModel):
     """Everything the callout form offers this viewer, in one answer."""
     whole_team: bool
@@ -8089,6 +8117,55 @@ class CalloutOptions(BaseModel):
     programs: list[str]
     timezone: str
     may_text: bool
+    # For a section's staff over the whole team.
+    county_leaders: CountyLeaders | None = None
+
+
+# ========== TEAM ANNOUNCEMENTS (routers/teams_announcements.py) ==========
+
+class AnnouncementSend(BaseModel):
+    model_config = {"extra": "forbid"}
+    subject: CalloutTitle
+    message: Annotated[str, Field(min_length=1, max_length=5000), AfterValidator(_library_text("Write the announcement"))]
+    exercise: bool = Field(default=False, strict=True)
+    audience: CalloutAudience
+    # How long the app shows it.
+    show_days: int = Field(default=3, ge=1, le=30)
+
+
+class AnnouncementNow(BaseModel):
+    id: int
+    team: TeamIdentity
+    subject: str
+    message: str
+    exercise: bool
+    sent_at: datetime
+    sent_by: str | None = None
+    show_until: datetime
+
+
+class AnnouncementAudience(BaseModel):
+    """Whom it went to, for staff. Who read or hid it is never here."""
+    kind: str
+    groups: list[str]
+    people: int
+    emailed: int
+    # Not yet tried. It goes out within a few minutes.
+    sending: int
+    not_emailed: list[CalloutPerson]
+
+
+class AnnouncementItem(AnnouncementNow):
+    audience: AnnouncementAudience | None = None
+    may_delete: bool
+
+
+class AnnouncementPage(BaseModel):
+    announcements: list[AnnouncementItem]
+    # Ask again with this for the ones before. Null at the end.
+    before: int | None = None
+    may_send: bool
+    timezone: str
 
 
 # ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========
@@ -9163,9 +9240,22 @@ class TeamActivityNotes(TagBoardInput):
     version: int = Field(ge=0, strict=True)
 
 
-class TeamActivityReport(TagBoardInput):
+Objectives = Literal["met", "not_met", "none_set"]
+ReportLine = Annotated[str, Field(max_length=200)]
+
+
+class AfterActionFields(TagBoardInput):
+    written_on: date | None = None
+    completed_by: ReportLine | None = None
+    position: ReportLine | None = None
+    objectives: Objectives | None = None
+    not_met_reason: MeetingNotes | None = None
+    other: MeetingNotes | None = None
     went_well: MeetingNotes | None = None
     to_improve: MeetingNotes | None = None
+
+
+class TeamActivityReport(AfterActionFields):
     follow_up: MeetingNotes | None = None
     version: int = Field(ge=0, strict=True)
 
@@ -9624,6 +9714,12 @@ class TeamTagBoardHeader(BaseModel):
     has_report: bool = False
     notes: str | None = None
     notes_version: int | None = None
+    written_on: date | None = None
+    completed_by: str | None = None
+    position: str | None = None
+    objectives: Objectives | None = None
+    not_met_reason: str | None = None
+    other: str | None = None
     went_well: str | None = None
     to_improve: str | None = None
     follow_up: str | None = None
@@ -10810,7 +10906,7 @@ class IncidentReminderFields(BaseModel):
     model_config = {"extra": "forbid"}
     version: int = Field(ge=0, strict=True)
     minutes: RemindMinutes | None
-    groups: list[MemberGroup] = Field(default_factory=list, max_length=4)
+    groups: list[MemberGroup] = Field(default_factory=list, max_length=5)
     unit_ids: CalloutIds = Field(default_factory=list)
 
 
@@ -10931,6 +11027,80 @@ class IncidentActions(BaseModel):
     report_status: bool
 
 
+class IncidentReportFields(AfterActionFields):
+    group_name: str = Field(min_length=1, max_length=200)
+    version: int = Field(ge=0, strict=True)
+
+
+class ReceivedReportFields(IncidentReportFields):
+    county_id: int | None = Field(default=None, gt=0)
+    version: int = Field(default=0, ge=0, strict=True)
+
+
+class IncidentReportBlank(AfterActionFields):
+    group_name: str
+    starts_from: TeamIdentity | None = None
+    # Show both activity texts in full even when the writer needs to shorten them.
+    other: str | None = None
+
+
+class IncidentReportFile(BaseModel):
+    id: int
+    added_by: str | None
+    added_at: datetime
+    file_name: str
+    content_type: str
+    size: int
+
+
+class IncidentReport(IncidentReportFields):
+    id: int
+    team_id: int
+    on_behalf: bool
+    county_id: int | None
+    created_at: datetime
+    updated_at: datetime
+    updated_by: str | None
+    sent_at: datetime | None
+    files: list[IncidentReportFile]
+
+
+class AfterActionIncident(BaseModel):
+    id: int
+    name: str
+    kind: str
+    team: TeamIdentity
+    timezone: str
+    closed_at: datetime | None
+
+
+class WaitingCounty(BaseModel):
+    county_id: int
+    name: str
+
+
+class AfterActionActions(BaseModel):
+    write: bool
+    send: bool
+    enter: bool
+
+
+class IncidentAfterActionPage(BaseModel):
+    incident: AfterActionIncident
+    own: IncidentReport | None
+    blank: IncidentReportBlank | None
+    received: list[IncidentReport]
+    waiting: list[WaitingCounty]
+    counties: list[TeamIdentity]
+    actions: AfterActionActions
+
+
+class AfterActionSummary(BaseModel):
+    own: Literal["none", "draft", "sent", "written"]
+    received: int | None
+    waiting: int | None
+
+
 class IncidentDetail(IncidentFields):
     model_config = {"extra": "ignore"}
     id: int
@@ -10955,6 +11125,7 @@ class IncidentDetail(IncidentFields):
     team_minutes: int | None = None
     own_minutes: int | None = None
     actions: IncidentActions
+    after_action: AfterActionSummary
 
 
 class IncidentSchedule(BaseModel):
@@ -10967,6 +11138,7 @@ class IncidentOptions(BaseModel):
     records: list[IncidentRecord]
     schedules: list[IncidentSchedule]
     units: list[TeamIdentity]
+    county_leaders: CountyLeaders | None = None
 
 
 class NetDue(BaseModel):

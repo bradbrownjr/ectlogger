@@ -43,6 +43,7 @@ import MaintenanceBanner from './components/MaintenanceBanner';
 import UpdateAvailableBanner from './components/UpdateAvailableBanner';
 import TrainingBanner from './components/TrainingBanner';
 import NetsDueBanner from './components/NetsDueBanner';
+import AnnouncementsBanner from './components/AnnouncementsBanner';
 import FlashNotice from './components/FlashNotice';
 import ErrorBoundary from './components/ErrorBoundary';
 import { isTabletPath } from './utils/tablet';
@@ -105,6 +106,8 @@ const SectionReport = teamsPage('SectionReport');
 const SectionNets = teamsPage('SectionNets');
 const TeamIncidents = teamsPage('TeamIncidents');
 const TeamIncident = teamsPage('TeamIncident');
+const TeamAnnouncements = teamsPage('TeamAnnouncements');
+const IncidentAfterAction = teamsPage('IncidentAfterAction');
 const MeetingAttendance = teamsPage('MeetingAttendance');
 const SectionCapabilities = teamsPage('SectionCapabilities');
 const TeamExercises = teamsPage('TeamExercises');
@@ -287,6 +290,8 @@ const AppRoutes: React.FC = () => {
       {!isPaneWindow && <TrainingBanner />}
       {/* A net of one of the reader's incidents starts in a few minutes */}
       {!isPaneWindow && <NetsDueBanner />}
+      {/* What the reader's team or section told them, until they close it */}
+      {!isPaneWindow && <AnnouncementsBanner />}
       {isAuthenticated && !isPaneWindow && <ProfileSetupDialog />}
       {/* A short message that outlives a page change (utils/flashNotice.ts) */}
       <FlashNotice />
@@ -451,6 +456,8 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/net-check-ins" element={<SectionNets />} />
             <Route path="/teams/:teamId/incidents" element={<TeamIncidents />} />
             <Route path="/teams/:teamId/incidents/:incidentId" element={<TeamIncident />} />
+            <Route path="/teams/:teamId/announcements" element={<TeamAnnouncements />} />
+            <Route path="/teams/:teamId/incidents/:incidentId/after-action" element={<IncidentAfterAction />} />
             <Route path="/teams/:teamId/capabilities" element={<SectionCapabilities />} />
             <Route path="/teams/:teamId/exercises" element={<TeamExercises />} />
             <Route path="/teams/:teamId/section-report" element={<SectionReport />} />
