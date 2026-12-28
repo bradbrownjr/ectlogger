@@ -222,7 +222,9 @@ class PlannedEmailService:
     @staticmethod
     async def _send_emails(db):
         from app.teams.callout_emails import send_waiting
+        from app.teams.announcements import send_waiting as send_waiting_announcements
         await send_waiting(db)  # deployments first: they are the urgent ones
+        await send_waiting_announcements(db)
         await send_planned_emails(db)
 
     async def _run_loop(self, job, name):

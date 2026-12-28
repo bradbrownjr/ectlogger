@@ -824,6 +824,10 @@ def may_change_callout(a: TeamAccess, audience: Iterable["MemberTarget"]) -> boo
     return may_open_callouts(a) and all(in_roster_scope(a, t) for t in audience)
 
 
+def may_delete_announcement(a: TeamAccess, row) -> bool:
+    return may_open_callouts(a) and (a.is_team_admin or (row.sent_by_id is not None and row.sent_by_id == a.user_id))
+
+
 def may_text_callouts(a: TeamAccess, texting_enabled: bool) -> bool:
     """Also text the people on a callout: whoever may open one, while a site
     administrator has texting on for the team (teams/callout_texts.py)."""

@@ -192,6 +192,7 @@ class UserUpdate(BaseModel):
     notify_traffic_reminder: Optional[bool] = None
     notify_team_activities: Optional[bool] = None
     notify_team_deployments: Optional[bool] = None
+    notify_team_announcements: Optional[bool] = None
     notify_ics309: Optional[bool] = None
     notify_whats_new: Optional[bool] = None
     timezone: Optional[str] = Field(None, max_length=64)
@@ -302,6 +303,7 @@ class UserResponse(UserBase):
     notify_traffic_reminder: bool = True
     notify_team_activities: bool = True
     notify_team_deployments: bool = True
+    notify_team_announcements: bool = True
     notify_ics309: bool = False
     notify_whats_new: bool = False
     timezone: Optional[str] = None
@@ -7667,7 +7669,9 @@ class RadioPlanNetChannels(BaseModel):
 # frontend/src/utils/callouts.ts holds the words for them.
 CalloutStage = Literal["normal", "advisory", "standby", "activated", "demobilizing", "closed"]
 CalloutProgram = Literal[tuple(PROGRAMS)]
-CalloutTitle = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a title"))]
+# One line: it goes in an email's subject.
+CalloutTitle = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a title")),
+                         AfterValidator(lambda title: " ".join(title.split()))]
 CalloutInstructions = Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_library_text("Say what people are asked to do"))]
 CalloutNote = Annotated[str, Field(max_length=1000), AfterValidator(clean_text)]
 CalloutIds = Annotated[list[Annotated[int, Field(strict=True, gt=0)]], Field(max_length=1000)]
@@ -8115,6 +8119,53 @@ class CalloutOptions(BaseModel):
     may_text: bool
     # For a section's staff over the whole team.
     county_leaders: CountyLeaders | None = None
+
+
+# ========== TEAM ANNOUNCEMENTS (routers/teams_announcements.py) ==========
+
+class AnnouncementSend(BaseModel):
+    model_config = {"extra": "forbid"}
+    subject: CalloutTitle
+    message: Annotated[str, Field(min_length=1, max_length=5000), AfterValidator(_library_text("Write the announcement"))]
+    exercise: bool = Field(default=False, strict=True)
+    audience: CalloutAudience
+    # How long the app shows it.
+    show_days: int = Field(default=3, ge=1, le=30)
+
+
+class AnnouncementNow(BaseModel):
+    id: int
+    team: TeamIdentity
+    subject: str
+    message: str
+    exercise: bool
+    sent_at: datetime
+    sent_by: str | None = None
+    show_until: datetime
+
+
+class AnnouncementAudience(BaseModel):
+    """Whom it went to, for staff. Who read or hid it is never here."""
+    kind: str
+    groups: list[str]
+    people: int
+    emailed: int
+    # Not yet tried. It goes out within a few minutes.
+    sending: int
+    not_emailed: list[CalloutPerson]
+
+
+class AnnouncementItem(AnnouncementNow):
+    audience: AnnouncementAudience | None = None
+    may_delete: bool
+
+
+class AnnouncementPage(BaseModel):
+    announcements: list[AnnouncementItem]
+    # Ask again with this for the ones before. Null at the end.
+    before: int | None = None
+    may_send: bool
+    timezone: str
 
 
 # ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========

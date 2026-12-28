@@ -160,6 +160,7 @@ class User(Base):
     notify_traffic_reminder = Column(Boolean, default=True, nullable=False)  # Escalating reminder ladder for traffic you're holding too long (D4). On by default -- an operational obligation, not a passive preference.
     notify_team_activities = Column(Boolean, default=True, server_default="1", nullable=False)  # The day-before email about a team's planned activity, and one when it moves or is cancelled.
     notify_team_deployments = Column(Boolean, default=True, server_default="1", nullable=False)  # When a team deployment that includes them opens, changes or closes (teams/callout_emails.py)
+    notify_team_announcements = Column(Boolean, default=True, server_default="1", nullable=False)  # What a team tells people with no answer asked (teams/announcements.py)
     timezone = Column(String(64), nullable=True)  # IANA timezone (e.g. "America/New_York") used to schedule per-user emails. Falls back to PST when unset.
     unsubscribe_token = Column(String(64), unique=True, index=True, nullable=True)  # Token for one-click email unsubscribe
     show_activity_in_chat = Column(Boolean, default=True)  # Show check-in/out activity in chat
@@ -4513,6 +4514,42 @@ class TeamCalloutRecipient(Base):
     # When an email about this version was tried, and when one last went out (teams/callout_emails.py).
     email_tried_at = Column(UTCDateTime)
     emailed_at = Column(UTCDateTime)
+
+
+class TeamAnnouncement(Base):
+    """Something a team told people, with no answer asked (app/teams/announcements.py).
+    Never changed once sent: the email has gone."""
+    __tablename__ = "team_announcements"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject = Column(String(200), nullable=False)
+    message = Column(EncryptedText(TEAM_CALLOUT_PURPOSE), nullable=False)  # Markdown
+    exercise = Column(Boolean, nullable=False)
+    # As TeamCalloutRevision stores them.
+    audience_kind = Column(String(10), nullable=False)
+    audience_units = Column(JSON, nullable=False, default=list)
+    sent_at = Column(UTCDateTime, nullable=False)
+    sent_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    sent_by_label = Column(String(255))
+    # When the app stops showing it on its own.
+    show_until = Column(UTCDateTime, nullable=False)
+
+
+class TeamAnnouncementRecipient(Base):
+    """One person it was sent to. hidden_at is theirs, and shown to nobody."""
+    __tablename__ = "team_announcement_recipients"
+    __table_args__ = (UniqueConstraint("announcement_id", "membership_id", name="uq_team_announcement_recipient"),)
+
+    id = Column(Integer, primary_key=True)
+    announcement_id = Column(Integer, ForeignKey(
+        # Named, both: the usual names are longer than PostgreSQL and MySQL allow.
+        "team_announcements.id", ondelete="CASCADE", name="fk_team_announcement_recipients_row"), nullable=False)
+    membership_id = Column(Integer, ForeignKey(
+        "team_memberships.id", ondelete="CASCADE", name="fk_team_announcement_recipients_member"), nullable=False, index=True)
+    email_tried_at = Column(UTCDateTime)
+    emailed_at = Column(UTCDateTime)
+    hidden_at = Column(UTCDateTime)
 
 
 class TeamCalloutAttempt(Base):

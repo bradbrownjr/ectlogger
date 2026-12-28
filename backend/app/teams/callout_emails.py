@@ -133,13 +133,17 @@ async def send_callout_emails(db, callout_id, now=None):
     return len(sent)
 
 
-async def _send_later(bind, callout_id):
+async def in_own_session(bind, send, row_id, what):
     from app.logger import logger
     try:
         async with AsyncSession(bind, expire_on_commit=False) as db:
-            await send_callout_emails(db, callout_id)
+            await send(db, row_id)
     except Exception as exc:
-        logger.error("TEAMS", f"Emails about deployment {callout_id} failed ({type(exc).__name__})")
+        logger.error("TEAMS", f"Emails about {what} {row_id} failed ({type(exc).__name__})")
+
+
+async def _send_later(bind, callout_id):
+    await in_own_session(bind, send_callout_emails, callout_id, "deployment")
 
 
 def schedule_callout_emails(background_tasks: BackgroundTasks, db, callout_id):
