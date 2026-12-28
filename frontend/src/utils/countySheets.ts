@@ -33,9 +33,16 @@ export const confirmedDay = (at: string): string => new Date(at).toLocaleDateStr
 
 export const badLink = (value: string): boolean => value.trim() !== '' && !/^https?:\/\/[^\s/]+/i.test(value.trim());
 
-// The titles the server reads as EC (county_sheets.py::EC_TITLES).
-const EC_TITLES = ['ec', 'emergency coordinator', 'county ec', 'county emergency coordinator'];
-export const isEc = (person: Pick<TeamSectionPerson, 'titles'>): boolean => person.titles.some((title) => EC_TITLES.includes(title.trim().toLowerCase()));
+// The server's rule (app/teams/titles.py is_ec_title), with the same table of spellings in countySheets.test.ts.
+const COORDINATOR = '(?:emergency coordinator|ec)';
+const EC = new RegExp(`\\b${COORDINATOR}\\b`);
+const ASSISTANT = new RegExp(`\\baec\\b|\\b(?:assistant|asst|associate|deputy|alternate|alt|vice) (?:county |ares |races )*${COORDINATOR}\\b`);
+const NOT_THIS = /\b(?:district|section|state|division|dec|sec|adec|asec|former|past|retired|emeritus)\b/;
+export function isEcTitle(title: string): boolean {
+  const said = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return EC.test(said) && !ASSISTANT.test(said) && !NOT_THIS.test(said);
+}
+export const isEc = (person: Pick<TeamSectionPerson, 'titles'>): boolean => person.titles.some(isEcTitle);
 export const personLine = (person: TeamSectionPerson): string => [person.name, person.callsign].filter(Boolean).join(', ');
 
 /** The EC on one line of the list. */

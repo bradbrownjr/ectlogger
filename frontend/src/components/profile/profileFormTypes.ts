@@ -20,6 +20,7 @@ export interface ProfileFormData {
   notify_traffic_reminder: boolean;
   notify_team_activities: boolean;
   notify_team_deployments: boolean;
+  notify_team_announcements: boolean;
   notify_ics309: boolean;
   notify_whats_new: boolean;
   theme: string | null;

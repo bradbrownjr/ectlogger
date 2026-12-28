@@ -3,7 +3,12 @@ import api, { BACKGROUND_REQUEST_CONFIG, type TeamIdentity } from './api';
 // ========== INCIDENTS AND SECTION NET TOTALS (backend routers/teams_incidents.py, teams_section_nets.py) ==========
 
 export type IncidentKind = 'real' | 'drill' | 'exercise' | 'event';
-export type MemberGroup = 'active' | 'iss' | 'reserve' | 'trainee';
+/** county_leaders is a section's own choice (backend app/teams/county_leaders.py). */
+export type MemberGroup = 'active' | 'iss' | 'reserve' | 'trainee' | 'county_leaders';
+export interface CountyLeaders {
+  membership_ids: number[]; counties: number;
+  left_out: { name: string; reason: 'no_team' | 'no_leader' | 'not_shared' }[];
+}
 
 export interface ParticipationLine {
   name: string; county_id: number | null; listed: boolean; check_ins: number; nets: number; rechecks: number; remote: number;
@@ -68,7 +73,7 @@ export interface AfterActionPage {
   actions: { write: boolean; send: boolean; enter: boolean };
 }
 export type AfterActionSave = AfterActionText & { group_name: string; version: number };
-export interface IncidentOptions { records: IncidentRecord[]; schedules: TeamIdentity[]; units: TeamIdentity[] }
+export interface IncidentOptions { records: IncidentRecord[]; schedules: TeamIdentity[]; units: TeamIdentity[]; county_leaders: CountyLeaders | null }
 export interface NetDue { net_id: number; name: string; incident: string; starts_at: string }
 
 export const incidentApi = (teamId: number) => {

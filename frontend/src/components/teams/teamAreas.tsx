@@ -12,6 +12,7 @@ import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurned
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
@@ -75,8 +76,9 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
       a.see_tag_boards && area(`activities#${activitySections.open}`, 'Open now', <HowToRegOutlinedIcon />, summaries.open),
       a.see_tag_boards && area(`activities#${activitySections.coming}`, 'Coming up', <CalendarMonthIcon />, summaries.coming),
       a.see_tag_boards && area(`activities#${activitySections.past}`, 'Past activities', <HistoryIcon />, summaries.past),
-      summaries.callouts && (summaries.callouts.sees_all || summaries.callouts.callouts.length > 0) &&
+      summaries.callouts && (summaries.callouts.sees_all || summaries.callouts.callouts.length > 0 || Boolean(summaries.callouts.from_section?.length)) &&
         area('deployments', 'Deployments', <CampaignOutlinedIcon />, calloutsTileText(summaries.callouts)),
+      a.see_tag_boards && area('announcements', 'Announcements', <NotificationsNoneIcon />, 'Sent by your team, with no answer needed'),
       a.see_incidents && area('incidents', 'Incidents', <StormIcon />, 'Nets, status and reminders for a storm or drill'),
       a.see_exercises && area('exercises', 'Exercises', <FlagOutlinedIcon />, 'Drills and other exercises, by year'),
       team.section && a.see_members_view && area('net-check-ins', 'Section net check-ins', <PodcastsIcon />, `Your county on ${team.section.name}'s nets`),

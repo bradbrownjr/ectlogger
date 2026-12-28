@@ -1,4 +1,4 @@
-import type { MemberGroup } from './teamIncidents';
+import type { CountyLeaders, MemberGroup } from './teamIncidents';
 import api, { BACKGROUND_REQUEST_CONFIG, type TeamIdentity } from './api';
 
 // ========== TEAM CALLOUTS (backend app/teams/callouts.py) ==========
@@ -36,6 +36,8 @@ export interface CalloutPerson {
   membership_id: number;
   name: string | null;
   callsign: string | null;
+  /** A county leader's county, on a section's own. */
+  county?: string | null;
 }
 export interface CalloutRadioPlan {
   plan_id: number;
@@ -140,12 +142,16 @@ export interface CalloutListItem {
 }
 export interface CalloutList {
   callouts: CalloutListItem[];
+  /** The section's, for a leader of this team that they name. */
+  from_section?: (CalloutListItem & { section: TeamIdentity })[];
   may_open: boolean;
   sees_all: boolean;
   timezone: string;
 }
 export interface Callout {
   id: number;
+  /** Whose it is, for a county leader who isn't on that section's team. */
+  section?: string | null;
   exercise: boolean;
   version: number;
   timezone: string;
@@ -174,6 +180,8 @@ export interface CalloutOptions {
   unit_covers: Record<string, number[]>;
   /** Roster records a callout leaves out, by stage. */
   left_out: Record<string, number>;
+  /** On a section's team only. */
+  county_leaders: CountyLeaders | null;
   radio_plans: { version_id: number; name: string; number: number }[];
   activities: LinkedActivity[];
   nets: TeamIdentity[];
@@ -204,7 +212,7 @@ export interface TextPreview {
   left: number;
   /** The site has a Support page to mention. */
   support_open: boolean;
-  without: (CalloutPerson & { reason: 'no_account' | 'not_signed_up' | 'same_phone' })[];
+  without: (CalloutPerson & { reason: 'no_account' | 'not_signed_up' | 'same_phone' | 'other_team' })[];
 }
 
 export interface AudienceInput { kind: AudienceKind; unit_ids: number[]; membership_ids: number[]; groups?: MemberGroup[] }

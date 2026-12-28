@@ -28,6 +28,7 @@ function PersonRow({ person, zone, asked, onRecord }: { person: CalloutListedPer
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5, minWidth: 0 }}>
         <Box sx={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
           <Typography variant="subtitle1" component="h4" sx={{ lineHeight: 1.4 }}>{name}</Typography>
+          {person.county && <Typography variant="body2">{person.county} County</Typography>}
           <Typography variant="body2">{latest ? answerText(latest, zone) : NO_ANSWER}{latest && latest.revision < asked && ` (to version ${latest.revision})`}</Typography>
           <Typography variant="body2" sx={{
             color: "text.secondary"

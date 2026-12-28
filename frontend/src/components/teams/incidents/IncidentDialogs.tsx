@@ -166,7 +166,7 @@ export function RemindersDialog({ teamId, incident, onClose, onSaved, onReload }
       onClose();
     })}>
     {note('An email and a notice in the app before every net on this incident, including nets added later. Each person can change or stop their own.')}
-    {options ? <GroupsField label="Who to remind" wholeTeam groups={who.groups} unitIds={who.unitIds} units={options.units} onChange={setWho} /> : !failed && <CircularProgress aria-label="Loading the units" />}
+    {options ? <GroupsField label="Who to remind" wholeTeam groups={who.groups} unitIds={who.unitIds} units={options.units} countyLeaders={options.county_leaders} onChange={setWho} /> : !failed && <CircularProgress aria-label="Loading the units" />}
     <TextField select label="When" value={minutes} disabled={!on} fullWidth onChange={(e) => setMinutes(Number(e.target.value))}>
       {REMIND_MINUTES.map((value) => <MenuItem key={value} value={value}>{minutesText(value)}</MenuItem>)}
     </TextField>
