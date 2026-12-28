@@ -4,24 +4,12 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import remarkFlexibleMarkers from 'remark-flexible-markers';
+import { normalizeMarkdownDelimiters } from '../../utils/markdownDelimiters';
 
 // ========== SHARED MARKDOWN RENDER ==========
 // Rendered markdown output shared by the net script / notes / announcements
 // editors and their floating dialogs, so all consumers stay visually and
 // behaviorally identical instead of drifting across copies.
-
-// CommonMark requires no whitespace adjacent to bold/italic delimiters.
-// Normalize trailing/leading spaces inside ** and * spans so hand-written
-// or pasted content (e.g. "**text **") renders correctly.
-export function normalizeMarkdownDelimiters(text: string): string {
-  return text
-    .replace(/\*\*\s+(.*?)\s+\*\*/g, '**$1**')
-    .replace(/\*\*\s+(.*?)\*\*/g, '**$1**')
-    .replace(/\*\*(.*?)\s+\*\*/g, '**$1**')
-    .replace(/\*(?!\*)\s+(.*?)\s+\*(?!\*)/g, '*$1*')
-    .replace(/\*(?!\*)\s+(.*?)\*(?!\*)/g, '*$1*')
-    .replace(/\*(?!\*)(.*?)\s+\*(?!\*)/g, '*$1*');
-}
 
 // A table has ruled cells the width of the page, so its blanks can be written in on paper. Words stay whole
 // inside it, whatever the page around it does; one too wide for a phone scrolls sideways in its own box.

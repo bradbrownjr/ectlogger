@@ -14,11 +14,14 @@ export const MEMBER_GROUPS: Record<MemberGroup, string> = {
 export const GROUPS: readonly MemberGroup[] = ['active', 'iss', 'reserve', 'trainee'];
 /** In the order they are shown. */
 export const ALL_GROUPS: readonly MemberGroup[] = [...GROUPS, 'county_leaders'];
-const LEFT_OUT = { no_team: 'no team linked', no_leader: 'no leader listed', not_shared: 'not shared' };
-/** "14 people in 9 counties. Not included: Franklin (no team linked)." */
+const LEFT_OUT = [['no_leader', 'no leader listed'], ['not_shared', 'not shared'], ['no_team', 'no team linked']] as const;
+/** "14 people in 9 counties. Not included: Knox (no leader listed); Franklin, York (no team linked)." */
 export function countyLeadersText({ membership_ids: { length: people }, counties, left_out }: CountyLeaders): string {
   const who = people ? `${people === 1 ? '1 person' : `${people} people`} in ${counties === 1 ? '1 county' : `${counties} counties`}.` : 'Nobody yet.';
-  return left_out.length ? `${who} Not included: ${left_out.map(({ name, reason }) => `${name} (${LEFT_OUT[reason]})`).join(', ')}.` : who;
+  // By reason, since a section may have most of its counties still to link.
+  const missing = LEFT_OUT.map(([key, words]) => [left_out.filter(({ reason }) => reason === key).map(({ name }) => name.replace(/ County$/, '')).join(', '), words])
+    .filter(([names]) => names).map(([names, words]) => `${names} (${words})`);
+  return missing.length ? `${who} Not included: ${missing.join('; ')}.` : who;
 }
 export const ISS_NOTE = 'ISS (independent support stations) are active or reserve members who take part only from home or remotely.';
 

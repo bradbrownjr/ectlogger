@@ -26,8 +26,8 @@ describe('county leaders', () => {
     expect(chosenIds({ ...options, county_leaders: null }, 'units', [], [], ['county_leaders'])).toEqual([]);
   });
   it('names each county left out, with the reason', () => {
-    expect(countyLeadersText({ membership_ids: [1, 2], counties: 1, left_out: [{ name: 'Franklin', reason: 'no_team' }, { name: 'York', reason: 'not_shared' }] }))
-      .toBe('2 people in 1 county. Not included: Franklin (no team linked), York (not shared).');
+    expect(countyLeadersText({ membership_ids: [1, 2], counties: 1, left_out: [{ name: 'Franklin County', reason: 'no_team' }, { name: 'Knox County', reason: 'no_team' }, { name: 'York', reason: 'not_shared' }] }))
+      .toBe('2 people in 1 county. Not included: York (not shared); Franklin, Knox (no team linked).');
     expect(countyLeadersText({ membership_ids: [], counties: 0, left_out: [] })).toBe('Nobody yet.');
   });
 });

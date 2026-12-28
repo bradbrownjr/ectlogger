@@ -55,7 +55,7 @@ function SendDialog({ teamId, onSent, onClose }: { teamId: number; onSent: (page
       helperText={long ? `${message.trim().length} characters. The most is ${MESSAGE_MAX}.` : undefined} />
     {options ? <AudienceField options={options} value={who} note="Someone who joins later doesn't get it." onChange={(change) => setWho((now) => ({ ...now, ...change }))} />
       : !failed && <CircularProgress aria-label="Loading your team's people" />}
-    <FormControlLabel sx={{ minHeight: 44 }} label="This is for an exercise" control={<Checkbox checked={exercise} onChange={(_, on) => setExercise(on)} />} />
+    <Box><FormControlLabel sx={{ minHeight: 44 }} label="This is for an exercise" control={<Checkbox checked={exercise} onChange={(_, on) => setExercise(on)} />} /></Box>
     <TextField select fullWidth label="Show in ECTLogger for" value={days} onChange={(e) => setDays(Number(e.target.value))}
       helperText="It shows at the top of every page until then, or until the person closes it">
       {SHOW_DAYS.map((value) => <MenuItem key={value} value={value}>{value === 1 ? '1 day' : `${value} days`}</MenuItem>)}

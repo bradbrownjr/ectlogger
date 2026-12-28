@@ -60,7 +60,7 @@ export default function CallListPrint({ id, teamName, callout, printedAt }: { id
         <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, lineHeight: 1.35, tableLayout: 'fixed' }}>
           <thead><tr>{COLUMNS.map(([label, width]) => <Box key={label} component="th" scope="col" sx={{ ...cell, width, fontSize: 11, fontWeight: 700 }}>{label}</Box>)}</tr></thead>
           <tbody>{people.map((person) => <tr key={person.membership_id}>
-            <Box component="td" sx={{ ...cell, fontWeight: 700 }}>{personLabel(person)}{person.county && `, ${person.county} County`}</Box>
+            <Box component="td" sx={{ ...cell, fontWeight: 700 }}>{personLabel(person)}{person.county && `, ${person.county}`}</Box>
             <Box component="td" sx={cell}>
               {person.phones === null ? '' : person.phones.length ? person.phones.map((phone) => <div key={phone.kind}>{phone.number} ({phone.kind})</div>) : 'None recorded'}
               {person.ok_to_call === false && <div>Asked not to be called</div>}

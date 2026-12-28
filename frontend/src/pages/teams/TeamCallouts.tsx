@@ -96,10 +96,10 @@ function CalloutsPage({ teamId }: { teamId: number }) {
           <CalloutCard item={item} from={item.section.name} to={`/teams/${item.section.id}/deployments/${item.id}`} zone={list!.timezone} /></Box>)}</Box>
         <Typography variant="h6" component="h2">From your team</Typography>
       </Stack>}
-      {/* Nothing goes out by itself: whoever opens one has to make the calls. */}
+      {/* An email may not be seen for hours, so whoever opens one still makes the calls. */}
       {list?.may_open && <Typography sx={{
         color: "text.secondary"
-      }}>ECTLogger doesn't contact anyone about a deployment. Your team calls people by phone or radio and records their answers here.</Typography>}
+      }}>People with an ECTLogger account are emailed. Call everyone else, and anyone who hasn't answered, and record their answers here.</Typography>}
       {list && !list.callouts.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
         {list.may_open ? <Stack spacing={1.5} sx={{
           alignItems: "flex-start"
