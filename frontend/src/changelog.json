@@ -64,6 +64,10 @@
               "docs": "/docs/team-leads/incidents/#write-the-after-action-report"
             },
             {
+              "text": "Teams: Reach your county leaders — A section can send a deployment, net reminder or announcement to the leaders of every linked county at once. The list follows each team's roster, so a new EC is included automatically.",
+              "docs": "/docs/team-leads/deployments/#reach-every-countys-leaders"
+            },
+            {
               "text": "Net View: Reopen a net closed by mistake — If you close a net too soon, or it closes itself while it's still running, click Reopen within 24 hours. It carries on with the same start time, check-ins and chat. When you close it again, the new log says it replaces the one already sent, and if nothing changed, no second log goes out.",
               "userImpact": true,
               "docs": "/docs/net-control/closing-the-net/#after-the-log-has-gone-out"
@@ -135,6 +139,9 @@
               "text": "Check-in: Stepping away keeps your role — When a net's manager marked an NCS or Logger as away, that station lost its role. The role now stays, and is still there when they return.",
               "userImpact": true,
               "docs": "/docs/net-control/roles-and-stepping-away/#stepping-down-and-stepping-away"
+            },
+            {
+              "text": "Net View: Spaces around bold text — A line with more than one bold or italic phrase in a net script, announcement or note now keeps the spaces between them."
             },
             {
               "text": "Net View: Headings stay readable — Scrolling the check-in list no longer draws the action buttons over the headings."

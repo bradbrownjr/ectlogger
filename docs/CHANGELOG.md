@@ -46,6 +46,7 @@ All notable changes to ECTLogger are documented here.
     * See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place
     * Run your section's nets and see which counties checked in, for one net or several
 * **Teams: After-action reports for a whole storm** — Each team can write up what went right, what to do better and whether objectives were met, then send it to the section and save it as a PDF. Section leaders can read every county's report in one place. [Learn more](/docs/team-leads/incidents/#write-the-after-action-report)
+* **Teams: Reach your county leaders** — A section can send a deployment, net reminder or announcement to the leaders of every linked county at once. The list follows each team's roster, so a new EC is included automatically. [Learn more](/docs/team-leads/deployments/#reach-every-countys-leaders)
 * **Net View: Reopen a net closed by mistake** — If you close a net too soon, or it closes itself while it's still running, click Reopen within 24 hours. It carries on with the same start time, check-ins and chat. When you close it again, the new log says it replaces the one already sent, and if nothing changed, no second log goes out. [Learn more](/docs/net-control/closing-the-net/#after-the-log-has-gone-out)
 * **Net View: Undo a close** — For 5 minutes after you close a net, click Undo to put it back on the air before anyone is emailed. The log goes out after that, or as soon as you click Send now or archive the net. [Learn more](/docs/net-control/closing-the-net/#in-the-first-5-minutes)
 * **Net View: Sort the check-in list** — Click a column heading to find a station by callsign, name or location. Only your own view changes. [Learn more](/docs/net-control/logging-check-ins/#sorting-the-list)
@@ -69,6 +70,7 @@ All notable changes to ECTLogger are documented here.
 * **Sign-in: Back to where you were going** — If you open a link or scan a code after your session has expired, signing in now takes you to that page instead of the Nets page.
 * **Schedule: Unfinished logs stay open** — Creating a schedule's next net no longer archives a net whose log you still have to send.
 * **Check-in: Stepping away keeps your role** — When a net's manager marked an NCS or Logger as away, that station lost its role. The role now stays, and is still there when they return. [Learn more](/docs/net-control/roles-and-stepping-away/#stepping-down-and-stepping-away)
+* **Net View: Spaces around bold text** — A line with more than one bold or italic phrase in a net script, announcement or note now keeps the spaces between them.
 * **Net View: Headings stay readable** — Scrolling the check-in list no longer draws the action buttons over the headings.
 * **Maps: Stations no longer go missing** — When the map service was too busy to look up a place, that station could stay off the map for days. It is now looked up again the next time you open the map.
 * **Check-in map: Coverage lines in the PDF** — Lines between stations now meet their markers in the PDF you save, so it matches the map on your screen.
