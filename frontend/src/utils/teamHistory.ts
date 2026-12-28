@@ -161,6 +161,12 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'callout.request_recorded': 'Recorded the request for a deployment',
   'callout.revised': 'Changed a deployment',
   'callout.texted': 'Texted people about a deployment',
+  'incident.after_action_saved': 'Saved an incident after-action report',
+  'incident.after_action_entered': 'Recorded a report for another group',
+  'incident.after_action_sent': 'Sent an after-action report to the section',
+  'incident.after_action_removed': 'Removed a report recorded for another group',
+  'incident.after_action_file_saved': 'Attached a file to an incident report',
+  'incident.after_action_file_removed': 'Removed a file from an incident report',
   'incident.attached': 'Attached a record to an incident',
   'incident.changed': 'Changed an incident',
   'incident.closed': 'Closed an incident',
@@ -592,6 +598,12 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
         details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`),
         entry.action === 'callout.texted' && (details.people === 1 ? '1 text' : `${details.people} texts`)].filter(Boolean).join(', ');
       break;
+    case 'incident.after_action_saved':
+    case 'incident.after_action_entered':
+    case 'incident.after_action_sent':
+    case 'incident.after_action_removed':
+    case 'incident.after_action_file_saved':
+    case 'incident.after_action_file_removed':
     case 'incident.attached':
     case 'incident.changed':
     case 'incident.closed':

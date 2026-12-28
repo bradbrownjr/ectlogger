@@ -55,6 +55,7 @@ MAINTENANCE_DOCUMENT_DIR = paths.DATA_DIR / "team_maintenance_documents"
 OWNERSHIP_DOCUMENT_DIR = paths.DATA_DIR / "team_ownership_documents"
 # Files on an activity's notes or after-action report (app/teams/activity_records.py).
 ACTIVITY_FILE_DIR = paths.DATA_DIR / "team_activity_files"
+AFTER_ACTION_DIR = paths.DATA_DIR / "team_after_actions"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_RECORD_FILES = 10  # files on one maintenance record or one antenna sweep
@@ -221,13 +222,14 @@ class PendingFile:
 async def stored_bytes(db: AsyncSession, team_id: int) -> int:
     """Everything the team has stored, from the sizes on the rows: library
     files (earlier and draft ones too), certificates, maintenance and sweep
-    documents, ownership documents, and activity files."""
+    documents, ownership documents, activity files and incident reports."""
     from app.models import (
-        TeamActivityFile, TeamAntennaSweep, TeamAntennaSweepDocument, TeamAntennaSystem, TeamAsset, TeamAssetOwnershipEvent,
-        TeamLibraryFile, TeamLibraryItem, TeamMaintenanceDocument, TeamMaintenanceRecord, TeamMembership,
+        IncidentAfterAction, IncidentAfterActionFile, TeamActivityFile, TeamAntennaSweep, TeamAntennaSweepDocument, TeamAntennaSystem, TeamAsset,
+        TeamAssetOwnershipEvent, TeamLibraryFile, TeamLibraryItem, TeamMaintenanceDocument, TeamMaintenanceRecord, TeamMembership,
         TeamTagBoard, TeamTrainingRecord,
     )
     sums = (
+        select(func.sum(IncidentAfterActionFile.size)).join(IncidentAfterAction).where(IncidentAfterAction.team_id == team_id),
         select(func.sum(TeamLibraryFile.size)).join(TeamLibraryItem, TeamLibraryItem.id == TeamLibraryFile.item_id)
         .where(TeamLibraryItem.team_id == team_id),
         select(func.sum(TeamTrainingRecord.certificate_size))

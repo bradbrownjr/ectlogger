@@ -2417,6 +2417,18 @@ def may_manage_incidents(a: TeamAccess) -> bool:
     return not a.archived and (a.is_team_admin or a.roster_whole_team)
 
 
+def may_read_received(a: TeamAccess, incident) -> bool:
+    return a.team_id == incident.team_id and may_see_counties(a)
+
+
+def may_enter_received(a: TeamAccess, incident) -> bool:
+    return a.team_id == incident.team_id and may_manage_counties(a)
+
+
+def may_send_after_action(a: TeamAccess, owner) -> bool:
+    return owner.kind == "section" and a.team_id != owner.id and may_manage_incidents(a)
+
+
 def may_see_exercises(a: TeamAccess) -> bool:
     """The page: teammates, and a section's leadership for the counties on it."""
     return may_see_tag_boards(a) or may_see_section_exercises(a)

@@ -114,7 +114,8 @@ def _team_user_columns():
     from app.database import Base
     for table in Base.metadata.sorted_tables:
         # library_references is the site-wide shared library, kept by Teams.
-        if table.name not in ("teams", "library_references") and not table.name.startswith("team_"):
+        if table.name not in ("teams", "library_references", "incident_after_actions",
+                              "incident_after_action_files") and not table.name.startswith("team_"):
             continue
         for column in table.columns:
             if column.nullable and any(fk.column.table.name == "users" for fk in column.foreign_keys):

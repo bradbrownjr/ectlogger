@@ -23,7 +23,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.audit import record_event
-from app.models import Team
+from app.models import Incident, IncidentAfterAction, IncidentAfterActionFile, Team
 from app.services.net_purge import delete_table_rows
 from app.teams import library
 from app.teams.locks import lock_team
@@ -43,7 +43,7 @@ def file_folders(team_id):
     """Every folder of a team's uploads. Read when called, so a test's folders apply."""
     return [root / str(int(team_id)) for root in (
         library.LIBRARY_DIR, library.CERTIFICATE_DIR, library.MAINTENANCE_DOCUMENT_DIR,
-        library.OWNERSHIP_DOCUMENT_DIR, library.ACTIVITY_FILE_DIR)]
+        library.OWNERSHIP_DOCUMENT_DIR, library.ACTIVITY_FILE_DIR, library.AFTER_ACTION_DIR)]
 
 
 async def purge_due_teams(db, now=None):
@@ -62,12 +62,23 @@ async def purge_due_teams(db, now=None):
                 await db.rollback()
                 continue
             record_event(db, "team.deleted", None, target_type="team", target_id=team_id, target_label=name)
+            # A section's incidents also own rows with files in county teams' folders.
+            attachments = [library.file_path(owner, stored, library.AFTER_ACTION_DIR)
+                           for owner, stored in await db.execute(select(
+                               IncidentAfterAction.team_id, IncidentAfterActionFile.stored_name)
+                               .join(IncidentAfterActionFile).join(Incident).where(
+                               Incident.team_id == team_id, IncidentAfterAction.team_id != team_id))]
             await delete_table_rows(db, Team.__table__, {team_id})
             await db.commit()
         except Exception as exc:
             await db.rollback()
             logger.error("TEAMS", f"Could not delete team {team_id}: {type(exc).__name__}")
             continue
+        for path in attachments:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                logger.error("TEAMS", f"Could not remove {path}: {exc}")
         for folder in file_folders(team_id):
             try:
                 if folder.is_dir():
