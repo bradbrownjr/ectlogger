@@ -9163,9 +9163,22 @@ class TeamActivityNotes(TagBoardInput):
     version: int = Field(ge=0, strict=True)
 
 
-class TeamActivityReport(TagBoardInput):
+Objectives = Literal["met", "not_met", "none_set"]
+ReportLine = Annotated[str, Field(max_length=200)]
+
+
+class AfterActionFields(TagBoardInput):
+    written_on: date | None = None
+    completed_by: ReportLine | None = None
+    position: ReportLine | None = None
+    objectives: Objectives | None = None
+    not_met_reason: MeetingNotes | None = None
+    other: MeetingNotes | None = None
     went_well: MeetingNotes | None = None
     to_improve: MeetingNotes | None = None
+
+
+class TeamActivityReport(AfterActionFields):
     follow_up: MeetingNotes | None = None
     version: int = Field(ge=0, strict=True)
 
@@ -9624,6 +9637,12 @@ class TeamTagBoardHeader(BaseModel):
     has_report: bool = False
     notes: str | None = None
     notes_version: int | None = None
+    written_on: date | None = None
+    completed_by: str | None = None
+    position: str | None = None
+    objectives: Objectives | None = None
+    not_met_reason: str | None = None
+    other: str | None = None
     went_well: str | None = None
     to_improve: str | None = None
     follow_up: str | None = None
@@ -10931,6 +10950,80 @@ class IncidentActions(BaseModel):
     report_status: bool
 
 
+class IncidentReportFields(AfterActionFields):
+    group_name: str = Field(min_length=1, max_length=200)
+    version: int = Field(ge=0, strict=True)
+
+
+class ReceivedReportFields(IncidentReportFields):
+    county_id: int | None = Field(default=None, gt=0)
+    version: int = Field(default=0, ge=0, strict=True)
+
+
+class IncidentReportBlank(AfterActionFields):
+    group_name: str
+    starts_from: TeamIdentity | None = None
+    # Show both activity texts in full even when the writer needs to shorten them.
+    other: str | None = None
+
+
+class IncidentReportFile(BaseModel):
+    id: int
+    added_by: str | None
+    added_at: datetime
+    file_name: str
+    content_type: str
+    size: int
+
+
+class IncidentReport(IncidentReportFields):
+    id: int
+    team_id: int
+    on_behalf: bool
+    county_id: int | None
+    created_at: datetime
+    updated_at: datetime
+    updated_by: str | None
+    sent_at: datetime | None
+    files: list[IncidentReportFile]
+
+
+class AfterActionIncident(BaseModel):
+    id: int
+    name: str
+    kind: str
+    team: TeamIdentity
+    timezone: str
+    closed_at: datetime | None
+
+
+class WaitingCounty(BaseModel):
+    county_id: int
+    name: str
+
+
+class AfterActionActions(BaseModel):
+    write: bool
+    send: bool
+    enter: bool
+
+
+class IncidentAfterActionPage(BaseModel):
+    incident: AfterActionIncident
+    own: IncidentReport | None
+    blank: IncidentReportBlank | None
+    received: list[IncidentReport]
+    waiting: list[WaitingCounty]
+    counties: list[TeamIdentity]
+    actions: AfterActionActions
+
+
+class AfterActionSummary(BaseModel):
+    own: Literal["none", "draft", "sent", "written"]
+    received: int | None
+    waiting: int | None
+
+
 class IncidentDetail(IncidentFields):
     model_config = {"extra": "ignore"}
     id: int
@@ -10955,6 +11048,7 @@ class IncidentDetail(IncidentFields):
     team_minutes: int | None = None
     own_minutes: int | None = None
     actions: IncidentActions
+    after_action: AfterActionSummary
 
 
 class IncidentSchedule(BaseModel):

@@ -25,11 +25,11 @@ import json
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app import schemas as S
 from app.models import (
-    NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionCountyReport, TeamSectionLink,
+    IncidentAfterAction, NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionCountyReport, TeamSectionLink,
     TeamSectionMeetingCounty, TeamServedAgency, User,
 )
 from app.teams import site_radio
@@ -258,6 +258,7 @@ async def remove_county(db, section, user, county, version):
     # SQLite's foreign keys are off here, so its typed months are removed by hand.
     await db.execute(delete(TeamSectionMeetingCounty).where(TeamSectionMeetingCounty.county_id == county.id))
     await db.execute(delete(TeamSectionCountyReport).where(TeamSectionCountyReport.county_id == county.id))
+    await db.execute(update(IncidentAfterAction).where(IncidentAfterAction.county_id == county.id).values(county_id=None))
     await db.delete(county)
     await db.flush()
 

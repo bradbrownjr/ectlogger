@@ -329,11 +329,16 @@ def _board_matches(board, data, values):
 CLEARED_BY_RETENTION = {"place_text", "location_id", "task_label", "expected_in_at"}
 
 
+# report_version already protects edits. Keep signatures from before revision 0071 valid.
+REPORT_ADDITIONS = {"written_on", "completed_by", "position", "objectives", "not_met_reason", "other"}
+
+
 def _snapshot(record):
     # Course and trainer details were never in the attendance import. Keep
     # old signatures valid and let reversal detach any later training credit.
     return [getattr(record, column.key) for column in record.__table__.columns
-            if column.key not in CLEARED_BY_RETENTION and column.key != "training_session"]
+            if column.key not in CLEARED_BY_RETENTION and column.key != "training_session"
+            and not (isinstance(record, TeamTagBoard) and column.key in REPORT_ADDITIONS)]
 
 
 def _signature(*values):

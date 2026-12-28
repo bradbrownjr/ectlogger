@@ -173,6 +173,7 @@ async def may_report(db, incident, team, access, user):
 
 
 async def detail(db, team, access, user, incident):
+    from app.teams import incident_after_actions
     from app.teams.county_sheets import county_teams
     own = team.id == incident.team_id
     owner = team if own else await db.get(Team, incident.team_id)
@@ -208,19 +209,31 @@ async def detail(db, team, access, user, incident):
         out["teams"] = [dict(id=i, name=name) for i, name in await db.execute(
             select(Team.id, Team.name).join(IncidentTeam, IncidentTeam.team_id == Team.id).where(
                 IncidentTeam.incident_id == incident.id, Team.id != team.id).order_by(Team.name))]
-    if not section:
-        return out
+    pairs, participation = [], None
     held = [net for net in nets if net.team_id == owner.id and net.started_at is not None]
-    out["questions"] = (await incident_status.questions(db, owner.id))[0]
-    if own:
-        if manages or reports or access.is_support_admin:
-            out["participation"] = await P.tally(db, await county_teams(db, owner), held)
+    if section:
+        out["questions"] = (await incident_status.questions(db, owner.id))[0]
+    if section and own:
+        # Archived section leads still see the report counts.
+        show_status = manages or reports or access.is_support_admin
+        if show_status or A.may_read_received(access, incident):
+            pairs = await county_teams(db, owner)
+            participation = await P.tally(db, pairs, held)
+        if show_status:
+            out["participation"] = participation
             out["status"] = await incident_status.boards(db, incident, periods)
-    else:
+        # Only real nets held by the section count toward the waiting list.
+        if A.may_read_received(access, incident):
+            counted = [net for net in held if not net.is_demo and net.status in P.HELD]
+            if len(counted) != len(held):
+                participation = await P.tally(db, pairs, counted)
+    elif section:
         county = await county_of(db, incident, team)
         out["own_check_ins"] = await P.county_nets(db, county, team, held)
         out["own_county_id"] = county.id if county else None
         out["status"] = await incident_status.boards(db, incident, periods, [county.id]) if county else []
+    out["after_action"] = await incident_after_actions.summary(
+        db, incident, access, pairs, {item["id"] for item in out["teams"]}, participation)
     return out
 
 

@@ -4182,9 +4182,15 @@ class TeamTagBoard(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     notes = Column(EncryptedText(TEAM_TAG_PURPOSE))
-    # The after-action report's three parts (app/teams/activity_records.py).
+    # The after-action report (app/teams/activity_records.py).
     # Every teammate may read these and the notes. Each version number stops
     # one person's save from replacing another's.
+    written_on = Column(Date)
+    completed_by = Column(String(200))
+    position = Column(String(200))
+    objectives = Column(String(10))
+    not_met_reason = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    other = Column(EncryptedText(TEAM_TAG_PURPOSE))
     went_well = Column(EncryptedText(TEAM_TAG_PURPOSE))
     to_improve = Column(EncryptedText(TEAM_TAG_PURPOSE))
     follow_up = Column(EncryptedText(TEAM_TAG_PURPOSE))
@@ -4973,6 +4979,51 @@ class IncidentStatusReport(Base):
     entered_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     entered_by_label = Column(String(255))
     entered_at = Column(UTCDateTime, nullable=False)
+
+
+class IncidentAfterAction(Base):
+    """A team's report or one the section entered for another group."""
+    __tablename__ = "incident_after_actions"
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    on_behalf = Column(Boolean, nullable=False, default=False)
+    county_id = Column(Integer, ForeignKey("team_section_counties.id", ondelete="SET NULL"), index=True)
+    group_name = Column(String(200), nullable=False)
+    written_on = Column(Date)
+    completed_by = Column(String(200))
+    position = Column(String(200))
+    objectives = Column(String(10))
+    not_met_reason = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    other = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    went_well = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    to_improve = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    updated_by_label = Column(String(255))
+    sent_at = Column(UTCDateTime)
+    sent_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class IncidentAfterActionFile(Base):
+    """A form filled in by hand or in another program, photos, anything else
+    with the report. It may be the whole report. Stored in the folder of the
+    team that holds the report (app/teams/library.py)."""
+    __tablename__ = "incident_after_action_files"
+
+    id = Column(Integer, primary_key=True)
+    after_action_id = Column(Integer, ForeignKey("incident_after_actions.id", ondelete="CASCADE"), nullable=False, index=True)
+    stored_name = Column(String(80), nullable=False)
+    file_name = Column(EncryptedText(TEAM_TAG_PURPOSE), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    added_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    added_by_label = Column(String(255))
+    added_at = Column(UTCDateTime, nullable=False)
 
 
 class SectionStatusQuestions(Base):
