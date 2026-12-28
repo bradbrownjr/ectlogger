@@ -7707,7 +7707,8 @@ class ServiceRequestResponse(BaseModel):
 
 
 # teams/callouts.py MEMBER_GROUPS
-MemberGroup = Literal["active", "iss", "reserve", "trainee"]
+# county_leaders: a section's own choice (teams/county_leaders.py).
+MemberGroup = Literal["active", "iss", "reserve", "trainee", "county_leaders"]
 
 
 class CalloutAudience(BaseModel):
@@ -7717,7 +7718,7 @@ class CalloutAudience(BaseModel):
     model_config = {"extra": "forbid"}
     kind: Literal["team", "units", "people"]
     unit_ids: CalloutIds = Field(default_factory=list)
-    groups: list[MemberGroup] = Field(default_factory=list, max_length=4)
+    groups: list[MemberGroup] = Field(default_factory=list, max_length=5)
     membership_ids: CalloutIds = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -7863,6 +7864,8 @@ class CalloutPerson(BaseModel):
     membership_id: int
     name: str | None = None
     callsign: str | None = None
+    # The county team they lead, for somebody on a section's list who isn't on its own team.
+    county: str | None = None
 
 
 class CalloutAudienceResponse(BaseModel):
@@ -7941,7 +7944,8 @@ class CalloutReply(BaseModel):
 
 
 class CalloutTextWithout(CalloutPerson):
-    reason: Literal["no_account", "not_signed_up", "same_phone"]
+    # other_team: they may have agreed to their county's texts. This team's need an agreement of their own.
+    reason: Literal["no_account", "not_signed_up", "same_phone", "other_team"]
 
 
 class CalloutTextPreview(BaseModel):
@@ -8031,8 +8035,14 @@ class CalloutListItem(BaseModel):
     counts: CalloutCounts | None = None  # staff only
 
 
+class CalloutFromSection(CalloutListItem):
+    section: TeamIdentity
+
+
 class CalloutList(BaseModel):
     callouts: list[CalloutListItem]
+    # The section's, for a leader of this team that they name.
+    from_section: list[CalloutFromSection] = []
     may_open: bool
     # The viewer reads every callout, not only their own.
     sees_all: bool
@@ -8057,6 +8067,8 @@ class CalloutResponse(BaseModel):
     request: ServiceRequestResponse | None = None
     activity: CalloutLinkedActivity | None = None
     net: CalloutLinkedNet | None = None
+    # The section's name, for a county's leader who isn't on its team.
+    section: str | None = None
     actions: CalloutActions
     # Staff only.
     counts: CalloutCounts | None = None
@@ -8074,6 +8086,18 @@ class CalloutOptionPlan(BaseModel):
     number: int
 
 
+class CountyLeftOut(BaseModel):
+    name: str
+    reason: Literal["no_team", "no_leader", "not_shared"]
+
+
+class CountyLeaders(BaseModel):
+    """Who "County leaders" is now, and the counties it leaves out."""
+    membership_ids: list[int]
+    counties: int
+    left_out: list[CountyLeftOut]
+
+
 class CalloutOptions(BaseModel):
     """Everything the callout form offers this viewer, in one answer."""
     whole_team: bool
@@ -8089,6 +8113,8 @@ class CalloutOptions(BaseModel):
     programs: list[str]
     timezone: str
     may_text: bool
+    # For a section's staff over the whole team.
+    county_leaders: CountyLeaders | None = None
 
 
 # ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========
@@ -10810,7 +10836,7 @@ class IncidentReminderFields(BaseModel):
     model_config = {"extra": "forbid"}
     version: int = Field(ge=0, strict=True)
     minutes: RemindMinutes | None
-    groups: list[MemberGroup] = Field(default_factory=list, max_length=4)
+    groups: list[MemberGroup] = Field(default_factory=list, max_length=5)
     unit_ids: CalloutIds = Field(default_factory=list)
 
 
@@ -10967,6 +10993,7 @@ class IncidentOptions(BaseModel):
     records: list[IncidentRecord]
     schedules: list[IncidentSchedule]
     units: list[TeamIdentity]
+    county_leaders: CountyLeaders | None = None
 
 
 class NetDue(BaseModel):

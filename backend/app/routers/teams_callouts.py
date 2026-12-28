@@ -16,12 +16,13 @@ whoever saved it ticked Also text people (teams/callout_texts.py).
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 
 from app import schemas as S
-from app.models import TeamCallout, TeamCalloutRecipient
+from app.models import Team, TeamCallout, TeamCalloutRecipient
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import callouts as C
 from app.teams.callout_emails import carry, schedule_callout_emails
 from app.teams import callout_texts as T
+from app.teams import county_leaders
 from app.teams import service_requests as R
 from app.teams.history import record_team_history
 from app.teams.members import check_version
@@ -45,10 +46,36 @@ async def _callout(db, access, callout_id) -> C.Callout:
     return found[0]
 
 
+async def _shown(db, access, callout, section=None) -> S.CalloutResponse:
+    request = await R.request_response(db, await R.load_request(db, callout_id=callout.row.id))
+    return await C.callout_response(db, access, callout, request, section=section)
+
+
 async def _response(db, access, callout_id) -> S.CalloutResponse:
-    callout = await _callout(db, access, callout_id)
-    request = await R.request_response(db, await R.load_request(db, callout_id=callout_id))
-    return await C.callout_response(db, access, callout, request)
+    return await _shown(db, access, await _callout(db, access, callout_id))
+
+
+async def _addressed(db, team_id, callout_id, user, *, write=False):
+    """(access, callout, section name) for somebody reading one that names them:
+    a member, staff, or a county's leader named by the section's (then with the
+    section's name, and access to this deployment only). Anyone else gets the
+    answer they always got."""
+    try:
+        _, access = await _team_for(db, team_id, user, A.may_see_callouts, write=write)
+        return access, await _callout(db, access, callout_id), None
+    except HTTPException:
+        found = await county_leaders.addressed(db, user.id, callout_id=callout_id) if user is not None else []
+        if not found or found[0][0].team_id != team_id:
+            raise
+    # The one they were named on most lately, if they lead two counties.
+    team = await db.get(Team, team_id)
+    base, best = await A.load_team_access(db, team, None), None
+    callout = (await C.load_callouts(db, team_id, callout_id))[0]
+    for _, member in found:
+        shown = callout.last_naming(member.id)
+        if best is None or shown.number > best[0]:
+            best = (shown.number, member)
+    return county_leaders.as_named(base, best[1]), callout, team.name
 
 
 async def _saved(db, access, callout_id) -> S.CalloutResponse:
@@ -106,8 +133,8 @@ async def get_callout(team_id: int, callout_id: int, db: Db, user: Viewer):
     """One callout. Staff also get everyone on it with attempts, answers and
     the phone numbers they may see. A member gets what was asked and their own
     answers; one since taken off it gets the last version that named them."""
-    _, access = await _team_for(db, team_id, user, A.may_see_callouts)
-    return await _response(db, access, callout_id)
+    access, callout, section = await _addressed(db, team_id, callout_id, user)
+    return await _shown(db, access, callout, section)
 
 
 # ========== OPEN AND REVISE ==========
@@ -215,7 +242,8 @@ async def add_callout_people(team_id: int, callout_id: int, data: S.CalloutAddPe
     team, access, callout = await _changing(db, team_id, callout_id, user, data.version)
     wanted = [mid for mid in dict.fromkeys(data.membership_ids) if not callout.includes(mid)]
     people = await C.load_people(db, access, wanted)
-    if any(mid not in people or not people[mid].on_team for mid in wanted):
+    # County leaders come from the group, never one at a time by id.
+    if any(mid not in people or not people[mid].on_team or people[mid].county for mid in wanted):
         raise HTTPException(422, "Choose people who are on the team.")
     if not A.may_change_callout(access, [person.target for person in people.values()]):
         raise HTTPException(403, "Choose units or people you manage.")
@@ -316,11 +344,13 @@ async def record_answer(team_id: int, callout_id: int, membership_id: int, data:
 @router.post("/{team_id}/callouts/{callout_id}/answer", response_model=S.CalloutResponse)
 async def answer_callout(team_id: int, callout_id: int, data: S.CalloutOwnAnswer, db: Db, user: Viewer):
     """The signed-in member's own answer. It assigns nobody and tags nobody in."""
-    _, access = await _team_for(db, team_id, user, A.may_see_callouts, write=True)
-    callout = await _callout(db, access, callout_id)
+    access, callout, section = await _addressed(db, team_id, callout_id, user, write=True)
     if not callout.includes(access.membership_id) or not A.may_answer_callout(
             access, A.MemberTarget(access.membership_id, access.stage)):
         raise HTTPException(403, "You are not on this deployment.")
     _still_reading(callout, data.revision)
     C.add_answer(db, callout, access.membership_id, data, "app", C.now(), user)
-    return await _saved(db, access, callout_id)
+    if section is None:
+        return await _saved(db, access, callout_id)
+    await db.commit()
+    return await _shown(db, access, (await C.load_callouts(db, team_id, callout_id))[0], section)

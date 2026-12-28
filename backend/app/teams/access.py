@@ -831,7 +831,13 @@ def may_text_callouts(a: TeamAccess, texting_enabled: bool) -> bool:
 
 
 def may_record_for_callout(a: TeamAccess, t: "MemberTarget") -> bool:
-    return may_open_callouts(a) and may_manage_member(a, t) and t.stage in TEAMMATE_STAGES
+    # A county's leader too: the section keeps its own call list, and changes nothing on their record.
+    return may_open_callouts(a) and in_roster_scope(a, t) and t.stage in TEAMMATE_STAGES
+
+
+def may_address_county_leaders(a: TeamAccess) -> bool:
+    """The leaders of every linked county at once (teams/county_leaders.py)."""
+    return a.is_section_team and may_call_whole_team(a)
 
 
 def may_answer_callout(a: TeamAccess, t: "MemberTarget") -> bool:
@@ -1158,6 +1164,9 @@ class MemberTarget:
     is_leader: bool = False  # holds a current title (EC, AEC...)
     share_with_team: bool = False
     share_with_section: bool = False
+    # Set on a record of ANOTHER team, a county's, that a section has addressed
+    # (teams/county_leaders.py): all this section may read of it. None: the team's own.
+    section_groups: Optional[FrozenSet[str]] = None
 
 
 def in_roster_scope(a: TeamAccess, t: MemberTarget) -> bool:
@@ -1170,7 +1179,7 @@ def may_manage_member(a: TeamAccess, t: MemberTarget) -> bool:
     """Staff edits to a record: stage, unit number, units, titles, the staff
     note, and the member's own fields when the member asks for help. A
     record in no unit is managed by whole-team staff only."""
-    return not a.archived and a.is_roster_staff and in_roster_scope(a, t)
+    return t.section_groups is None and not a.archived and a.is_roster_staff and in_roster_scope(a, t)
 
 
 def may_see_pending_titles(a: TeamAccess, t: MemberTarget) -> bool:
@@ -1200,8 +1209,11 @@ def member_read_groups(
     section leadership. For a share preview, use the section's field groups
     even when the viewer can read more in a different view.
     """
+    # Before any rule about the viewer's own roster: this record isn't on it.
+    if t.section_groups is not None:
+        return t.section_groups if a.is_section_team and (a.is_team_admin or a.roster_whole_team) else frozenset()
     if as_section_share:
-        return _section_groups(t, section_share or {}) if may_see_section_share(a) else frozenset()
+        return section_groups(t, section_share or {}) if may_see_section_share(a) else frozenset()
     # Nobody reads the restricted fields of their own record, whatever they hold
     # on the team: not a sole administrator, and not through support access.
     own = frozenset({RESTRICTED}) if is_self(a, t) else frozenset()
@@ -1223,7 +1235,7 @@ def member_read_groups(
     if a.is_teammate:
         return directory_groups(t)
     if a.is_section_leader and section_share is not None:
-        return _section_groups(t, section_share)
+        return section_groups(t, section_share)
     return frozenset()
 
 
@@ -1235,7 +1247,7 @@ def directory_groups(t: MemberTarget) -> FrozenSet[str]:
     return frozenset({IDENTITY, CONTACT}) if t.share_with_team else frozenset({IDENTITY})
 
 
-def _section_groups(t: MemberTarget, share: Dict[str, bool]) -> FrozenSet[str]:
+def section_groups(t: MemberTarget, share: Dict[str, bool]) -> FrozenSet[str]:
     """Section leadership (5.22): names, callsigns and titles when the team
     shares its member list (leaders also when it shares leadership), and
     contact details only with the member's own consent."""
