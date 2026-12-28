@@ -60,6 +60,10 @@
               ]
             },
             {
+              "text": "Teams: After-action reports for a whole storm — Each team can write up what went right, what to do better and whether objectives were met, then send it to the section and save it as a PDF. Section leaders can read every county's report in one place.",
+              "docs": "/docs/team-leads/incidents/#write-the-after-action-report"
+            },
+            {
               "text": "Net View: Reopen a net closed by mistake — If you close a net too soon, or it closes itself while it's still running, click Reopen within 24 hours. It carries on with the same start time, check-ins and chat. When you close it again, the new log says it replaces the one already sent, and if nothing changed, no second log goes out.",
               "userImpact": true,
               "docs": "/docs/net-control/closing-the-net/#after-the-log-has-gone-out"
