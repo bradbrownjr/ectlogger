@@ -12,6 +12,7 @@ import { adoptionFacts, printedDetails } from '../../../utils/teamLibrary';
 import { sectionLabel, type BinderChanges, type BinderPart, type BlankForm, type TableRow } from '../../../utils/teamBinder';
 import type { TeamLibraryItem } from '../../../services/api';
 import type { Ics214Form } from '../../../utils/ics214';
+import PostOfficeView from '../postOffices/PostOfficeView';
 import { printTaskListSx } from '../library/pageStyles';
 
 // ========== THE BINDER'S PAGES ==========
@@ -69,6 +70,7 @@ export function BinderPartView({ part, body = '', width }: { part: BinderPart; b
   if (content.type === 'page' || content.type === 'pdf') return <LibraryPage item={content.item} body={content.type === 'page' ? body : undefined} width={width} />;
   return <Sheet width={width}>
     <Heading section={sectionLabel(part.section)} title={part.title} />
+    {content.type === 'post_offices' && <PostOfficeView nodes={content.nodes} />}
     {content.type === 'table' && <PrintTable columns={content.columns} rows={content.rows} />}
     {content.type === 'separate' && <>
       <Box sx={{ fontSize: 16, mb: 1.5 }}>These are files and links in the team's library. Print each one and put it behind this sheet.</Box>

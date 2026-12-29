@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-29
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -326,6 +326,8 @@ On the team's page, **Reference**, then **Agencies**, opens the agencies your te
 ## Your team's radio plan
 
 On the team's page, **Radio**, then **Radio plans**, opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
+
+**Radio**, then **Post offices**, lists the nodes where your team leaves and picks up Winlink and packet mail when the internet is down, in the order to try them. If you check different ones, keep your own list on the **About** tab of your record, along with your packet BBS address. See [Post offices](/docs/team-leads/post-offices/).
 
 ## Your team's open actions
 

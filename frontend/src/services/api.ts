@@ -4,6 +4,7 @@ import { signInPathFromHere } from '../utils/redirectPath';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
+import type { PostOffice } from './teamPostOffices';
 import type { SectionMeetingLine } from './sectionMeetings';
 import type { ExerciseCounty, ExerciseProgress } from './teamExercises';
 import type { CapabilityShare } from './sectionCapabilities';
@@ -1312,6 +1313,8 @@ export interface TeamSectionPerson {
   /** Leaders only; the Winlink address only with their contact details. */
   license_class?: string | null;
   winlink_address?: string | null;
+  packet_address?: string | null;
+  post_offices?: PostOffice[] | null;
   contact?: TeamSectionContact | null;
 }
 export interface TeamSectionShare {
@@ -1376,6 +1379,8 @@ export interface TeamProfileUpdate {
   other_memberships?: string | null;
   license_class?: string | null;
   winlink_address?: string | null;
+  packet_address?: string | null;
+  post_offices?: PostOffice[] | null;
   background_check?: TeamBackgroundCheckStep | null;
   /** The approved date. Each step keeps its own date (sent, submitted, approved). */
   background_check_on?: string | null;
@@ -1809,6 +1814,8 @@ export interface TeamMemberResponse {
   other_memberships?: string | null;
   license_class?: string | null;
   winlink_address?: string | null;
+  packet_address?: string | null;
+  post_offices?: PostOffice[] | null;
   background_check?: TeamBackgroundCheckStep | null;
   background_check_on?: string | null;
   background_check_sent_on?: string | null;
@@ -2730,7 +2737,7 @@ export const teamCoverageApi = {
 /** What no other record holds. Empty means not stated. */
 export interface CountySheetFields { website: string; meetings: string; meeting_link: string; other_nets: string; repeaters: string; events: string }
 export interface SectionCountyFields extends CountySheetFields {
-  ec: string; alternate: string; contact: string; agencies: string; eoc_radio: SiteRadio;
+  ec: string; alternate: string; contact: string; agencies: string; eoc_radio: SiteRadio; post_offices?: PostOffice[];
 }
 export type CountyMissing = 'ec' | 'alternate' | 'nets' | 'repeaters' | 'eoc_radio' | 'confirmed';
 export interface CountySheetBase {
@@ -2743,6 +2750,7 @@ export interface CountySheetBase {
   /** The team's supported EOCs. Null: the team doesn't share what they can work. */
   eocs: (SiteRadio & { name: string })[] | null;
   fields: CountySheetFields;
+  post_offices?: PostOffice[];
   confirmed_at: string | null;
   missing: CountyMissing[];
   /** 0 until the first save. */

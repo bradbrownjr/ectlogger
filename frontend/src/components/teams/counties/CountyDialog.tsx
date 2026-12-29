@@ -3,6 +3,8 @@ import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typogra
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import SheetFields from './SheetFields';
+import PostOfficeEditor from '../postOffices/PostOfficeEditor';
+import { postOfficeProblem } from '../../../utils/postOffices';
 import SiteRadioEditor, { SharesField } from '../SiteRadioEditor';
 import { countySheetApi, type SectionCountyRow, type SiteRadio, type SectionDirectory, type TeamSectionLinkResponse } from '../../../services/api';
 import { plural } from '../../../utils/teamHours';
@@ -34,11 +36,13 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
   const free = links.filter((link) => link.status === 'active' && (link.team_id === row?.team_id || !rows.some((other) => other.id != null && other.team_id === link.team_id)));
   // The section's own lines aren't sent while a team covers the county, so they can't be edited or overwritten here.
   const covered = teamId !== '';
+  const savedNodes = row?.section_fields?.post_offices;
+  const nodes = fields.post_offices ?? [];
   const keepsOwn = listed && row?.source !== 'section';
 
   const save = () => void run('save', 'Could not save the county.', async () => {
     const data = { name: name.trim(), team_id: teamId === '' ? null : teamId, vacant,
-      fields: keepsOwn ? null : { ...fields, eoc_radio: { ...fields.eoc_radio, lines: linesToSend(radio) } } };
+      fields: keepsOwn ? null : { ...fields, post_offices: covered ? savedNodes : nodes, eoc_radio: { ...fields.eoc_radio, lines: linesToSend(radio) } } };
     const { data: saved } = listed ? await countySheetApi.changeCounty(sectionId, row.id as number, { ...data, version: row.version as number })
       : await countySheetApi.addCounty(sectionId, data);
     onSaved(saved);
@@ -52,7 +56,7 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
 
   return (
     <MemberDialog title={listed ? 'Edit county' : 'Add a county'} action={listed ? 'Save' : 'Add'} maxWidth="sm" busy={Boolean(busy)} error={error}
-      disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
+      disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio)) || (!covered && !keepsOwn && Boolean(postOfficeProblem(nodes)))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
       <TextField label="County" value={name} required autoFocus fullWidth onChange={(event) => setName(event.target.value)} slotProps={{
         htmlInput: { maxLength: 200 }
       }} />
@@ -69,6 +73,10 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
           htmlInput: { maxLength: max }
         }} />)}
         <SheetFields value={fields} onChange={setFields} />
+        {/* ========== THE SECTION'S POST OFFICES ========== */}
+        <Typography variant="subtitle1" component="h3">Post offices</Typography>
+        <PostOfficeEditor nodes={nodes} disabled={Boolean(busy)}
+          onChange={(post_offices) => setFields((now) => ({ ...now, post_offices }))} />
         {/* ---------- The county EOC's radio ---------- */}
         <SiteRadioEditor title="What works by radio from the EOC" value={radio} onChange={setRadio} disabled={Boolean(busy)} />
         <TextField

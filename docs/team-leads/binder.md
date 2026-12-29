@@ -4,7 +4,7 @@ summary: Make one PDF of the team's contacts, radio plans, procedures and other 
 kind: How-to
 audience: Everyone on a team; team administrators and library editors choose what goes in it
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-29
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/binder/
@@ -27,7 +27,7 @@ The first sheet is a cover with the contents. After it come:
 | Section | What it holds |
 |---|---|
 | Roster and contacts | Each member's name, callsign, title, phone numbers and email, as far as you can see them |
-| Radio plans | The card for each adopted plan |
+| Radio plans | The card for each adopted plan, and the team's [post offices](/docs/team-leads/post-offices/) if it has any |
 | Library | Adopted documents and uploaded PDFs, plus a sheet for other files and links |
 | Agencies | Who may activate the team, and each agency's contacts |
 | Locations and coverage | Each location, and whether it has reached an EOC by radio |

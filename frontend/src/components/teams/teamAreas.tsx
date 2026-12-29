@@ -23,6 +23,7 @@ import HistoryIcon from '@mui/icons-material/History';
 import PodcastsIcon from '@mui/icons-material/Podcasts';
 import StormIcon from '@mui/icons-material/Storm';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import type { TeamDetail } from '../../services/api';
 import type { CalloutList } from '../../services/teamCallouts';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, openActionsTileText, rosterTileText } from '../../utils/teamHome';
@@ -90,6 +91,7 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
     a.see_members_view && area('equipment', 'Equipment', <Inventory2OutlinedIcon />, summaries.equipment ?? equipmentTileText(undefined)),
     { label: 'Radio', icon: <SettingsInputAntennaIcon />, menu: [
       a.see_members_view && area('radio-plans', 'Radio plans', <SettingsInputAntennaIcon />, summaries.radioPlans ?? radioPlansTileText(undefined)),
+      a.see_members_view && area('post-offices', 'Post offices', <EmailOutlinedIcon />),
       a.see_members_view && area('coverage', 'Coverage', <CellTowerIcon />, summaries.coverage ?? coverageTileText(undefined)),
       a.see_members_view && area('locations', 'Locations', <PlaceOutlinedIcon />, summaries.locations ?? locationsTileText(undefined)),
     ] },

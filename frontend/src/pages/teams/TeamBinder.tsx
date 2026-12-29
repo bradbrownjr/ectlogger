@@ -26,7 +26,12 @@ function sectionText(id: BinderSection, parts: BinderPart[]): string {
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   switch (id) {
     case 'roster': return count(rows, 'person', 'people');
-    case 'radio_plans': return count(parts.length, 'plan', 'plans');
+    case 'radio_plans': {
+      const plans = parts.filter((part) => part.content.type === 'plan').length;
+      return parts.some((part) => part.key === 'post_offices')
+        ? [plans > 0 && count(plans, 'plan', 'plans'), 'Post offices'].filter(Boolean).join(', ')
+        : count(plans, 'plan', 'plans');
+    }
     case 'library': {
       const separate = parts.find((part) => part.content.type === 'separate');
       const pages = parts.length - (separate ? 1 : 0);

@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, statuses, units, who may 
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-29
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -102,6 +102,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Served agencies](/docs/team-leads/served-agencies/)** — The county EMA and the other agencies the team works for: the agreement and its review date, and the people there members may need to call.
 
 **[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, importing and adopting a plan, its printed card, and its channels on the team's nets.
+
+**[Post offices](/docs/team-leads/post-offices/)** covers the nodes where a team leaves and picks up Winlink and packet mail when the internet is down.
 
 **[Deployments](/docs/team-leads/deployments/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BinderRecords } from '../services/teamBinder';
+import { emptyPostOffice } from './postOffices';
 import { binderParts, changesSince, choiceOf, chosenParts, copyParts, digestOf, onPaper, sameChoice } from './teamBinder';
 
 const records = (over: Partial<Record<keyof BinderRecords, unknown>> = {}) => ({
@@ -9,6 +10,7 @@ const records = (over: Partial<Record<keyof BinderRecords, unknown>> = {}) => ({
   plans: { plans: [
     { id: 3, archived: false, adopted: { id: 30, number: 2, name: 'Storm net' }, draft: null },
     { id: 4, archived: false, adopted: null, draft: { id: 40, number: 1, name: 'Unfinished' } }] },
+  postOffices: [],
   library: { items: [
     { id: 5, kind: 'page', title: 'Activation', category: 'procedure', status: 'adopted', created_at: 'a', updated_at: null, edition: null, effective_on: null, review_on: null, adoption: null },
     { id: 6, kind: 'page', title: 'Draft page', category: 'procedure', status: 'draft', created_at: 'a' },
@@ -48,6 +50,16 @@ describe('binderParts', () => {
     expect(before.find((part) => part.key === 'library:7')?.content.type).toBe('pdf');
     manual.file = { ...manual.file, id: 11 };
     expect(keys(changesSince(copyParts(before), binderParts(now)).replace)).toEqual(['library:7']);
+  });
+  it('adds the post offices after the plans while preserving every existing part and digest', () => {
+    const node = { ...emptyPostOffice(), callsign: 'W1AW' };
+    const before = binderParts(records());
+    const after = binderParts(records({ postOffices: [node] }));
+    expect(after[2]).toMatchObject({ key: 'post_offices', title: 'Post offices', section: 'radio_plans' });
+    expect(JSON.stringify(after.filter(({ key }) => key !== 'post_offices'))).toBe(JSON.stringify(before));
+    expect(keys(changesSince(copyParts(before), after).add)).toEqual(['post_offices']);
+    const confirmed = binderParts(records({ postOffices: [{ ...node, no_internet_on: '2026-12-28' }] }));
+    expect(keys(changesSince(copyParts(after), confirmed).replace)).toEqual(['post_offices']);
   });
   it('makes no part of an empty list', () => {
     expect(keys(binderParts(records({ roster: { members: [] }, agencies: { agencies: [] } })))).not.toContain('agencies');

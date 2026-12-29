@@ -42,6 +42,7 @@ export { default as TeamOwners } from './TeamOwners';
 export { default as TeamRadioPlan } from './TeamRadioPlan';
 export { default as TeamRadioPlanEdit } from './TeamRadioPlanEdit';
 export { default as TeamRadioPlans } from './TeamRadioPlans';
+export { default as TeamPostOffices } from './TeamPostOffices';
 export { default as TeamRoster } from './TeamRoster';
 export { default as TeamSetup } from './TeamSetup';
 export { default as TeamsList } from './TeamsList';

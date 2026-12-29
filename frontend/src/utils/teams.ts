@@ -77,6 +77,8 @@ export const MEMBER_FIELD_GROUPS = {
   other_memberships: 'skills',
   license_class: 'skills',
   winlink_address: 'skills',
+  packet_address: 'skills',
+  post_offices: 'skills',
   background_check: 'background',
   background_check_on: 'background',
   background_check_sent_on: 'background',

@@ -61,8 +61,11 @@ def text(found) -> str:
     lines = []
     for number, node in enumerate(found or (), 1):
         node = node if isinstance(node, dict) else node.model_dump()
-        confirmed = f"works without internet, confirmed {node['no_internet_on']}" if node["no_internet_on"] else "not confirmed to work without internet"
+        confirmed = "not confirmed to work without internet"
+        if node["no_internet_on"]:
+            confirmed = f"works without internet, confirmed {node['no_internet_on']}" + (f" by {node['no_internet_by']}" if node["no_internet_by"] else "")
         parts = [f"{node['callsign']} ({KINDS[node['kind']]})", node["reach"], node["place"],
-                 node["check"] and f"checked {node['check']}", confirmed]
+                 node["check"] and f"checked {node['check']}", confirmed,
+                 node["tested_on"] and f"tested {node['tested_on']}"]
         lines.append(f"{number}. " + ", ".join(part for part in parts if part))
     return "\n".join(lines)

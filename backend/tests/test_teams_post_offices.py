@@ -44,7 +44,7 @@ async def test_the_list_is_kept_in_order_and_shown_to_the_section(client, db, ow
     cells = {line[0].value: line[1].value for line in book.worksheets[1].iter_rows()}
     assert cells["Post offices"].splitlines() == [
         "1. W1OAK (Winlink radio-only pickup station), not confirmed to work without internet",
-        "2. W1PINE-10 (Winlink post office), 145.050 MHz packet, Pine Hill, checked Top of the hour, works without internet, confirmed 2026-12-01"]
+        "2. W1PINE-10 (Winlink post office), 145.050 MHz packet, Pine Hill, checked Top of the hour, works without internet, confirmed 2026-12-01 by W1PINE"]
 
 
 async def test_who_reads_and_changes_it(client, db, owner):

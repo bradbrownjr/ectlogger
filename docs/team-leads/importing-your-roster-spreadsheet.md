@@ -4,7 +4,7 @@ summary: Bringing a roster kept in a spreadsheet into a team, starting from the 
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-29
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-your-roster-spreadsheet/
