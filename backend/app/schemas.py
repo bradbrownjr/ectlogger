@@ -1,6 +1,6 @@
 from pydantic import AwareDatetime as AnyAwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union, get_args
-from pydantic import AfterValidator, StringConstraints
+from pydantic import AfterValidator, PlainSerializer, StringConstraints
 from datetime import date, datetime, time, timedelta, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
 from app.auth import validate_password_strength
@@ -4746,13 +4746,71 @@ class TeamSectionContact(BaseModel):
     ok_to_call: bool | None
 
 
+# ========== POST OFFICES (app/teams/post_offices.py) ==========
+# A node that holds Winlink or packet mail for pickup with no internet.
+
+def _packet_address(value: str) -> str:
+    """CALL@BBS, with the area parts after the BBS if given
+    (addressee@BBS.#area.state.country.continent)."""
+    value = re.sub(r"\s+", "", value).upper()
+    if value and not re.fullmatch(r"[A-Z0-9]+(-\d{1,2})?@[A-Z0-9]+(-\d{1,2})?(\.#?[A-Z0-9]+)*", value):
+        raise ValueError("Enter a packet address such as W1AW@W1AW.#AREA.CT.USA.NOAM.")
+    return value
+
+
+PacketAddress = Annotated[str, StringConstraints(max_length=100), AfterValidator(_packet_address)]
+# Kept as text in the stored list, so a saved list and a new one compare equal.
+PostOfficeDay = Annotated[date, PlainSerializer(lambda day: day.isoformat(), return_type=str)]
+PostOfficeText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+class PostOffice(BaseModel):
+    """kind: winlink holds what is left there until it is collected from the
+    same node; pickup is a station in Winlink's radio-only network, which other
+    gateways relay to; bbs is a packet mailbox. no_internet_on: the day
+    someone confirmed it holds mail with no internet, None while unconfirmed."""
+    model_config = {"extra": "forbid"}
+    callsign: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9/]{3,10}(-\d{1,2})?$")]
+    kind: Literal["winlink", "pickup", "bbs"]
+    reach: PostOfficeText = ""   # frequency and mode
+    place: PostOfficeText = ""
+    check: PostOfficeText = ""   # when mail there is checked
+    no_internet_on: PostOfficeDay | None = None
+    no_internet_by: PostOfficeText = ""
+    tested_on: PostOfficeDay | None = None
+
+
+def _no_repeats(nodes: list[PostOffice]) -> list[PostOffice]:
+    if len({(node.callsign, node.kind) for node in nodes}) != len(nodes):
+        raise ValueError("A node is on the list twice.")
+    return nodes
+
+
+PostOffices = Annotated[list[PostOffice], Field(max_length=10), AfterValidator(_no_repeats)]
+
+
+class TeamPostOfficesUpdate(BaseModel):
+    """version is 0 for a list nobody has saved yet."""
+    version: int = Field(ge=0, strict=True)
+    nodes: PostOffices
+
+
+class TeamPostOfficesResponse(BaseModel):
+    version: int
+    nodes: list[PostOffice]
+    updated_at: datetime | None
+    may_edit: bool
+
+
 class TeamSectionPerson(BaseModel):
     name: str | None
     callsign: str | None
     titles: list[str]
-    # Leaders only. The Winlink address only with their contact details.
+    # Leaders only. The mail addresses and nodes only with their contact details.
     license_class: str | None = None
     winlink_address: str | None = None
+    packet_address: str | None = None
+    post_offices: list[PostOffice] | None = None
     contact: TeamSectionContact | None = None
 
 
@@ -4980,6 +5038,9 @@ class TeamProfileUpdate(BaseModel):
     other_memberships: TeamLongText | None = None
     license_class: str | None = Field(None, max_length=40)
     winlink_address: str | None = Field(None, max_length=100)
+    packet_address: PacketAddress | None = None
+    # null or an empty list goes back to the team's list.
+    post_offices: Annotated[PostOffices | None, AfterValidator(lambda nodes: nodes or None)] = None
     # The step, and each step's date (background_check_on is the approved
     # date); Checked by is one of the team's served agencies. Who may set which
     # is access.py (BACKGROUND, may_mark_background_submitted).
@@ -5947,6 +6008,8 @@ class TeamMemberResponse(BaseModel):
     other_memberships: str | None = None
     license_class: str | None = None
     winlink_address: str | None = None
+    packet_address: str | None = None
+    post_offices: list[PostOffice] | None = None  # null: the team's list
     background_check: str | None = None
     background_check_on: date | None = None
     background_check_sent_on: date | None = None
@@ -10487,6 +10550,7 @@ class SectionCountyFields(CountySheetFields):
     alternate: CountyLine = ""
     contact: CountyLine = ""
     agencies: CountyText = ""
+    post_offices: PostOffices = Field(default_factory=list)
 
 
 class CountySheetUpdate(BaseModel):
@@ -10511,6 +10575,7 @@ class CountySheetBase(BaseModel):
     nets: list[CountySheetNet]
     eocs: list[CountyEoc] | None  # null: the team doesn't share what its EOC can work
     fields: CountySheetFields
+    post_offices: list[PostOffice]
     confirmed_at: datetime | None
     missing: list[str]
     version: int

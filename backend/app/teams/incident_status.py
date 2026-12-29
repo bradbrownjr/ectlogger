@@ -23,6 +23,7 @@ DEFAULT_QUESTIONS = [
     {"question": "Operators available", "choices": []},
     {"question": "Power", "choices": ["Commercial", "Backup", "None"]},
     {"question": "Communications", "choices": ["Normal", "Some out", "Most out"]},
+    {"question": "Repeaters monitored", "choices": []},
     {"question": "How to reach us", "choices": []},
     {"question": "What we need", "choices": []},
 ]

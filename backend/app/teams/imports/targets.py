@@ -93,6 +93,7 @@ TARGETS: Dict[str, Target] = {t.key: t for t in (
     _t("skills", "Skills", "text", "profile", ("Background", "Skills")),
     _t("license_class", "License class", "text", "profile", ("License class", "License", "FCC license class")),
     _t("winlink_address", "Winlink address", "text", "profile", ("Winlink address", "Winlink")),
+    _t("packet_address", "Packet address", "text", "profile", ("Packet address", "Packet BBS address", "Home BBS")),
     _t("other_memberships", "Other memberships", "text", "profile", ("Other team memberships", "Other memberships")),
     # The step. The older Yes and No answers still import: Yes is Approved, No is Not started
     # (the roster's own old export held them). Never the form, a date of birth or a result.

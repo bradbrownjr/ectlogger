@@ -6,6 +6,7 @@ from app.models import Frequency, TeamRadioPlan, TeamRadioPlanEntry, TeamRadioPl
 
 PLANS = "/api/teams/{team_id}/radio-plans"
 PLAN = PLANS + "/{plan_id}"
+OFFICES = "/api/teams/{team_id}/post-offices"
 SECRETS = ("radio-plan-draft-b-secret", "radio-plan-earlier-b-secret", "radio-plan-archived-b-secret")
 LINE = {"role": "primary", "kind": "telephone", "detail": "207-555-0101"}
 
@@ -20,6 +21,8 @@ def cases(case, const):
     version = const({"version": 1})
     # A unit-scoped roster manager reads drafts as staff and changes nothing.
     return {
+        ("GET", OFFICES): case("b_admin", params()),
+        ("PUT", OFFICES): case("b_admin", params(), const({"version": 0, "nodes": [{"callsign": "W1PINE-10", "kind": "winlink"}]}), whole_team=True),
         ("GET", PLANS): case("b_admin", params(), query="?include_archived=true"),
         ("POST", PLANS): case("b_admin", params(), const({"name": "Drill", "entries": [LINE]}), whole_team=True),
         # Answers an empty list to anyone outside the team (test_teams_radio_plans.py).

@@ -40,7 +40,8 @@ class Line:
             nets=len(self.by_net), rechecks=self.rechecks,
             remote=sum(bool(row.represents_remote) for row in rows),
             kinds={kind: sum((row.represents_as or "general") == kind for row in rows) for kind in KINDS},
-            stations=sorted({sign for net in self.by_net.values() for sign in net}))
+            stations=sorted({sign for net in self.by_net.values() for sign in net}),
+            remote_stations=sorted({sign for net in self.by_net.values() for sign, row in net.items() if row.represents_remote}))
 
 
 async def nets_between(db, team_id, first, last, zone):
@@ -131,16 +132,22 @@ def _count(n, one, many=None):
 def plain_text(title, data, zone):
     """The totals as short lines of plain ASCII, to paste into a Winlink message."""
     local = ZoneInfo(zone)
+    kinds = {kind: sum(line["kinds"][kind] for line in data["lines"]) for kind in KINDS}
     out = [title, ""]
     for net in data["nets"]:
         out.append(f"{net['started_at'].astimezone(local):%m/%d %H%M} {net['name']}: {_count(net['check_ins'], 'check-in')}")
-    out += ["", f"Nets: {len(data['nets'])}", f"Check-ins: {data['check_ins']}", f"Different stations: {data['stations']}",
+    out += ["", f"Nets: {len(data['nets'])}", f"Check-ins: {data['check_ins']}",
+            *(f"  {label}: {kinds[kind]}" for kind, label in KINDS.items() if kinds[kind]), f"Different stations: {data['stations']}",
             f"Rechecks: {data['rechecks']}", f"Counties heard: {data['counties_heard']} of {data['counties']}", ""]
-    out += [f"{line['name']}: {line['check_ins']}" + (f" ({', '.join(line['stations'])})" if line["stations"] else "")
+    # -R is how nets already write it ("KC1SSY-R").
+    signs = lambda line: ", ".join(sign + "-R" * (sign in line["remote_stations"]) for sign in line["stations"])  # noqa: E731
+    out += [f"{line['name']}: {line['check_ins']}" + (f" ({signs(line)})" if line["stations"] else "")
             for line in data["lines"] if line["check_ins"]]
     missing = [line["name"] for line in data["lines"] if line["listed"] and not line["check_ins"]]
     if missing:
         out += ["", "No check-ins: " + ", ".join(missing)]
+    if any(line["remote_stations"] for line in data["lines"]):
+        out += ["", "-R: remote on this net." if len(data["nets"]) == 1 else "-R: remote on at least one of these nets."]
     out += ["", f"Times are {zone}."]
     text = "\r\n".join(out) + "\r\n"
     return text.encode("ascii", "replace").decode()

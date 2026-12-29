@@ -66,6 +66,7 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Skills | Skills or background | Text |
 | License class | The person's FCC license class | Text, such as General |
 | Winlink address | The person's Winlink address | Text |
+| Packet address | The person's packet BBS address, such as `W1AW@W1AW.#AREA.CT.USA.NOAM` | Text |
 | Other memberships | Other teams or groups the person belongs to | Text |
 | Background check | Where the member's background check stands | Not started, Sent, Submitted, Approved or Unknown. The older answers still work: Yes is read as Approved and No as Not started |
 | Background check sent | When the team gave the member the form | A date |

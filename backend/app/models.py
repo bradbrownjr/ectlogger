@@ -2317,6 +2317,10 @@ class TeamMemberProfile(Base):
     other_memberships = Column(Text, nullable=True)
     license_class = Column(String(40))  # as the member says it: "General", "Amateur Extra"
     winlink_address = Column(String(100))
+    packet_address = Column(String(100))  # home BBS address: W1AW@W1AW.#AREA.CT.USA.NOAM
+    # Where this member leaves and picks up mail with no internet: a list of
+    # schemas.PostOffice in order. None: the team's list (TeamPostOffices).
+    post_offices = Column(JSON(none_as_null=True))
     # External attendees (5.19). Their agency title is not a team appointment.
     guest_agency = Column(String(200))
     guest_title = Column(String(200))
@@ -3475,6 +3479,21 @@ class TeamOpenAction(Base):
     closed_how = Column(Text)
     retest_on = Column(Date)
     retest_result = Column(Text)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamPostOffices(Base):
+    """The nodes a team leaves and picks up Winlink and packet mail on when
+    the internet is down, in the order to try them (app/teams/post_offices.py).
+    One row per team, made on the first save. nodes: a list of
+    schemas.PostOffice. A member without a list of their own uses this one."""
+    __tablename__ = "team_post_offices"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    nodes = Column(JSON, nullable=False, default=list)
+    updated_at = Column(UTCDateTime)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     version = Column(Integer, nullable=False, default=1)
 
 

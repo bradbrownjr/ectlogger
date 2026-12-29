@@ -32,7 +32,7 @@ from app.models import (
     IncidentAfterAction, NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionCountyReport, TeamSectionLink,
     TeamSectionMeetingCounty, TeamServedAgency, User,
 )
-from app.teams import site_radio
+from app.teams import post_offices, site_radio
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, now
@@ -110,6 +110,7 @@ async def team_sheet(db, team, access, settings):
     eocs = (await site_radio.eoc_radio(db, [team.id]))[team.id] if settings[site_radio.SHARE_SETTING] else None
     sheet = dict(
         team_id=team.id, team_name=team.name, leaders=leaders, agencies=agencies, nets=await _nets(db, team.id), eocs=eocs,
+        post_offices=await post_offices.nodes(db, team.id),
         fields=S.CountySheetFields(**json.loads(row.fields)).model_dump() if row else S.CountySheetFields().model_dump(),
         confirmed_at=row.confirmed_at if row else None, version=row.version if row else 0)
     sheet["missing"] = _missing(sheet, leaders)
@@ -271,7 +272,9 @@ def _person_lines(person):
     return [(who, ", ".join(part for part in (person.name, person.callsign, "/".join(person.titles)) if part)),
             ("  Email", (contact.email or NOT_STATED) if contact else NOT_SHARED),
             ("  Phone", (", ".join(phones) or NOT_STATED) if contact else NOT_SHARED),
-            ("  License class", person.license_class or NOT_STATED), ("  Winlink", (person.winlink_address or NOT_STATED) if contact else NOT_SHARED)]
+            ("  License class", person.license_class or NOT_STATED), ("  Winlink", (person.winlink_address or NOT_STATED) if contact else NOT_SHARED),
+            *([("  Packet", person.packet_address)] if person.packet_address else ()),
+            *([("  Own post offices", post_offices.text(person.post_offices))] if person.post_offices else ())]
 
 
 FIELD_LABELS = (("other_nets", "Other nets"), ("repeaters", "Repeaters"), ("meetings", "Team and club meetings"),
@@ -314,6 +317,8 @@ def county_lines(row, zone="UTC"):
             lines.append(("EOC radio", NOT_SHARED if sheet["eocs"] is None else NOT_STATED))
         for eoc in sheet["eocs"] or ():
             lines.append(("EOC radio", f"{eoc['name']}\n{site_radio.eoc_text(eoc, NOT_STATED)}"))
+    nodes = (row["section_fields"] if row["source"] == "section" else row["sheet"])["post_offices"]
+    lines.append(("Post offices", said(post_offices.text(nodes))))
     lines += [(label, said(fields[key])) for key, label in FIELD_LABELS]
     return lines + [("Last confirmed", _confirmed(row, zone))]
 

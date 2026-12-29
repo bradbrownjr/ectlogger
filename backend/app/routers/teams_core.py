@@ -881,6 +881,8 @@ async def _share_people(db, team, access, settings, fields):
             person.license_class = profile.license_class
             if A.CONTACT in groups:
                 person.winlink_address = profile.winlink_address
+                person.packet_address = profile.packet_address
+                person.post_offices = profile.post_offices
         if "member_list" in fields:
             fields["member_list"].append(person)
         if "leadership" in fields and target.is_leader:
