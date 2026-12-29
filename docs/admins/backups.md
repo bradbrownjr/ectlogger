@@ -4,7 +4,7 @@ summary: Setting the backup passphrase, the schedule, and off-site copies, and c
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-29
 review_by: 2027-09-28
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/backups/
@@ -112,7 +112,7 @@ The file stays encrypted. Because it is the whole database, every download needs
 With **Email administrators when a backup fails** on (the default), every admin gets an email when:
 
 - a backup fails, with the reason;
-- a backup was made but an off-site copy did not arrive, naming the target;
+- a backup was made but an off-site copy did not arrive, naming the target. If a server does not answer, the app tries the connection up to three times, a minute apart, before it sends this;
 - no backup has succeeded for one and a half schedule periods (36 hours on a daily schedule). This one is sent once, and not again until a backup succeeds. It catches the case where nothing is running backups at all.
 
 The top of the tab shows the same thing: when the last good backup was, and a warning if the server's scheduler has stopped checking in.

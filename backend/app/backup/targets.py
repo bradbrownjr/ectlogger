@@ -26,10 +26,18 @@ from app.backup.archive import BACKUP_NAME_RE
 _TARGET_SECRET_PURPOSE = b"ectlogger-backup-target-secret-v1"
 KINDS = ("sftp", "s3")
 CONNECT_TIMEOUT = 20
+# Separate from reaching the server: a busy one accepts the connection at once
+# and can then take most of a minute to answer it (2026-12: 14 s measured, and
+# five nightly copies lost to the 20 s this used to share with CONNECT_TIMEOUT).
+HANDSHAKE_TIMEOUT = 60
 
 
 class TargetError(Exception):
     """A target could not be reached or refused an operation."""
+
+
+class ConnectionFailed(TargetError):
+    """The server did not answer. Worth another try, unlike a refused key."""
 
 
 class UntrustedHostKey(TargetError):
@@ -130,10 +138,20 @@ class SftpTarget:
             sock = socket.create_connection((self.config.host, self.config.port), timeout=CONNECT_TIMEOUT)
             transport = paramiko.Transport(sock)
         except (paramiko.SSHException, OSError) as exc:
-            raise TargetError(f"Could not connect to {self.config.host}:{self.config.port}: {exc}") from exc
-        transport.banner_timeout = CONNECT_TIMEOUT
+            raise ConnectionFailed(f"Could not connect to {self.config.host}:{self.config.port}: {exc}") from exc
+        # Paramiko times the banner, the key exchange and the sign-in
+        # separately, with defaults of 15, 15 and 30 seconds.
+        transport.banner_timeout = HANDSHAKE_TIMEOUT
+        transport.handshake_timeout = HANDSHAKE_TIMEOUT
+        transport.auth_timeout = HANDSHAKE_TIMEOUT
         try:
-            transport.start_client(timeout=CONNECT_TIMEOUT)
+            transport.start_client(timeout=HANDSHAKE_TIMEOUT)
+            # start_client returns without an error when its time runs out;
+            # the next call would then fail with "No existing session".
+            if not transport.initial_kex_done:
+                raise ConnectionFailed(
+                    f"{self.config.host}:{self.config.port} accepted the connection but did not finish "
+                    f"the SSH handshake within {HANDSHAKE_TIMEOUT} seconds.")
             remote = transport.get_remote_server_key()
             offered = f"{remote.get_name()} {remote.get_base64()}"
             if offered != (self.trusted_host_key or "").strip():
@@ -144,16 +162,18 @@ class SftpTarget:
             self._sftp = paramiko.SFTPClient.from_transport(transport)
             self._client = transport
             return self._sftp
-        except UntrustedHostKey:
+        except TargetError:
             transport.close()
             raise
         except paramiko.AuthenticationException as exc:
             transport.close()
             raise TargetError("The server refused this target's key. Check that its public "
                               "key is in the SFTP user's authorized keys.") from exc
-        except (paramiko.SSHException, OSError) as exc:
+        except (paramiko.SSHException, OSError, EOFError) as exc:
+            # EOFError: the server hung up mid-handshake. It has no message.
             transport.close()
-            raise TargetError(f"Could not connect to {self.config.host}:{self.config.port}: {exc}") from exc
+            reason = str(exc) or "the server closed the connection"
+            raise ConnectionFailed(f"Could not connect to {self.config.host}:{self.config.port}: {reason}") from exc
 
     def _remote(self, name: str) -> str:
         return posixpath.join(self.config.path or ".", name)

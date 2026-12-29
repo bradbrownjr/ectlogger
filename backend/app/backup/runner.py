@@ -5,6 +5,7 @@ service: building and uploading an archive is slow, blocking work that
 must not stall live nets. The web service starts that process for "Back up
 now" and, with BACKUP_SCHEDULER=internal, for the schedule too.
 """
+import asyncio
 import base64
 import fcntl
 import json
@@ -20,12 +21,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.admins import active_admin_emails
 from app.backup import archive, keys, paths, retention, schedule
-from app.backup.targets import TargetError, open_target
+from app.backup.targets import ConnectionFailed, TargetError, open_target
 from app.email_service import EmailService
 from app.logger import logger
 from app.models import BackupRun, BackupSettings, BackupTarget
 
 LOCK_NAME = ".backup.lock"
+
+# A server too busy to answer has usually caught up a minute later.
+CONNECT_ATTEMPTS = 3
+CONNECT_RETRY_SECONDS = 60
 
 
 def utcnow() -> datetime:
@@ -230,6 +235,21 @@ def prune_local(settings_row: BackupSettings) -> list[str]:
     return removed
 
 
+async def _upload_first(target, name: str, path: Path) -> None:
+    """The upload that opens the connection, tried again if the server does
+    not answer. Anything else (a refused key, a changed host key, a full
+    disk) fails at once, since waiting would not fix it."""
+    for attempt in range(1, CONNECT_ATTEMPTS + 1):
+        try:
+            target.upload(path, path.name)
+            return
+        except ConnectionFailed as exc:
+            if attempt == CONNECT_ATTEMPTS:
+                raise ConnectionFailed(f"{exc} (tried {CONNECT_ATTEMPTS} times)") from exc
+            logger.warning("BACKUP", f"{name}: {exc} Attempt {attempt} of {CONNECT_ATTEMPTS}.")
+            await asyncio.sleep(CONNECT_RETRY_SECONDS)
+
+
 async def _copy_to_targets(db: AsyncSession, backup_path: Path, key_path: Path,
                            settings_row: BackupSettings) -> list[dict]:
     targets = (await db.execute(
@@ -242,7 +262,7 @@ async def _copy_to_targets(db: AsyncSession, backup_path: Path, key_path: Path,
         try:
             target = open_target(target_row.kind, target_row.config_json,
                                  target_row.secret_encrypted, target_row.trusted_host_key)
-            target.upload(key_path, key_path.name)
+            await _upload_first(target, target_row.name, key_path)
             target.upload(backup_path, backup_path.name)
             message = "Copied."
             if target_row.prune_enabled:

@@ -9,9 +9,11 @@ import importlib.util
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -316,7 +318,8 @@ async def test_failure_email_can_be_turned_off(db, instance, sent_emails):
 
 
 @pytest.mark.asyncio
-async def test_failed_target_makes_a_partial_run(db, instance, backup_key, admin, sent_emails):
+async def test_failed_target_makes_a_partial_run(db, instance, backup_key, admin, sent_emails, monkeypatch):
+    monkeypatch.setattr(runner, "CONNECT_RETRY_SECONDS", 0)
     await _configure(db, backup_key)
     db.add(BackupTarget(name="Nowhere", kind="sftp", enabled=True,
                         config_json=json.dumps({"host": "127.0.0.1", "port": 1, "username": "x", "path": "."}),
@@ -327,6 +330,7 @@ async def test_failed_target_makes_a_partial_run(db, instance, backup_key, admin
     assert run.status == "partial", run.error
     results = json.loads(run.target_results)
     assert results[0]["ok"] is False and results[0]["name"] == "Nowhere"
+    assert "tried 3 times" in results[0]["message"]
     assert (paths.backup_dir() / run.filename).is_file()  # the local copy still exists
     assert sent_emails[0][1][1] == "partial"
 
@@ -487,6 +491,73 @@ def test_target_secrets_are_encrypted():
     assert "hunter2" not in token
     assert backup_targets.decrypt_secret(token) == "hunter2"
     assert backup_targets.decrypt_secret("garbage") is None
+
+
+def _sftp_target(port):
+    private, _public = backup_targets.generate_ssh_keypair("t")
+    return backup_targets.SftpTarget(
+        backup_targets.SftpConfig(host="127.0.0.1", port=port, username="x", path="."), private, None)
+
+
+def test_server_that_never_answers_is_named_as_a_slow_handshake(monkeypatch):
+    """TCP connects but no SSH banner follows: what a server with a busy disk
+    does. Used to be reported as "No existing session"."""
+    monkeypatch.setattr(backup_targets, "HANDSHAKE_TIMEOUT", 0.5)
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        with pytest.raises(backup_targets.ConnectionFailed, match="did not finish the SSH handshake"):
+            _sftp_target(server.getsockname()[1]).check()
+
+
+def test_slow_handshake_outlasts_the_connect_limit(monkeypatch):
+    """A banner that arrives after CONNECT_TIMEOUT still gets through."""
+    import paramiko
+    monkeypatch.setattr(backup_targets, "CONNECT_TIMEOUT", 0.5)
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        def serve():
+            conn, _ = server.accept()
+            time.sleep(1.5)
+            transport = paramiko.Transport(conn)
+            transport.add_server_key(paramiko.RSAKey.generate(2048))
+            transport.start_server(event=threading.Event(), server=paramiko.ServerInterface())
+        threading.Thread(target=serve, daemon=True).start()
+        # Reaching the host key check means the handshake finished.
+        with pytest.raises(backup_targets.UntrustedHostKey):
+            _sftp_target(server.getsockname()[1]).check()
+
+
+class _FlakyTarget:
+    def __init__(self, errors):
+        self.errors, self.attempts, self.sent = list(errors), 0, []
+
+    def upload(self, local_path, remote_name):
+        self.attempts += 1
+        if self.errors:
+            raise self.errors.pop(0)
+        self.sent.append(remote_name)
+
+    def close(self):
+        pass
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("errors, status, attempts", [
+    # Two slow answers, then the key file and the backup both go.
+    ([backup_targets.ConnectionFailed("slow")] * 2, "success", 4),
+    # Waiting does not fix a refused key or a changed host key.
+    ([backup_targets.TargetError("refused")], "partial", 1),
+    ([backup_targets.UntrustedHostKey("ssh-rsa x", "SHA256:x", changed=True)], "partial", 1),
+])
+async def test_only_an_unanswered_connection_is_retried(db, instance, backup_key, admin, sent_emails,
+                                                        monkeypatch, errors, status, attempts):
+    target = _FlakyTarget(errors)
+    monkeypatch.setattr(runner, "CONNECT_RETRY_SECONDS", 0)
+    monkeypatch.setattr(runner, "open_target", lambda *args: target)
+    await _configure(db, backup_key)
+    db.add(BackupTarget(name="Flaky", kind="sftp", enabled=True, config_json="{}"))
+    await db.commit()
+    run = await runner.run_backup(db, "scheduled")
+    assert (run.status, target.attempts) == (status, attempts), run.error
+    assert bool(sent_emails) is (status == "partial")
 
 
 @pytest.mark.skipif(importlib.util.find_spec("moto") is None, reason="moto not installed")

@@ -81,6 +81,14 @@ All notable changes to ECTLogger are documented here.
 
 ---
 
+# December 29, 2026
+
+## Bug Fixes
+
+* **Backups: Off-site copies wait for a slow server** — A backup server that was slow to answer could miss that night's copy. ECTLogger now waits longer and tries the connection up to three times before it emails administrators.
+
+---
+
 # December 28, 2026
 
 ## Improvements

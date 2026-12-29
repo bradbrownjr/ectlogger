@@ -22,8 +22,8 @@ from app.audit import record_event, field_changes
 from app.auth import decrypt_mfa_secret, verify_totp_code
 from app.backup import keys, paths, process, runner, schedule
 from app.backup.targets import (
-    TargetError, UntrustedHostKey, encrypt_secret, generate_ssh_keypair, host_key_fingerprint,
-    open_target, public_key_of, decrypt_secret,
+    CONNECT_TIMEOUT, HANDSHAKE_TIMEOUT, TargetError, UntrustedHostKey, encrypt_secret,
+    generate_ssh_keypair, host_key_fingerprint, open_target, public_key_of, decrypt_secret,
 )
 from app.config import settings
 from app.database import get_db
@@ -364,7 +364,8 @@ async def test_target(target_id: int, db: AsyncSession = Depends(get_db),
             handle.close()
 
     try:
-        message = await asyncio.wait_for(asyncio.to_thread(check), timeout=60)
+        message = await asyncio.wait_for(
+            asyncio.to_thread(check), timeout=CONNECT_TIMEOUT + HANDSHAKE_TIMEOUT + 10)
     except UntrustedHostKey as exc:
         return BackupTargetTestResult(ok=False, message=str(exc), host_key=exc.host_key,
                                       host_key_fingerprint=exc.fingerprint, host_key_changed=exc.changed)
