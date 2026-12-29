@@ -4,7 +4,7 @@ summary: The shortest path from a clean Linux box to a running ECTLogger instanc
 kind: Tutorial
 audience: Server operators
 owner: KC1JMH
-revised: 2026-09-25
+revised: 2026-12-28
 review_by: 2027-09-19
 applies_to: ECTLogger, self-hosted
 permalink: /docs/QUICKSTART/
@@ -53,7 +53,7 @@ If you prefer to install manually or the speedrun doesn't work for your system:
 
 ### Prerequisites
 - Python 3.9+ installed
-- Node.js 18+ installed
+- Node.js 20.19 or later installed
 - Email account for sending notifications (Gmail recommended)
 
 ### Step 1: Download & Setup
@@ -144,6 +144,8 @@ Open your browser to:
 ```powershell
 .\start.ps1
 ```
+
+The app opens at `http://localhost:3000` and answers only on the computer it runs on. To open it from another device on your own network, add `DEV_HOST=0.0.0.0` to `frontend/.env` and restart. Don't do this on a server the internet can reach. Use [Production Deployment](PRODUCTION-DEPLOYMENT.md) there instead.
 
 ## Manual Start (Alternative)
 

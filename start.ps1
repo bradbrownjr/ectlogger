@@ -18,7 +18,7 @@ try {
     $nodeVersion = node --version 2>&1
     Write-Host "✓ Node.js found: $nodeVersion" -ForegroundColor Green
 } catch {
-    Write-Host "✗ Node.js not found. Please install Node.js 18 or higher." -ForegroundColor Red
+    Write-Host "✗ Node.js not found. Please install Node.js 20.19 or later." -ForegroundColor Red
     exit 1
 }
 

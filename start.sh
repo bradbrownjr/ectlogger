@@ -105,7 +105,7 @@ if command -v node &> /dev/null; then
     NODE_VERSION=$(node --version)
     echo "✓ Node.js found: $NODE_VERSION"
 else
-    echo "✗ Node.js not found. Please install Node.js 18 or higher."
+    echo "✗ Node.js not found. Please install Node.js 20.19 or later."
     exit 1
 fi
 
@@ -202,10 +202,21 @@ sleep 3
 #                             `vite preview` (fast, production-like) while still
 #                             proxying /api and /ws. Requires a prior `npm run build`.
 # Neither set -> Vite HMR dev server (default for beta/dev environments).
+# The dev server listens on this machine only. DEV_HOST=0.0.0.0 (frontend/.env)
+# opens it to the network. Do that only on a network you trust: the Vite dev
+# server isn't built for public use, and CVE-2026-140097 let anyone who could
+# reach one run code on the machine.
 # NOTE: VITE_SERVE_MODE lives in frontend/.env (Vite's env), NOT backend/.env —
 # the backend's Pydantic Settings forbids unknown keys and would fail to start.
 SKIP_VITE=false
 VITE_SERVE_MODE=dev
+DEV_HOST=127.0.0.1
+if [ -f "frontend/.env" ]; then
+    ENV_DEV_HOST=$(grep "^DEV_HOST=" frontend/.env | cut -d'=' -f2)
+    if [ -n "$ENV_DEV_HOST" ]; then
+        DEV_HOST=$ENV_DEV_HOST
+    fi
+fi
 if [ "$SERVICE_MODE" = true ]; then
     if [ -f "backend/.env" ]; then
         ENV_SKIP_VITE=$(grep "^SKIP_VITE=" backend/.env | cut -d'=' -f2)
@@ -235,7 +246,7 @@ else
     # Start frontend dev server (HMR) in background
     echo "🌐 Starting frontend dev server on http://localhost:$FRONTEND_PORT"
     cd frontend
-    npm run dev -- --host 0.0.0.0 &
+    npm run dev -- --host "$DEV_HOST" &
     FRONTEND_PID=$!
     cd ..
 fi
