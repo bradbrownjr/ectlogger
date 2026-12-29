@@ -81,6 +81,14 @@ All notable changes to ECTLogger are documented here.
 
 ---
 
+# December 28, 2026
+
+## Improvements
+
+* **Self-hosting: Development server stays private** — The start scripts now open the development server only to the computer it runs on, so other devices can't reach it. To use it from another device on your own network, add `DEV_HOST=0.0.0.0` to `frontend/.env`.
+
+---
+
 # December 23, 2026
 
 ## Improvements

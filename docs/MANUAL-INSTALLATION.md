@@ -4,7 +4,7 @@ summary: Every step the quick start performs, done by hand, for when you need to
 kind: How-to
 audience: Server operators
 owner: KC1JMH
-revised: 2026-10-30
+revised: 2026-12-28
 review_by: 2027-09-19
 applies_to: ECTLogger, self-hosted
 permalink: /docs/MANUAL-INSTALLATION/
@@ -31,7 +31,7 @@ ECTLogger is a modern web-based net logger for Emergency Communications Teams an
 ## Prerequisites
 
 - Python 3.11 or higher
-- Node.js 18 or higher
+- Node.js 20.19 or later (22.12 or later to run the tests)
 - Git
 
 ## Installation Steps
@@ -188,6 +188,8 @@ chmod +x *.sh
 ```powershell
 .\start.ps1     # Install and start
 ```
+
+The app opens at `http://localhost:3000` and answers only on the computer it runs on. To open it from another device on your own network, add `DEV_HOST=0.0.0.0` to `frontend/.env` and restart. Don't do this on a server the internet can reach. Use [Production Deployment](PRODUCTION-DEPLOYMENT.md) there instead.
 
 ## First Time Setup
 

@@ -218,7 +218,7 @@ fi
 if command -v node &>/dev/null; then
   echo "Node.js found: $(node --version)"
 else
-  echo "Node.js not found. Please install Node.js 18 or higher." >&2
+  echo "Node.js not found. Please install Node.js 20.19 or later." >&2
   exit 1
 fi
 
@@ -287,12 +287,20 @@ if [[ "$SERVICE_MODE" == true && -f "backend/.env" ]]; then
   [[ "$_env_skip" == "true" ]] && SKIP_VITE=true
 fi
 
+# The dev server listens on this machine only. DEV_HOST=0.0.0.0 (frontend/.env)
+# opens it to the network; see start.sh for why that isn't the default.
+DEV_HOST=127.0.0.1
+if [[ -f "frontend/.env" ]]; then
+  _env_dev_host=$(grep "^DEV_HOST=" frontend/.env 2>/dev/null | cut -d'=' -f2 || true)
+  [[ -n "$_env_dev_host" ]] && DEV_HOST="$_env_dev_host"
+fi
+
 if [[ "$SKIP_VITE" == true ]]; then
   echo "Frontend served from static build (frontend/dist)"
   FRONTEND_PID=""
 else
   echo "Starting frontend dev server on http://localhost:3000"
-  cd frontend && npm run dev -- --host 0.0.0.0 &
+  cd frontend && npm run dev -- --host "$DEV_HOST" &
   FRONTEND_PID=$!
   cd ..
 fi
