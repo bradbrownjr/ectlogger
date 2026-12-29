@@ -2070,6 +2070,10 @@ Design decisions worth keeping:
 - **SFTP host keys are pinned** (`backup_targets.trusted_host_key`); an
   untrusted or changed key refuses the connection and returns the fingerprint
   for an admin to confirm. Changing a target's host or port clears the pin.
+- **An unanswered SFTP connection is tried three times, a minute apart**
+  (`runner._upload_first`, only for `ConnectionFailed`), and the SSH handshake
+  has its own 60-second limit. paramiko's `start_client(timeout=)` returns
+  without an error when its time runs out, so check `initial_kex_done`.
 - **Remote pruning is off by default** per target: a drop point the app can
   delete from is one an intruder on this server can delete from.
 - The CLI's setup commands call `init_db()` (with `app.models` imported

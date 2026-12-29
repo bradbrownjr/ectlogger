@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-29
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,14 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 29, 2026
+
+## Bug Fixes
+
+* **Backups: Off-site copies wait for a slow server** — A backup server that was slow to answer could miss that night's copy. ECTLogger now waits longer and tries the connection up to three times before it emails administrators.
 
 ---
 
