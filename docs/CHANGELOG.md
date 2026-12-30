@@ -25,6 +25,7 @@ All notable changes to ECTLogger are documented here.
 * **Teams: A home for your emergency communications team** — Your ARES, RACES, CERT or other team can now have its own page and roster, started from the spreadsheet you use today. The user guide's new Team leads section shows how to get started. [Learn more](/docs/team-leads/)
   * **People**
     * Keep a roster, and let members update their own records
+    * Invite team members to your Team and ask them to update their status and capabilities, individually or all at once
     * Track training, plan sessions, and credit everyone who signs in
     * Plan for continuity, so your roster, records and schedule of work carry on when leadership changes
     * Show your team's callsign on its page and in the Teams list
