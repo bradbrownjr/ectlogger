@@ -27,6 +27,8 @@ All notable changes to ECTLogger are documented here.
     * Keep a roster, and let members update their own records
     * Track training, plan sessions, and credit everyone who signs in
     * Plan for continuity, so your roster, records and schedule of work carry on when leadership changes
+    * Show your team's callsign on its page and in the Teams list
+    * Find your team's and members' email, phone, Winlink, packet BBS and ham radio PBX extensions on one Contacts page
   * **Meetings, drills and activations**
     * Plan ahead, see who is on site, and catch up on the notes afterward
     * Email people when you need them, and see who is available
@@ -38,10 +40,12 @@ All notable changes to ECTLogger are documented here.
     * Keep track of equipment, procedures and radio plans
     * Start a quick-start plan for each scenario from your agencies and radio plans
     * See which shelters and other locations can reach each other by radio
+    * Record the Winlink post offices your team and members use when the internet is down
   * **Reports and printing**
     * Link your nets, and fill in the ARES monthly report (Form 2) from the hours your team logs
     * Print a team binder with your own stations and training, or a pocket notebook
     * Maine teams: make the annual CERT report due July 31, with the year's activities, training and roster in one spreadsheet
+    * Copy a net summary for Winlink with totals by kind of check-in and remote stations marked
   * **Section coordinators**
     * See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place
     * Run your section's nets and see which counties checked in, for one net or several
