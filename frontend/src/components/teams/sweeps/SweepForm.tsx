@@ -115,9 +115,9 @@ export default function SweepForm({ team, system, register, original, close, sav
         })
         .catch(() => setError('Could not load operators.'));
   }, [team, register]);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget as HTMLFormElement);
     const value = (key: string) => String(form.get(key) ?? '').trim();
     const optional = (key: string) => (value(key) ? Number(value(key)) : null);
     const task = sweepTask(system, optional('task'), original);

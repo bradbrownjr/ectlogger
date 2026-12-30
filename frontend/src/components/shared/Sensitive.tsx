@@ -15,7 +15,7 @@ const labels = {
 
 function useReveal() {
   const [revealed, setRevealed] = useState(false);
-  const timer = useRef<ReturnType<typeof createRevealTimer>>();
+  const timer = useRef<ReturnType<typeof createRevealTimer> | undefined>(undefined);
   if (!timer.current) timer.current = createRevealTimer(setRevealed, PUBLIC_REVEAL_MS);
   useEffect(() => () => timer.current?.dispose(), []);
   return { revealed, reveal: timer.current.reveal, hide: timer.current.hide };

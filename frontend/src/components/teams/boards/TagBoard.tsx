@@ -77,7 +77,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
   // ========== OVERDUE SOUND ==========
   // One tone when someone becomes overdue. Whoever was already overdue when the
   // board loaded is listed on the page and makes no sound.
-  const seenLate = useRef<Set<number>>();
+  const seenLate = useRef<Set<number> | undefined>(undefined);
   const tags = detail?.tags;
   const closed = Boolean(view.closed_at);
   useEffect(() => {

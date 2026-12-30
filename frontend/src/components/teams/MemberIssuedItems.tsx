@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import AssignmentReturnOutlinedIcon from '@mui/icons-material/AssignmentReturnOutlined';
@@ -148,7 +148,7 @@ export default function MemberIssuedItems({ teamId, member, onChanged }: {
   const action = { variant: 'outlined' as const, disabled: busy, sx: { minHeight: 44 } };
 
   // One line per item, its actions as icon buttons at the end of the line (as on the equipment list).
-  const iconAction = (item: TeamIssuedItem, label: string, icon: JSX.Element, onClick: () => void, color?: 'error') =>
+  const iconAction = (item: TeamIssuedItem, label: string, icon: ReactElement, onClick: () => void, color?: 'error') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${line(item)}`} color={color} disabled={busy} onClick={onClick}>{icon}</IconButton></span></Tooltip>;
   return (
     <Stack spacing={1}>

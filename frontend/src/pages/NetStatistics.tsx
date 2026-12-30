@@ -538,7 +538,7 @@ const NetStatistics: React.FC = () => {
                     outerRadius={72}
                     fill="#8884d8"
                     dataKey="value"
-                    label={({ percent }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
+                    label={({ percent = 0 }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
                     labelLine={{ stroke: '#666', strokeWidth: 1 }}
                   >
                     {statusData.map((_, index) => (
@@ -547,7 +547,7 @@ const NetStatistics: React.FC = () => {
                   </Pie>
                   <Legend verticalAlign="bottom" height={36} />
                   <RechartsTooltip
-                    formatter={(value: number, name: string) => [value, name]}
+                    formatter={(value, name) => [value, name]}
                     contentStyle={{ backgroundColor: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}` }}
                   />
                 </PieChart>
@@ -602,7 +602,7 @@ const NetStatistics: React.FC = () => {
                     label={{ value: 'Check-ins', angle: -90, position: 'insideLeft', offset: 12, style: { fontSize: 11 } }}
                   />
                   <RechartsTooltip
-                    formatter={(value: number) => [value, `check-ins in ${binSize}m`]}
+                    formatter={(value) => [value, `check-ins in ${binSize}m`]}
                     contentStyle={{
                       backgroundColor: theme.palette.background.paper,
                       border: `1px solid ${theme.palette.divider}`,
@@ -892,7 +892,7 @@ const NetStatistics: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={statusData} cx="50%" cy="45%" outerRadius="35%" dataKey="value"
-                  label={({ percent }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
+                  label={({ percent = 0 }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
                   labelLine={{ stroke: '#666', strokeWidth: 1 }}
                 >
                   {statusData.map((_, index) => (
@@ -901,7 +901,7 @@ const NetStatistics: React.FC = () => {
                 </Pie>
                 <Legend />
                 <RechartsTooltip
-                  formatter={(value: number, name: string) => [value, name]}
+                  formatter={(value, name) => [value, name]}
                   contentStyle={{ backgroundColor: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}` }}
                 />
               </PieChart>
@@ -924,7 +924,7 @@ const NetStatistics: React.FC = () => {
                 <YAxis allowDecimals={false} tick={{ fontSize: 13 }}
                   label={{ value: 'Check-ins', angle: -90, position: 'insideLeft', offset: 12, style: { fontSize: 13 } }} />
                 <RechartsTooltip
-                  formatter={(value: number) => [value, `check-ins in ${binSize}m`]}
+                  formatter={(value) => [value, `check-ins in ${binSize}m`]}
                   contentStyle={{ backgroundColor: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}` }}
                 />
                 <Area type="basis" dataKey="count" stroke={theme.palette.success.main} strokeWidth={2.5}

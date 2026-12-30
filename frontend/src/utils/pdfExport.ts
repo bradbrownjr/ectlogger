@@ -754,7 +754,11 @@ const captureElementAsCanvas = async (
         const wrapper = node as HTMLElement;
         const svg = wrapper.querySelector(':scope > svg');
         const w = wrapper.offsetWidth, h = wrapper.offsetHeight;
-        const holder = wrapper.parentElement;
+        // Recharts 3 puts a zero-width box between a responsive chart and its
+        // container: measure the container, and open the box up so the chart
+        // can be centered in it.
+        const holder = wrapper.closest<HTMLElement>('.recharts-responsive-container') ?? wrapper.parentElement;
+        if (wrapper.parentElement && wrapper.parentElement !== holder) wrapper.parentElement.style.width = '100%';
         if (!svg || !holder || !w || !h || wrapper.querySelector('.recharts-legend-wrapper')) return;
         const factor = Math.min(holder.clientWidth / w, CHART_MAX_GROWTH);
         // Recharts caps the wrapper at its screen size with max-width/max-height

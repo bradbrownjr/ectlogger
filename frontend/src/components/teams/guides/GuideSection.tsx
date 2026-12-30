@@ -317,9 +317,9 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
           slotProps={{
             paper: {
               component: 'form',
-              onSubmit: (e: React.FormEvent<HTMLFormElement>) => {
+              onSubmit: (e: React.FormEvent<HTMLElement>) => {
                 e.preventDefault();
-                void submit(new FormData(e.currentTarget));
+                void submit(new FormData(e.currentTarget as HTMLFormElement));
               },
             }
           }}

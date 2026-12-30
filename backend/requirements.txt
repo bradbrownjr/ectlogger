@@ -1,51 +1,51 @@
 # Web Framework
-fastapi>=0.141.1  # 0.123 pins starlette<0.51; starlette 1.x needs 0.133+
-uvicorn[standard]>=0.24.0
-starlette>=1.3.1  # Host/path request.url fixes, form limits (PYSEC-2026-161, -248, -249)
+fastapi>=0.168.4  # 0.123 pins starlette<0.51; starlette 1.x needs 0.133+
+uvicorn[standard]>=0.58.0
+starlette>=1.11.2  # Host/path request.url fixes, form limits (PYSEC-2026-161, -248, -249)
 
 # Database
-asyncpg>=0.29.0
-sqlalchemy[asyncio]>=2.0.0
+asyncpg>=0.32.0
+sqlalchemy[asyncio]>=2.1.10
 alembic>=1.20.1
-aiosqlite>=0.21.0
-aiomysql>=0.2.0
+aiosqlite>=0.22.1
+aiomysql>=0.3.2
 
 # Data Validation
-pydantic>=2.9.0
-pydantic-core>=2.23.0
-pydantic-settings>=2.14.2  # CVE-2026-58203
-email-validator>=2.0.0
+pydantic>=2.14.4
+pydantic-core>=2.50.5
+pydantic-settings>=2.16.4  # CVE-2026-58203
+email-validator>=2.4.0
 
 # Security & Auth
 # Sign-in tokens (app/auth.py::encode_jwt/decode_jwt). Replaced python-jose,
 # unmaintained with an open advisory, on 2026-12-01. Authlib also depends on it.
-joserfc>=1.7.6  # CVE-2026-119283, CVE-2026-119284
-bcrypt>=4.0.0
-cryptography>=50.0.0  # PYSEC-2026-3552 and earlier; wheels carry OpenSSL 4.x
-authlib>=1.9.10  # 1.9.0 enforces the ID token nonce; later releases are security fixes
-httpx>=0.24.0
-itsdangerous>=2.1.2
-pyotp>=2.9.0
-qrcode[pil]>=7.4.0
+joserfc>=1.8.0  # CVE-2026-119283, CVE-2026-119284
+bcrypt>=5.1.0
+cryptography>=51.0.1  # PYSEC-2026-3552 and earlier; wheels carry OpenSSL 4.x
+authlib>=1.10.0  # 1.9.0 enforces the ID token nonce; later releases are security fixes
+httpx>=0.29.0
+itsdangerous>=2.2.0
+pyotp>=2.12.5
+qrcode[pil]>=8.3.1
 
 # Email & Communication
 aiosmtplib>=5.1.3  # CVE-2026-53533, CVE-2026-55558, address validation in 5.1.3
-maxminddb>=3.0  # GeoIP lookups in the activity log (app/geoip.py)
-jinja2>=3.1.0
+maxminddb>=3.3.0  # GeoIP lookups in the activity log (app/geoip.py)
+jinja2>=3.1.6
 # Announcements and net notes in the closing email (app/email/markdown.py):
 # Markdown to HTML, then sanitized to an email-safe allowlist. bleach is not
 # used: it stopped being maintained on 2026-06-05.
-markdown-it-py>=4.0.0
-nh3>=0.3.0
+markdown-it-py>=4.4.0
+nh3>=0.3.8
 # Copies each email's <style> rules into style attributes, so a forwarded
 # email keeps its look (app/email/base.py::inline_css, GitHub #22).
-css-inline>=0.25.0
-websockets>=12.0
+css-inline>=1.0.1  # 1.0 renamed the options base.py passes
+websockets>=17.4
 
 # Utilities
-python-multipart>=0.0.31  # form and multipart DoS fixes (PYSEC-2026-3036 to -3040)
-python-dotenv>=1.2.2  # CVE-2026-28684
-python-dateutil>=2.8.2
+python-multipart>=0.0.37  # form and multipart DoS fixes (PYSEC-2026-3036 to -3040)
+python-dotenv>=1.2.4  # CVE-2026-28684
+python-dateutil>=4.0.0
 Pillow>=13.0.0  # 55 advisories in 12.2.0, all fixed in 13.0.0 (needs Python 3.11+)
 # Coverage site import (routers/coverage_sites.py::read_site_file). defusedxml
 # makes openpyxl refuse XML entity attacks it doesn't guard against alone.
@@ -53,18 +53,18 @@ openpyxl>=3.1.5
 defusedxml>=0.7.1
 
 # Backups (app/backup/): age encryption, SFTP and S3-compatible targets
-pyrage>=1.2.0
-paramiko>=3.4.0
-boto3>=1.34.0
+pyrage>=1.4.0
+paramiko>=5.1.0
+boto3>=1.45.8
 
 # Rate Limiting
-slowapi>=0.1.9
+slowapi>=0.1.10
 
 # Security floors for packages pulled in by the ones above. They are not imported
 # directly; the floors make `pip install -r` upgrade an existing venv past the
 # advisories (pip-audit, 2026-12-01).
-anyio>=4.14.2  # PYSEC-2026-4024, -4025
-certifi>=2026.10.18  # PYSEC-2026-4320, removes the compromised emSign root
+anyio>=4.16.0  # PYSEC-2026-4024, -4025
+certifi>=2026.11.20  # PYSEC-2026-4320, removes the compromised emSign root
 dnspython>=2.9.2  # CVE-2026-114605, CVE-2026-128089
-idna>=3.15  # PYSEC-2026-215
+idna>=3.22  # PYSEC-2026-215
 
