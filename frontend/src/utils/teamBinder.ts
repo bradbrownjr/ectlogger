@@ -1,6 +1,6 @@
 import type { TeamAgency, TeamLibraryItem, TeamLibraryFileSummary, TeamTrainingCourse } from '../services/api';
 import type { BinderCopyPart, BinderPaperSize, BinderRecords, BinderSection, PdfFallback, PdfFallbackReason, TeamBinder } from '../services/teamBinder';
-import type { PostOffice } from '../services/teamPostOffices';
+import type { PostOffice, TeamOwnStation } from '../services/teamPostOffices';
 import type { RadioPlanVersion } from '../services/teamRadioPlans';
 import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading } from './teamAgencies';
 import { buildEquipmentTree, CONDITION_LABELS, flattenEquipment, makeModelLine, personLabel, placeText, STATUS_LABELS as ASSET_STATUS_LABELS } from './teamEquipment';
@@ -35,7 +35,7 @@ export interface AgencyBlock { name: string; kind: string; facts: [string, strin
 export type BlankForm = '213' | '214' | '309';
 export type PartContent =
   | { type: 'table'; columns: { label: string; width: string }[]; rows: TableRow[] }
-  | { type: 'post_offices'; nodes: PostOffice[] }
+  | { type: 'post_offices'; nodes: PostOffice[]; stations?: TeamOwnStation[] }
   | { type: 'plan'; version: RadioPlanVersion }
   | { type: 'page'; item: TeamLibraryItem }
   | { type: 'pdf'; item: TeamLibraryItem; file: TeamLibraryFileSummary }
@@ -212,6 +212,7 @@ export function binderParts(records: BinderRecords): BinderPart[] {
   const list = (section: BinderSection, title: string, columns: string[][], rows: TableRow[], key: string = section) =>
     (rows.length ? [part(section, key, title, table(columns, rows), rows)] : []);
   const nodes = records.postOffices;
+  const stations = records.ownStations;
   const library = records.library.items.filter(inForce);
   const separate = library.filter((item) => item.kind !== 'page' && !pdfFile(item)).map(separateItem);
   const agencies = records.agencies.agencies.filter((agency) => !agency.archived).map(agencyBlock);
@@ -220,7 +221,7 @@ export function binderParts(records: BinderRecords): BinderPart[] {
     ...records.plans.plans.flatMap(({ id, archived, adopted }) => (adopted && !archived
       // An adopted version is never written again.
       ? [part('radio_plans', `radio_plan:${id}`, adopted.name, { type: 'plan', version: adopted }, [adopted.id, adopted.number])] : [])),
-    ...(nodes.length ? [part('radio_plans', 'post_offices', 'Post offices', { type: 'post_offices', nodes })] : []),
+    ...(nodes.length || stations.length ? [part('radio_plans', 'post_offices', 'Post offices', { type: 'post_offices', nodes, ...(stations.length ? { stations } : {}) })] : []),
     ...groupByCategory(library).flatMap((group) => group.items).flatMap((item) => {
       const facts = [item.updated_at ?? item.created_at, ...adoptionFacts(item.adoption, true), ...printedDetails(item)];
       const key = `library:${item.id}`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyPostOffice, movePostOffice, POST_OFFICE_KINDS, postOfficeConfirmation, postOfficeDetails, postOfficeStatus, postOfficeProblem, sharedPostOffices } from './postOffices';
+import { emptyPostOffice, emptyStation, isStationCallsign, stationProblem, movePostOffice, POST_OFFICE_KINDS, postOfficeConfirmation, postOfficeDetails, postOfficeStatus, postOfficeProblem, sharedPostOffices } from './postOffices';
 
 const node = { ...emptyPostOffice(), callsign: 'W1AW-1' };
 
@@ -40,6 +40,16 @@ describe('post offices', () => {
     expect(postOfficeProblem([node, { ...node, callsign: ' w1aw-1 ' }])).toContain('once');
     expect(postOfficeProblem([emptyPostOffice()])).toContain('callsign');
     expect(postOfficeProblem(Array(11).fill(node))).toContain('10');
+  });
+
+  it('checks the team stations', () => {
+    const station = { ...emptyStation(), callsign: 'W1AW' };
+    expect(stationProblem([])).toBe('');
+    expect(stationProblem([{ ...station, packet_address: 'w1aw @ w1aw.#area.ct.usa.noam' }, { ...station, callsign: 'W1AW/HF' }])).toBe('');
+    expect(stationProblem([station, { ...station, callsign: ' w1aw' }])).toContain('once');
+    expect(stationProblem([emptyStation()])).toContain('callsign');
+    expect(stationProblem([{ ...station, packet_address: 'W1AW' }])).toContain('packet address');
+    expect(['W1AW', 'w1aw/hf', 'W1 AW', 'W1AW/', 'AB'].map(isStationCallsign)).toEqual([true, true, false, false, false]);
   });
 
   it('counts only callsigns shared by different counties, ignoring kind and case', () => {

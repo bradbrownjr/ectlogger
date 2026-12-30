@@ -4,7 +4,7 @@ import { signInPathFromHere } from '../utils/redirectPath';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
-import type { PostOffice } from './teamPostOffices';
+import type { PostOffice, TeamOwnStation } from './teamPostOffices';
 import type { SectionMeetingLine } from './sectionMeetings';
 import type { ExerciseCounty, ExerciseProgress } from './teamExercises';
 import type { CapabilityShare } from './sectionCapabilities';
@@ -1173,6 +1173,7 @@ export interface TeamCreate {
 export interface TeamUpdate {
   version: number;
   name?: string;
+  callsign?: string | null;
   description?: string | null;
   region?: string | null;
   country?: string | null;
@@ -1189,6 +1190,7 @@ export interface TeamLinkedActivity {
   may_unlink: boolean;
 }
 export interface TeamOverview extends TeamIdentity {
+  callsign: string | null;
   kind: string;
   region: string | null;
   country: string | null;
@@ -2737,7 +2739,7 @@ export const teamCoverageApi = {
 /** What no other record holds. Empty means not stated. */
 export interface CountySheetFields { website: string; meetings: string; meeting_link: string; other_nets: string; repeaters: string; events: string }
 export interface SectionCountyFields extends CountySheetFields {
-  ec: string; alternate: string; contact: string; agencies: string; eoc_radio: SiteRadio; post_offices?: PostOffice[];
+  ec: string; alternate: string; contact: string; agencies: string; eoc_radio: SiteRadio; post_offices?: PostOffice[]; stations?: TeamOwnStation[];
 }
 export type CountyMissing = 'ec' | 'alternate' | 'nets' | 'repeaters' | 'eoc_radio' | 'confirmed';
 export interface CountySheetBase {
@@ -2750,6 +2752,8 @@ export interface CountySheetBase {
   /** The team's supported EOCs. Null: the team doesn't share what they can work. */
   eocs: (SiteRadio & { name: string })[] | null;
   fields: CountySheetFields;
+  team_callsign?: string | null;
+  stations?: TeamOwnStation[];
   post_offices?: PostOffice[];
   confirmed_at: string | null;
   missing: CountyMissing[];

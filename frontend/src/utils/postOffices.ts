@@ -1,5 +1,5 @@
 import type { SectionCountyRow } from '../services/api';
-import type { PostOffice, PostOfficeKind } from '../services/teamPostOffices';
+import type { PostOffice, PostOfficeKind, TeamOwnStation } from '../services/teamPostOffices';
 import { reviewDate } from './teams';
 
 export const POST_OFFICE_KINDS: Record<PostOfficeKind, string> = {
@@ -42,6 +42,26 @@ export function postOfficeProblem(nodes: PostOffice[]): string {
   const keys = nodes.map(({ callsign, kind }) => `${callsign.trim().toUpperCase()}:${kind}`);
   return new Set(keys).size < nodes.length ? 'List each callsign and type once.' : '';
 }
+
+// ========== THE TEAM'S OWN STATIONS ==========
+export const MAX_STATIONS = 10;
+export const emptyStation = (): TeamOwnStation => ({ callsign: '', use: '', winlink_address: '', packet_address: '' });
+
+// The server's rules (schemas.py StationCallsign and PacketAddress).
+const STATION_CALLSIGN = /^[A-Z0-9]{3,10}(\/[A-Z0-9]{1,8})*$/i;
+const PACKET_ADDRESS = /^[A-Z0-9]+(-\d{1,2})?@[A-Z0-9]+(-\d{1,2})?(\.#?[A-Z0-9]+)*$/i;
+export const isStationCallsign = (value: string): boolean => value.trim().length <= 20 && STATION_CALLSIGN.test(value.trim());
+
+export function stationProblem(stations: TeamOwnStation[]): string {
+  if (stations.some(({ callsign }) => !isStationCallsign(callsign))) return 'Enter a callsign for each station, such as W1AW or W1AW/HF.';
+  if (stations.some(({ packet_address: address }) => address.trim() && !PACKET_ADDRESS.test(address.replace(/\s+/g, '')))) {
+    return 'Enter a packet address such as W1AW@W1AW.#AREA.CT.USA.NOAM.';
+  }
+  return new Set(stations.map(({ callsign }) => callsign.trim().toUpperCase())).size < stations.length ? 'List each station once.' : '';
+}
+
+export const countyStations = (row: SectionCountyRow): TeamOwnStation[] =>
+  (row.source === 'section' ? row.section_fields?.stations : row.source === 'team' ? row.sheet?.stations : undefined) ?? [];
 
 export const countyPostOffices = (row: SectionCountyRow): PostOffice[] =>
   (row.source === 'section' ? row.section_fields?.post_offices : row.source === 'team' ? row.sheet?.post_offices : undefined) ?? [];

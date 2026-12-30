@@ -105,7 +105,7 @@ async def _support_read(db, access, user, team, what, rule):
 
 def _overview(team, access):
     return dict(
-        id=team.id, name=team.name, kind=team.kind, region=team.region,
+        id=team.id, name=team.name, callsign=team.callsign, kind=team.kind, region=team.region,
         country=team.country, programs=json.loads(team.programs), discoverable=team.discoverable,
         archived=team.archived_at is not None,
         # Kept off the public page.

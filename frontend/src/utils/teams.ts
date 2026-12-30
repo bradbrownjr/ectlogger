@@ -509,7 +509,7 @@ export function applicationSectionChips(sections: TeamApplicationSummary['sectio
 
 // ========== TEAM MANAGEMENT ==========
 const MANAGEMENT_TABS = [
-  { id: 'team', label: 'Team details', about: 'Name, description, region, programs and whether the team is listed.', actions: ['edit_team'] },
+  { id: 'team', label: 'Team details', about: 'Name, callsign, description, region, programs and whether the team is listed.', actions: ['edit_team'] },
   { id: 'units', label: 'Units', about: 'Districts, towns or groups inside the team.', actions: ['manage_units'] },
   { id: 'permissions', label: 'Permissions', about: 'Who can manage the team, the roster, the library and equipment.', actions: ['manage_grants'] },
   { id: 'settings', label: 'Settings', about: 'Time zone, activities, record reviews and reminder emails.', actions: ['change_settings'] },

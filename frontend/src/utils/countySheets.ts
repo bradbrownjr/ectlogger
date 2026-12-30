@@ -18,7 +18,7 @@ export const SHEET_FIELDS: { key: keyof CountySheetFields; label: string; help?:
   { key: 'website', label: 'Website', link: true, max: 500 },
   { key: 'events', label: 'Supported events', help: 'Races, parades and other events each year', max: 2000 },
 ];
-export const SECTION_FIELDS: { key: Exclude<keyof SectionCountyFields, keyof CountySheetFields | 'eoc_radio' | 'post_offices'>; label: string; help?: string; max: number }[] = [
+export const SECTION_FIELDS: { key: Exclude<keyof SectionCountyFields, keyof CountySheetFields | 'eoc_radio' | 'post_offices' | 'stations'>; label: string; help?: string; max: number }[] = [
   { key: 'ec', label: 'EC', help: 'Name and callsign', max: 200 },
   { key: 'alternate', label: 'Alternate', help: 'Name and callsign', max: 200 },
   { key: 'contact', label: 'Contact', help: 'Phone or email', max: 200 },

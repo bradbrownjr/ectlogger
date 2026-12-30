@@ -4440,6 +4440,8 @@ def _team_country(value: str) -> str:
     return value
 
 
+# A station's callsign as it is given on the air: WS1EC, WS1EC/HF.
+StationCallsign = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, max_length=20, pattern=r"^[A-Za-z0-9]{3,10}(/[A-Za-z0-9]{1,8})*$")]
 TeamCountry = Annotated[str, Field(pattern=r"^[A-Z]{2}$", min_length=2, max_length=2), AfterValidator(_team_country)]
 # What a member or staff write about themselves, a record or a team.
 TeamLongText = Annotated[str, Field(max_length=4000)]
@@ -4488,6 +4490,7 @@ class TeamClearContact(TeamVersion):
 class TeamUpdate(BaseModel):
     version: int = Field(ge=1, strict=True)
     name: TeamName = Field(default_factory=str)
+    callsign: StationCallsign | None = None
     description: TeamLongText | None = None
     region: TeamRegion | None = None
     country: TeamCountry | None = None
@@ -4514,6 +4517,7 @@ class TeamLinkedActivity(BaseModel):
 
 
 class TeamOverview(TeamIdentity):
+    callsign: str | None
     kind: str
     region: str | None
     country: str | None
@@ -4789,15 +4793,37 @@ def _no_repeats(nodes: list[PostOffice]) -> list[PostOffice]:
 PostOffices = Annotated[list[PostOffice], Field(max_length=10), AfterValidator(_no_repeats)]
 
 
+class TeamOwnStation(BaseModel):
+    """A station of the team's own, such as the EOC's radio room, and where
+    mail for it goes. Never a password: anyone on the team reads this."""
+    model_config = {"extra": "forbid"}
+    callsign: StationCallsign
+    use: PostOfficeText = ""     # where it is, or when it is on the air
+    winlink_address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    packet_address: PacketAddress = ""
+
+
+def _stations_once(stations: list[TeamOwnStation]) -> list[TeamOwnStation]:
+    if len({station.callsign for station in stations}) != len(stations):
+        raise ValueError("A station is on the list twice.")
+    return stations
+
+
+TeamOwnStations = Annotated[list[TeamOwnStation], Field(max_length=10), AfterValidator(_stations_once)]
+
+
 class TeamPostOfficesUpdate(BaseModel):
-    """version is 0 for a list nobody has saved yet."""
+    """version is 0 for a list nobody has saved yet. stations: left as they
+    are when not sent."""
     version: int = Field(ge=0, strict=True)
     nodes: PostOffices
+    stations: TeamOwnStations | None = None
 
 
 class TeamPostOfficesResponse(BaseModel):
     version: int
     nodes: list[PostOffice]
+    stations: list[TeamOwnStation]
     updated_at: datetime | None
     may_edit: bool
 
@@ -10551,6 +10577,7 @@ class SectionCountyFields(CountySheetFields):
     contact: CountyLine = ""
     agencies: CountyText = ""
     post_offices: PostOffices = Field(default_factory=list)
+    stations: TeamOwnStations = Field(default_factory=list)
 
 
 class CountySheetUpdate(BaseModel):
@@ -10575,6 +10602,8 @@ class CountySheetBase(BaseModel):
     nets: list[CountySheetNet]
     eocs: list[CountyEoc] | None  # null: the team doesn't share what its EOC can work
     fields: CountySheetFields
+    team_callsign: str | None
+    stations: list[TeamOwnStation]
     post_offices: list[PostOffice]
     confirmed_at: datetime | None
     missing: list[str]

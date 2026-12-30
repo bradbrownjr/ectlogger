@@ -2200,6 +2200,7 @@ class Team(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(200), nullable=False)
+    callsign = Column(String(20), nullable=True)  # the team or club's own, shown wherever the team is listed
     description = Column(Text, nullable=True)
     kind = Column(String(20), nullable=False, default="team")  # constants.TEAM_KINDS
     country = Column(String(2), nullable=True)  # ISO 3166-1 alpha-2: "US", "CA"
@@ -3486,12 +3487,15 @@ class TeamPostOffices(Base):
     """The nodes a team leaves and picks up Winlink and packet mail on when
     the internet is down, in the order to try them (app/teams/post_offices.py).
     One row per team, made on the first save. nodes: a list of
-    schemas.PostOffice. A member without a list of their own uses this one."""
+    schemas.PostOffice. A member without a list of their own uses this one.
+    stations: the team's own stations and where mail reaches each, a list of
+    schemas.TeamOwnStation."""
     __tablename__ = "team_post_offices"
 
     id = Column(Integer, primary_key=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
     nodes = Column(JSON, nullable=False, default=list)
+    stations = Column(JSON, nullable=False, default=list, server_default=text("'[]'"))
     updated_at = Column(UTCDateTime)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     version = Column(Integer, nullable=False, default=1)

@@ -110,7 +110,7 @@ async def team_sheet(db, team, access, settings):
     eocs = (await site_radio.eoc_radio(db, [team.id]))[team.id] if settings[site_radio.SHARE_SETTING] else None
     sheet = dict(
         team_id=team.id, team_name=team.name, leaders=leaders, agencies=agencies, nets=await _nets(db, team.id), eocs=eocs,
-        post_offices=await post_offices.nodes(db, team.id),
+        team_callsign=team.callsign, **await post_offices.lists(db, team.id),
         fields=S.CountySheetFields(**json.loads(row.fields)).model_dump() if row else S.CountySheetFields().model_dump(),
         confirmed_at=row.confirmed_at if row else None, version=row.version if row else 0)
     sheet["missing"] = _missing(sheet, leaders)
@@ -291,7 +291,8 @@ def county_lines(row, zone="UTC"):
     said = lambda value: value or NOT_STATED  # noqa: E731
     lines = [("County", row["name"])]
     if row["team_name"]:
-        lines.append(("Team", row["team_name"]))
+        callsign = row["sheet"] and row["sheet"]["team_callsign"]
+        lines.append(("Team", f"{row['team_name']} ({callsign})" if callsign else row["team_name"]))
     if row["source"] == "not_shared":
         return lines + [("Sheet", "The team doesn't share its county sheet")]
     if row["source"] == "section":
@@ -317,8 +318,10 @@ def county_lines(row, zone="UTC"):
             lines.append(("EOC radio", NOT_SHARED if sheet["eocs"] is None else NOT_STATED))
         for eoc in sheet["eocs"] or ():
             lines.append(("EOC radio", f"{eoc['name']}\n{site_radio.eoc_text(eoc, NOT_STATED)}"))
-    nodes = (row["section_fields"] if row["source"] == "section" else row["sheet"])["post_offices"]
-    lines.append(("Post offices", said(post_offices.text(nodes))))
+    mail = row["section_fields"] if row["source"] == "section" else row["sheet"]
+    if mail["stations"]:
+        lines.append(("Stations", post_offices.stations_text(mail["stations"])))
+    lines.append(("Post offices", said(post_offices.text(mail["post_offices"]))))
     lines += [(label, said(fields[key])) for key, label in FIELD_LABELS]
     return lines + [("Last confirmed", _confirmed(row, zone))]
 

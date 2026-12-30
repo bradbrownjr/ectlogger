@@ -4,7 +4,8 @@ import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import SheetFields from './SheetFields';
 import PostOfficeEditor from '../postOffices/PostOfficeEditor';
-import { postOfficeProblem } from '../../../utils/postOffices';
+import TeamStationEditor from '../postOffices/TeamStationEditor';
+import { postOfficeProblem, stationProblem } from '../../../utils/postOffices';
 import SiteRadioEditor, { SharesField } from '../SiteRadioEditor';
 import { countySheetApi, type SectionCountyRow, type SiteRadio, type SectionDirectory, type TeamSectionLinkResponse } from '../../../services/api';
 import { plural } from '../../../utils/teamHours';
@@ -38,11 +39,12 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
   const covered = teamId !== '';
   const savedNodes = row?.section_fields?.post_offices;
   const nodes = fields.post_offices ?? [];
+  const stations = fields.stations ?? [];
   const keepsOwn = listed && row?.source !== 'section';
 
   const save = () => void run('save', 'Could not save the county.', async () => {
     const data = { name: name.trim(), team_id: teamId === '' ? null : teamId, vacant,
-      fields: keepsOwn ? null : { ...fields, post_offices: covered ? savedNodes : nodes, eoc_radio: { ...fields.eoc_radio, lines: linesToSend(radio) } } };
+      fields: keepsOwn ? null : { ...fields, post_offices: covered ? savedNodes : nodes, stations: covered ? row?.section_fields?.stations : stations, eoc_radio: { ...fields.eoc_radio, lines: linesToSend(radio) } } };
     const { data: saved } = listed ? await countySheetApi.changeCounty(sectionId, row.id as number, { ...data, version: row.version as number })
       : await countySheetApi.addCounty(sectionId, data);
     onSaved(saved);
@@ -56,7 +58,7 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
 
   return (
     <MemberDialog title={listed ? 'Edit county' : 'Add a county'} action={listed ? 'Save' : 'Add'} maxWidth="sm" busy={Boolean(busy)} error={error}
-      disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio)) || (!covered && !keepsOwn && Boolean(postOfficeProblem(nodes)))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
+      disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio)) || (!covered && !keepsOwn && Boolean(postOfficeProblem(nodes) || stationProblem(stations)))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
       <TextField label="County" value={name} required autoFocus fullWidth onChange={(event) => setName(event.target.value)} slotProps={{
         htmlInput: { maxLength: 200 }
       }} />
@@ -73,7 +75,10 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
           htmlInput: { maxLength: max }
         }} />)}
         <SheetFields value={fields} onChange={setFields} />
-        {/* ========== THE SECTION'S POST OFFICES ========== */}
+        {/* ========== THE COUNTY'S STATIONS AND POST OFFICES ========== */}
+        <Typography variant="subtitle1" component="h3">Stations</Typography>
+        <TeamStationEditor stations={stations} disabled={Boolean(busy)}
+          onChange={(next) => setFields((now) => ({ ...now, stations: next }))} />
         <Typography variant="subtitle1" component="h3">Post offices</Typography>
         <PostOfficeEditor nodes={nodes} disabled={Boolean(busy)}
           onChange={(post_offices) => setFields((now) => ({ ...now, post_offices }))} />

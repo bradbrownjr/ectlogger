@@ -11,7 +11,7 @@ router = APIRouter()
 
 @router.get("/{team_id}/post-offices", response_model=S.TeamPostOfficesResponse)
 async def read_post_offices(team_id: int, db: Db, user: Viewer):
-    """The team's list, in the order to try it."""
+    """The team's stations, and its nodes in the order to try them."""
     team, access = await _team_for(db, team_id, user, A.may_see_radio_plans)
     result = await post_offices.read(db, team, access)
     await _support_read(db, access, user, team, "post offices", A.may_see_radio_plans)
@@ -20,7 +20,7 @@ async def read_post_offices(team_id: int, db: Db, user: Viewer):
 
 @router.put("/{team_id}/post-offices", response_model=S.TeamPostOfficesResponse)
 async def save_post_offices(team_id: int, data: S.TeamPostOfficesUpdate, db: Db, user: Viewer):
-    """Replace the list."""
+    """Replace the lists."""
     team, access = await _team_for(db, team_id, user, A.may_edit_radio_plans, write=True)
     await post_offices.save(db, team, user, data)
     result = await post_offices.read(db, team, access)

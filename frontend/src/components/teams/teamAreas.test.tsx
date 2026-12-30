@@ -16,7 +16,7 @@ const administrator: Partial<TeamActions> = { ...member, manage_grants: true, se
 const sectionAdmin: Partial<TeamActions> = { ...administrator, see_section_calendar: true, see_counties: true,
   see_section_meeting_attendance: true, see_section_capabilities: true };
 const team = (actions: Partial<TeamActions>, kind = 'team'): TeamDetail => ({
-  id: 3, name: 'Example County ARES', kind, region: null, country: null, discoverable: true,
+  id: 3, name: 'Example County ARES', callsign: null, kind, region: null, country: null, discoverable: true,
   programs: ['ares'], archived: false, description: null, actions: { ...noGrants, ...actions },
 });
 const deployments: CalloutList = { sees_all: true, callouts: [], may_open: true, timezone: 'UTC' };

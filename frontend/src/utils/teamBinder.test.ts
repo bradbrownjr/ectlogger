@@ -10,7 +10,7 @@ const records = (over: Partial<Record<keyof BinderRecords, unknown>> = {}) => ({
   plans: { plans: [
     { id: 3, archived: false, adopted: { id: 30, number: 2, name: 'Storm net' }, draft: null },
     { id: 4, archived: false, adopted: null, draft: { id: 40, number: 1, name: 'Unfinished' } }] },
-  postOffices: [],
+  postOffices: [], ownStations: [],
   library: { items: [
     { id: 5, kind: 'page', title: 'Activation', category: 'procedure', status: 'adopted', created_at: 'a', updated_at: null, edition: null, effective_on: null, review_on: null, adoption: null },
     { id: 6, kind: 'page', title: 'Draft page', category: 'procedure', status: 'draft', created_at: 'a' },
@@ -58,6 +58,9 @@ describe('binderParts', () => {
     expect(after[2]).toMatchObject({ key: 'post_offices', title: 'Post offices', section: 'radio_plans' });
     expect(JSON.stringify(after.filter(({ key }) => key !== 'post_offices'))).toBe(JSON.stringify(before));
     expect(keys(changesSince(copyParts(before), after).add)).toEqual(['post_offices']);
+    const station = { callsign: 'W1AW', use: '', winlink_address: '', packet_address: '' };
+    expect(binderParts(records({ ownStations: [station] })).map(({ key }) => key)).toContain('post_offices');
+    expect(keys(changesSince(copyParts(after), binderParts(records({ postOffices: [node], ownStations: [station] }))).replace)).toEqual(['post_offices']);
     const confirmed = binderParts(records({ postOffices: [{ ...node, no_internet_on: '2026-12-28' }] }));
     expect(keys(changesSince(copyParts(after), confirmed).replace)).toEqual(['post_offices']);
   });

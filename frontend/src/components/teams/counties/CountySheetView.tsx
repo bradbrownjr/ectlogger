@@ -3,7 +3,8 @@ import { Box, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import Sensitive from '../../shared/Sensitive';
 import PostOfficeView from '../postOffices/PostOfficeView';
-import { countyPostOffices } from '../../../utils/postOffices';
+import TeamStationView from '../postOffices/TeamStationView';
+import { countyPostOffices, countyStations } from '../../../utils/postOffices';
 import SiteRadioLines from '../SiteRadioLines';
 import type { SectionCountyRow, SiteRadio, TeamSectionPerson } from '../../../services/api';
 import { confirmedDay, isEc, NOT_SHARED, NOT_STATED, personLine, SECTION_FIELDS, SHEET_FIELDS } from '../../../utils/countySheets';
@@ -61,6 +62,7 @@ export default function CountySheetView({ row, printing = false }: { row: Sectio
   );
   const { sheet } = row;
   const nodes = countyPostOffices(row);
+  const stations = countyStations(row);
   const typed = sheet?.fields ?? row.section_fields;
   return <Box component="dl" sx={{ m: 0 }}>
     {/* ---------- From the team's roster, agencies and schedules ---------- */}
@@ -86,6 +88,7 @@ export default function CountySheetView({ row, printing = false }: { row: Sectio
     {typed && SHEET_FIELDS.map(({ key, label, link }) => <Line key={key} label={label}>
       {link && typed[key] ? <Link href={typed[key]} target="_blank" rel="noopener noreferrer">{typed[key]}</Link> : typed[key]}
     </Line>)}
+    {stations.length > 0 && <Line label="Stations"><TeamStationView stations={stations} printing={printing} /></Line>}
     {nodes.length > 0 && <Line label="Post offices"><PostOfficeView nodes={nodes} /></Line>}
     <Line label="Last confirmed">{row.confirmed_at ? confirmedDay(row.confirmed_at) : 'Not confirmed yet'}</Line>
   </Box>;

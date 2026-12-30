@@ -4,7 +4,7 @@ summary: One page per county for your section, with its EC, alternates, agencies
 kind: How-to
 audience: Team administrators and section leaders
 owner: KC1JMH
-revised: 2026-12-29
+revised: 2026-12-30
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/county-sheets/
@@ -35,6 +35,7 @@ Your team needs an active [link to its section](/docs/team-leads/setting-up-a-te
 | Supported agencies | The names on [Served agencies](/docs/team-leads/served-agencies/). The people there and their numbers are never included |
 | Nets on ECTLogger | The team's schedules. A **Team only** net is left out |
 | EOC radio | What works by radio at each EOC the team [supports](/docs/team-leads/locations/#what-works-by-radio), its last tests, its backup power, and whether it takes part in SHARES. Never its address, notes or equipment |
+| Stations | The team's [own stations](/docs/team-leads/post-offices/#list-your-teams-stations), with their Winlink and packet addresses |
 | Post offices | The team's [list of nodes](/docs/team-leads/post-offices/) for mail when the internet is down |
 | Other nets, repeaters, meetings, website and supported events | What you type under **Edit** |
 
@@ -50,7 +51,7 @@ Section leaders see **Counties** in the bar on the section team's page. A linked
 - **Sheet** opens the whole sheet. **Download PDF** makes a page to print.
 - **Spreadsheet** downloads a workbook with one line per county on the first tab and a tab for each county.
 
-Under **Post offices by county**, see where to leave Winlink and packet mail for each county, and [which counties share a node](/docs/team-leads/post-offices/#what-the-section-sees).
+Under **Post offices by county**, see each county's stations, where to leave Winlink and packet mail for it, and [which counties share a node](/docs/team-leads/post-offices/#what-the-section-sees).
 
 The files hold the contact details that people agreed to share with the section, so keep them with the section's leaders.
 

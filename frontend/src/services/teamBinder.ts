@@ -2,7 +2,7 @@ import api, {
   type TeamAgencyList, type TeamAssetList, type TeamCoverageData, type TeamLibraryItemDetail, type TeamLibraryList, type TeamLocationList,
   teamApi, type TeamMemberTraining, type TeamRosterResponse, type TeamStationResponse,
 } from './api';
-import type { PostOffice, TeamPostOfficeList } from './teamPostOffices';
+import type { PostOffice, TeamOwnStation, TeamPostOfficeList } from './teamPostOffices';
 import type { RadioPlanList } from './teamRadioPlans';
 import { antennaApi, type Antenna } from './teamSweeps';
 
@@ -41,6 +41,7 @@ export interface BinderRecords {
   roster: TeamRosterResponse;
   plans: RadioPlanList;
   postOffices: PostOffice[];
+  ownStations: TeamOwnStation[];
   library: TeamLibraryList;
   agencies: TeamAgencyList;
   locations: TeamLocationList;
@@ -66,7 +67,7 @@ export const teamBinderApi = {
     const read = <T>(path: string) => api.get<T>(`${root(teamId)}/${path}`, seenBy(kind)).then(({ data }) => data);
     const own = kind === 'own' && binder.may_print;
     const memberId = own ? binder.own_member_id : null;
-    const [roster, plans, library, agencies, locations, coverage, equipment, stations, training, antennas, postOffices] = await Promise.all([
+    const [roster, plans, library, agencies, locations, coverage, equipment, stations, training, antennas, mail] = await Promise.all([
       own && binder.may_read_training_status
         ? api.get<TeamRosterResponse>(`${root(teamId)}/roster`, { params: { training_needs: true } }).then(({ data }) => data)
         : read<TeamRosterResponse>('roster'), read<RadioPlanList>('radio-plans'), read<TeamLibraryList>('library'), read<TeamAgencyList>('agencies'),
@@ -77,9 +78,9 @@ export const teamBinderApi = {
         ? teamApi.memberTraining(teamId, memberId).then(({ data }) => data) : undefined,
       own && binder.may_read_antenna_systems
         ? antennaApi(teamId).list().then(({ data }) => data.items.filter((item) => item.actions.read_setup)) : undefined,
-      read<TeamPostOfficeList>('post-offices').then(({ nodes }) => nodes),
+      read<TeamPostOfficeList>('post-offices'),
     ]);
-    return { roster, plans, library, agencies, locations, coverage, equipment, stations, training, antennas, postOffices };
+    return { roster, plans, library, agencies, locations, coverage, equipment, stations, training, antennas, postOffices: mail.nodes, ownStations: mail.stations };
   },
   plans: (teamId: number) => api.get<RadioPlanList>(`${root(teamId)}/radio-plans`, seenBy('team')).then(({ data }) => data.plans),
   file: async (teamId: number, itemId: number, fileId: number, kind: BinderKind, remaining: number) => {

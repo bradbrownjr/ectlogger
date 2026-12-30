@@ -4,7 +4,7 @@ summary: Starting a team, the Setup steps and the decision log, the Getting star
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-30
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -91,7 +91,7 @@ The list shows only the steps still to do. The finished ones are one line, "Done
 
 Open the team and choose **Manage**, then **Team details**.
 
-Change the name, description, country, region and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
+Change the name, callsign, description, country, region and programs, then click **Save**. **Team callsign** is the team's or club's own. It shows beside the name on the team's page and in the Teams list, to anyone who can see the team there. List a station with a Winlink or packet address under [Post offices](/docs/team-leads/post-offices/#list-your-teams-stations). **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
 
 **Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. The section's leaders see nothing from the team until it's restored. If a deployment is still open, the confirmation names it. Close the deployment first if people are still answering. **Restore** on the same tab brings the team back.
 

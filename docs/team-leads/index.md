@@ -103,7 +103,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, importing and adopting a plan, its printed card, and its channels on the team's nets.
 
-**[Post offices](/docs/team-leads/post-offices/)** covers the nodes where a team leaves and picks up Winlink and packet mail when the internet is down.
+**[Post offices](/docs/team-leads/post-offices/)** covers the team's own stations and the nodes where a team leaves and picks up Winlink and packet mail when the internet is down.
 
 **[Deployments](/docs/team-leads/deployments/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
 
