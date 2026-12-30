@@ -14,7 +14,7 @@
 #      package this checkout is missing, runs check-all.sh, pushes.
 #   3. Pulls on production. If the update adds numbered migrations: backs
 #      up production's database, then runs only those, oldest first. If
-#      backend files changed: installs any package requirements.txt adds,
+#      backend files changed: installs the package versions in requirements-tested.txt,
 #      then runs scripts/upgrade_db.py when it says the database is behind
 #      the code's Alembic revisions (backing up first, once).
 #   4. If frontend files changed: builds in this checkout (never beta's, so
@@ -105,10 +105,10 @@ if [[ -n "$MIGRATIONS" ]]; then
   done
 fi
 
-if grep -qx 'backend/requirements.txt' <<<"$CHANGED"; then
+if grep -qE '^backend/requirements(-tested)?\.txt$' <<<"$CHANGED"; then
   step "Installing new Python packages on production"
-  remote "cd ~/ectlogger/backend && venv/bin/pip install -q -r requirements.txt" \
-    || fail "pip install -r requirements.txt on production. The backend was NOT restarted."
+  remote "cd ~/ectlogger/backend && venv/bin/pip freeze > venv/packages-before.txt && venv/bin/pip install -q -r requirements.txt -r requirements-tested.txt && venv/bin/pip check" \
+    || fail "installing the Python packages on production. The backend was NOT restarted. To go back: venv/bin/pip install --no-deps -r venv/packages-before.txt in ~/ectlogger/backend"
 fi
 if grep -q '^backend/' <<<"$CHANGED"; then
   step "Production's database schema"

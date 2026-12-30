@@ -46,7 +46,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   const action = useManagementMutation();
 
   // ---------- Loading, and again every half minute while it is open ----------
-  const seen = useRef<number>();
+  const seen = useRef<number | undefined>(undefined);
   const request = useRef(0);
   // An answer still on its way when the page closes or something newer is shown is dropped.
   const dropPending = useCallback(() => { request.current++; }, []);

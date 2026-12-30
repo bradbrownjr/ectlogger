@@ -1,12 +1,17 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Alert, Checkbox, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, MenuItem, Radio, RadioGroup, Stack, Switch,
+  Alert, Button, Checkbox, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, MenuItem, Radio, RadioGroup, Stack, Switch,
   TextField, Typography,
 } from '@mui/material';
 import type { TeamMemberCustomValue, TeamMemberResponse } from '../../services/api';
 import {
   DEPLOYMENT_LABELS, memberLabel, PARTICIPATION_LABELS, type ProfileKey,
 } from '../../utils/teams';
+import { teamContactsApi, type HamExtension, type PostOffice } from '../../services/teamContacts';
+import { emptyPostOffice } from '../../utils/teamContacts';
+import HamExtensionsEditor from './contacts/HamExtensionsEditor';
+import PostOfficeEditor from './contacts/PostOfficeEditor';
+import PostOfficeView from './contacts/PostOfficeView';
 import { progressText } from '../../utils/exercises';
 import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import type { SensitiveKind } from '../../utils/sensitiveFields';
@@ -40,11 +45,11 @@ export type MemberTabId = 'about' | 'contact' | 'participation' | 'stations' | '
 
 export function memberTabs(member: TeamMemberResponse) {
   const tabs: { id: MemberTabId; label: string }[] = [];
-  if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships', 'license_class', 'winlink_address'])
+  if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships', 'license_class', 'post_offices'])
     || Boolean(member.custom_fields?.length)) {
     tabs.push({ id: 'about', label: 'About' });
   }
-  if (present(member, ['email', 'phone_cell', 'phone_home', 'ok_to_text', 'ok_to_call', 'address', 'town', 'county',
+  if (present(member, ['email', 'phone_cell', 'phone_home', 'ok_to_text', 'ok_to_call', 'winlink_address', 'packet_address', 'ham_extensions', 'address', 'town', 'county',
     'share_with_team', 'share_with_section', 'background_check', 'background_check_on'])) {
     tabs.push({ id: 'contact', label: 'Contact and sharing' });
   }
@@ -99,10 +104,47 @@ function ChoiceField({ form, field, label, choices }: {
   return <MemberSelect label={label} choices={choices} value={value} disabled={form.busy} onChange={(event) => form.set(field, event.target.value)} />;
 }
 
+// ========== MEMBER POST OFFICES ==========
+function MemberPostOffices({ form, teamId }: { form: ProfileForm; teamId: number }) {
+  const own = form.value('post_offices') as PostOffice[] | null;
+  const editable = form.canEdit('post_offices');
+  const [inherited, setInherited] = useState<PostOffice[]>();
+  const [failed, setFailed] = useState(false);
+  const usesTeam = own === null;
+
+  useEffect(() => {
+    if (!usesTeam) return;
+    let active = true;
+    setInherited(undefined);
+    setFailed(false);
+    teamContactsApi.get(teamId).then(({ data }) => { if (active) setInherited(data.nodes); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [teamId, usesTeam]);
+
+  // An unused list takes no space on a read-only member record.
+  if (usesTeam && !editable && !inherited?.length) return null;
+  return <Full><Stack component="section" aria-label="Post offices and BBS nodes" spacing={1} sx={{ minWidth: 0 }}>
+    <Typography component="h2" variant="subtitle1">Post offices and BBS nodes</Typography>
+    {usesTeam ? <>
+      <Typography variant="body2">Uses the team&apos;s list</Typography>
+      {inherited && <PostOfficeView nodes={inherited} />}
+      {failed && <Typography variant="body2" sx={{ color: "text.secondary" }}>Could not load the team&apos;s list.</Typography>}
+    </> : editable ? <>
+      <PostOfficeEditor nodes={own} onChange={(nodes) => form.set('post_offices', nodes)} disabled={form.busy} />
+      {!own.length && <Typography variant="body2">Add a node or use the team&apos;s list.</Typography>}
+    </> : <PostOfficeView nodes={own} />}
+    {editable && <Button sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={form.busy}
+      onClick={() => form.set('post_offices', usesTeam ? [emptyPostOffice()] : null)}>
+      {usesTeam ? 'Keep a separate list' : "Use the team's list"}
+    </Button>}
+  </Stack></Full>;
+}
+
 // ========== ABOUT ==========
 // Name, callsigns, other teams, skills and the team's own fields. Stage, joined date, unit number
 // and titles are in the page header, not repeated here. Children render below: change requests.
-export function AboutTab({ form, children }: { form: ProfileForm; children?: ReactNode }) {
+export function AboutTab({ form, teamId, children }: { form: ProfileForm; teamId: number; children?: ReactNode }) {
   const { member } = form;
   const account = Boolean(member.has_account);
   return <Stack spacing={3}>
@@ -115,7 +157,7 @@ export function AboutTab({ form, children }: { form: ProfileForm; children?: Rea
       <TextValue form={form} field="callsign" label="Callsign" maxLength={50} editOnly />
       <TextValue form={form} field="gmrs_callsign" label="GMRS callsign" maxLength={50} />
       <TextValue form={form} field="license_class" label="License class" maxLength={40} />
-      <TextValue form={form} field="winlink_address" label="Winlink address" maxLength={100} />
+      {member.post_offices !== undefined && <MemberPostOffices key={`${teamId}:${member.id}`} form={form} teamId={teamId} />}
       <TextValue form={form} field="other_memberships" label="Other teams" multiline maxLength={2000} />
       <TextValue form={form} field="skills" label="Background skills" multiline maxLength={2000} />
     </FieldGrid>
@@ -225,6 +267,23 @@ function EmailField({ form }: { form: ProfileForm }) {
   </>;
 }
 
+// ---------- Phone systems run by hams ----------
+function MemberExtensions({ form }: { form: ProfileForm }) {
+  if (form.member.ham_extensions === undefined) return null;
+  const extensions = (form.value('ham_extensions') as HamExtension[] | null | undefined) ?? [];
+  if (!form.canEdit('ham_extensions')) {
+    return extensions.length ? <MemberFieldValue label="Ham radio phone extensions">
+      {extensions.map(({ service, extension }) => <Typography key={`${service}:${extension}`} component="span" variant="inherit" sx={{ display: 'block' }}>
+        {service}: <Sensitive kind="phone" value={extension} /></Typography>)}
+    </MemberFieldValue> : null;
+  }
+  return <Full><Stack component="section" aria-label="Ham radio phone extensions" spacing={1.5}>
+    <Typography variant="subtitle1" component="h2">Ham radio phone extensions</Typography>
+    <HamExtensionsEditor extensions={extensions} disabled={form.busy}
+      onChange={(next) => form.set('ham_extensions', next.length ? next : null)} />
+  </Stack></Full>;
+}
+
 export function ContactTab({ form, teamId, own, onBackgroundSent }: {
   form: ProfileForm;
   teamId: number;
@@ -244,6 +303,9 @@ export function ContactTab({ form, teamId, own, onBackgroundSent }: {
       <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} sensitive="phone" />
       <SwitchField form={form} field="ok_to_text" label="Okay to text" />
       <SwitchField form={form} field="ok_to_call" label="Okay to call" />
+      <TextValue form={form} field="winlink_address" label="Winlink address" maxLength={100} sensitive="email" />
+      <TextValue form={form} field="packet_address" label="Packet BBS address" maxLength={100} />
+      <MemberExtensions form={form} />
       <TextValue form={form} field="address" label="Street address" multiline maxLength={4000} sensitive="address" />
       <TextValue form={form} field="town" label="Town" maxLength={100} />
       <TextValue form={form} field="county" label="County" maxLength={100} />

@@ -7,6 +7,7 @@ import MemberDialog from '../MemberDialog';
 import TeamError from '../TeamError';
 import TeamProgramsField from '../TeamProgramsField';
 import CountryRegionFields from '../CountryRegionFields';
+import { isStationCallsign } from '../../../utils/teamContacts';
 import { countryValue } from '../../../utils/teamPlaces';
 import { formatReportShortDate } from '../../../utils/dateUtils';
 import DeleteTeamDialog from './DeleteTeamDialog';
@@ -15,7 +16,7 @@ import { useManagementMutation } from './managementRequests';
 
 function teamFields(team: TeamDetail) {
   return {
-    name: team.name, description: team.description ?? '', region: team.region ?? '',
+    name: team.name, callsign: team.callsign ?? '', description: team.description ?? '', region: team.region ?? '',
     country: team.country ?? '', programs: team.programs, discoverable: team.discoverable,
   };
 }
@@ -34,6 +35,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
   // What both confirmations say about callouts still open; empty when there are none.
   const [calloutNote, setCalloutNote] = useState('');
   const { busy, error, run, clearError } = useManagementMutation();
+  const badCallsign = Boolean(form.callsign.trim()) && !isStationCallsign(form.callsign);
   const dirty = Boolean(draft && JSON.stringify(form) !== JSON.stringify(teamFields(draft.base)));
 
   useEffect(() => {
@@ -57,11 +59,11 @@ export default function TeamDetailsTab({ team, onUpdate }: {
   function save(event: FormEvent) {
     event.preventDefault();
     const version = draft?.base.version;
-    if (!dirty || !form.name.trim() || version == null) return;
+    if (!dirty || !form.name.trim() || badCallsign || version == null) return;
     void run('save', 'Could not save the team.', async () => {
       const { data } = await teamApi.update(team.id, {
         ...form, version,
-        name: form.name.trim(), description: form.description.trim() || null,
+        name: form.name.trim(), callsign: form.callsign.trim() || null, description: form.description.trim() || null,
         region: form.region.trim() || null, country: countryValue(form.country),
       });
       onUpdate(data);
@@ -120,6 +122,11 @@ export default function TeamDetailsTab({ team, onUpdate }: {
             onChange={(event) => change('name', event.target.value)} slotProps={{
             htmlInput: { maxLength: 200 }
           }} />
+          <TextField label="Team callsign" value={form.callsign} disabled={Boolean(busy)} error={badCallsign}
+            helperText={badCallsign ? 'Enter a callsign such as W1AW.' : "Shown with the team's name to anyone who can see the team"}
+            onChange={(event) => change('callsign', event.target.value.toUpperCase())} slotProps={{
+            htmlInput: { maxLength: 20 }
+          }} />
           <TextField label="Description" value={form.description} multiline minRows={3} disabled={Boolean(busy)}
             onChange={(event) => change('description', event.target.value)} slotProps={{
             htmlInput: { maxLength: 4000 }
@@ -138,7 +145,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
             }}>People can find it and apply.</Typography>
           </Box>
         </Stack>
-        <ManagementFooter busy={busy === 'save'} dirty={dirty && !busy && Boolean(form.name.trim()) && team.version != null}
+        <ManagementFooter busy={busy === 'save'} dirty={dirty && !busy && !badCallsign && Boolean(form.name.trim()) && team.version != null}
           onDiscard={() => { setDraft(undefined); clearError(); setSaved(false); }} />
       </Box>
 

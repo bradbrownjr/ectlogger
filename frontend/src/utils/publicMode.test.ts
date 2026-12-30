@@ -14,7 +14,8 @@ export const ALLOWED: Record<string, string> = {
   'components/traffic/print/RadiogramPrintView.tsx': 'laid out off screen only to build the radiogram PDF, which must stay complete',
 };
 
-const FIELD = '(?:email|emails|phone|phone_[a-z_]+|[a-z_]+_phone|address|[a-z_]+_address|street|street_[a-z_]+|ip|ip_address|distribution_list|[a-z_]+_email)';
+// A packet address is only callsigns and an area, so it is shown.
+const FIELD = '(?:email|emails|phone|phone_[a-z_]+|[a-z_]+_phone|address|(?!packet_address\\b)[a-z_]+_address|street|street_[a-z_]+|ip|ip_address|distribution_list|[a-z_]+_email)';
 // A JSX child that is only a member access of one of those fields, such as
 // {user.email} or {site.address || ''}. Attributes (value={x.email}) and
 // template pieces do not match.
@@ -36,6 +37,8 @@ describe('Public mode coverage', () => {
     expect(rawContactFields('<input value={user.email} />')).toEqual([]);
     expect(rawContactFields('<Sensitive kind="email" value={user.email} />')).toEqual([]);
     expect(rawContactFields('<a onClick={() => setIp(event.ip)} />')).toEqual([]);
+    expect(rawContactFields('<p>{person.packet_address}</p>')).toEqual([]);
+    expect(rawContactFields('<p>{person.winlink_address}</p>')).not.toEqual([]);
   });
 
   it('shows no email, phone, address or IP outside <Sensitive>', () => {

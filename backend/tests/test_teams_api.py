@@ -143,21 +143,23 @@ async def test_discovery_create_edit_and_archive(client, db, owner, other):
     db.add(TeamMembership(team_id=existing.team_id, stage="historical", created_at=NOW))
     await db.commit()
 
-    edited = await _request(client, "PATCH", path, owner, {"version": team["version"], "discoverable": True, "country": None})
+    edited = await _request(client, "PATCH", path, owner, {"version": team["version"], "discoverable": True, "country": None, "callsign": "ws1ec"})
     assert edited.status_code == 200 and edited.json()["version"] == team["version"] + 1
     stale = await _request(client, "PATCH", path, owner, {"version": team["version"], "name": "Stale"})
     assert stale.status_code == 409
     assert stale.json()["detail"] == "Someone else changed this. Reload to see their change."
     for viewer in (None, other):
         public = (await _request(client, "GET", path, viewer)).json()
-        assert set(public) == {"id", "name", "kind", "description", "region", "country", "programs",
+        assert set(public) == {"id", "name", "callsign", "kind", "description", "region", "country", "programs",
                                "discoverable", "archived", "actions"}
+        assert public["callsign"] == "WS1EC"  # on a public team's page and in the list
         assert public["country"] is None and public["actions"]["apply"] == (viewer is not None)
         assert not public["actions"]["see_members_view"]
         listing = (await _request(client, "GET", "", viewer)).json()
         assert listing["my_teams"] == []
         assert [row["id"] for row in listing["other_teams"]] == [team_id]
         assert listing["other_teams"][0]["member_count"] == 2
+        assert listing["other_teams"][0]["callsign"] == "WS1EC"
 
     version = edited.json()["version"]
     archived = await _request(client, "POST", path + "/archive", owner, {"version": version})
@@ -170,7 +172,7 @@ async def test_discovery_create_edit_and_archive(client, db, owner, other):
 
     history = (await db.scalars(select(TeamHistory).where(TeamHistory.team_id == team_id).order_by(TeamHistory.id))).all()
     assert [row.action for row in history] == ["team.created", "team.updated", "team.archived", "team.restored"]
-    assert json.loads(history[1].details) == {"changes": {"discoverable": [False, True], "country": ["CA", None]}}
+    assert json.loads(history[1].details) == {"changes": {"discoverable": [False, True], "country": ["CA", None], "callsign": [None, "WS1EC"]}}
     events = (await db.scalars(select(AuditEvent).where(AuditEvent.target_id == team_id).order_by(AuditEvent.id))).all()
     assert [row.action for row in events] == ["team.created", "team.archived", "team.restored"]
 

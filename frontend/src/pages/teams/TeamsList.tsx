@@ -13,7 +13,7 @@ import SortByAlphaIcon from '@mui/icons-material/SortByAlpha';
 import CardActionButton from '../../components/CardActionButton';
 import TitleLink from '../../components/shared/TitleLink';
 import StartTeamDialog from '../../components/teams/StartTeamDialog';
-import { ProgramChips, TeamAvatar } from '../../components/teams/TeamIdentity';
+import { ProgramChips, TeamAvatar, TeamCallsign } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import { teamApi, type TeamList, type TeamListItem } from '../../services/api';
@@ -40,7 +40,7 @@ function TeamCard({ team }: { team: TeamListItem & { stage?: string } }) {
             <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
               <Typography variant="subtitle1" component="h3" sx={{
                 fontWeight: "medium"
-              }}><TitleLink to={path}>{team.name}</TitleLink></Typography>
+              }}><TitleLink to={path}>{team.name}</TitleLink><TeamCallsign callsign={team.callsign} /></Typography>
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>{[team.region, team.country].filter(Boolean).join(', ')}</Typography>

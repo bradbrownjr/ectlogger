@@ -1031,14 +1031,14 @@ const NetReport: React.FC = () => {
                 </Box>
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
-                    <Pie
+                    <Pie isAnimationActive={false}
                       data={statusData}
                       cx="50%"
                       cy="45%"
                       outerRadius={60}
                       fill="#8884d8"
                       dataKey="value"
-                      label={({ percent }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
+                      label={({ percent = 0 }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
                       labelLine={{ stroke: '#666', strokeWidth: 1 }}
                     >
                       {statusData.map((_, index) => (
@@ -1047,7 +1047,7 @@ const NetReport: React.FC = () => {
                     </Pie>
                     <Legend verticalAlign="bottom" height={36} />
                     <RechartsTooltip
-                      formatter={(value: number, name: string) => [value, name]}
+                      formatter={(value, name) => [value, name]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -1105,9 +1105,9 @@ const NetReport: React.FC = () => {
                       label={{ value: 'Check-ins', angle: -90, position: 'insideLeft', offset: 12, style: { fontSize: 10 } }}
                     />
                     <RechartsTooltip
-                      formatter={(value: number) => [value, `check-ins in ${binSize}m`]}
+                      formatter={(value) => [value, `check-ins in ${binSize}m`]}
                     />
-                    <Area
+                    <Area isAnimationActive={false}
                       type="basis"
                       dataKey="count"
                       stroke={reportAccent}
@@ -1148,7 +1148,7 @@ const NetReport: React.FC = () => {
                     <XAxis type="number" />
                     <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 11 }} />
                     <RechartsTooltip />
-                    <Bar dataKey="count" fill={reportAccent} radius={[0, 4, 4, 0]} />
+                    <Bar isAnimationActive={false} dataKey="count" fill={reportAccent} radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Paper>
@@ -1847,8 +1847,8 @@ const NetReport: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                   <XAxis type="number" allowDecimals={false} />
                   <YAxis dataKey="name" type="category" width={180} tick={{ fontSize: 12 }} />
-                  <RechartsTooltip formatter={(v: number) => [`${v} vote${v !== 1 ? 's' : ''}`, 'Votes']} />
-                  <Bar dataKey="count" fill={theme.palette.primary.main} radius={[0, 4, 4, 0]}>
+                  <RechartsTooltip formatter={(v) => [`${v} vote${v !== 1 ? 's' : ''}`, 'Votes']} />
+                  <Bar isAnimationActive={false} dataKey="count" fill={theme.palette.primary.main} radius={[0, 4, 4, 0]}>
                     {pollResults.map((_, index) => (
                       <Cell key={`poll-cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
@@ -2043,8 +2043,8 @@ const NetReport: React.FC = () => {
           {expandedCard === 'status' && statusData.length > 0 && (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={statusData} cx="50%" cy="45%" outerRadius="35%" dataKey="value"
-                  label={({ percent }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
+                <Pie isAnimationActive={false} data={statusData} cx="50%" cy="45%" outerRadius="35%" dataKey="value"
+                  label={({ percent = 0 }) => percent > 0.04 ? `${(percent * 100).toFixed(0)}%` : ''}
                   labelLine={{ stroke: '#666', strokeWidth: 1 }}
                 >
                   {statusData.map((_, index) => (
@@ -2052,7 +2052,7 @@ const NetReport: React.FC = () => {
                   ))}
                 </Pie>
                 <Legend />
-                <RechartsTooltip formatter={(value: number, name: string) => [value, name]} />
+                <RechartsTooltip formatter={(value, name) => [value, name]} />
               </PieChart>
             </ResponsiveContainer>
           )}
@@ -2072,8 +2072,8 @@ const NetReport: React.FC = () => {
                   interval={Math.max(0, Math.floor(timelineData.length / 12) - 1)} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 13 }}
                   label={{ value: 'Check-ins', angle: -90, position: 'insideLeft', offset: 12, style: { fontSize: 13 } }} />
-                <RechartsTooltip formatter={(value: number) => [value, `check-ins in ${binSize}m`]} />
-                <Area type="basis" dataKey="count" stroke={reportAccent} strokeWidth={2.5}
+                <RechartsTooltip formatter={(value) => [value, `check-ins in ${binSize}m`]} />
+                <Area isAnimationActive={false} type="basis" dataKey="count" stroke={reportAccent} strokeWidth={2.5}
                   fill="url(#reportExpandedGradient)" dot={false} activeDot={{ r: 6 }} />
               </AreaChart>
             </ResponsiveContainer>
@@ -2087,7 +2087,7 @@ const NetReport: React.FC = () => {
                 <XAxis type="number" tick={{ fontSize: 13 }} />
                 <YAxis dataKey="name" type="category" width={160} tick={{ fontSize: 13 }} />
                 <RechartsTooltip />
-                <Bar dataKey="count" fill={reportAccent} radius={[0, 4, 4, 0]} />
+                <Bar isAnimationActive={false} dataKey="count" fill={reportAccent} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

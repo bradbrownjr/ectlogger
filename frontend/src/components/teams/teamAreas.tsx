@@ -23,6 +23,7 @@ import HistoryIcon from '@mui/icons-material/History';
 import PodcastsIcon from '@mui/icons-material/Podcasts';
 import StormIcon from '@mui/icons-material/Storm';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
+import ContactPhoneOutlinedIcon from '@mui/icons-material/ContactPhoneOutlined';
 import type { TeamDetail } from '../../services/api';
 import type { CalloutList } from '../../services/teamCallouts';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, openActionsTileText, rosterTileText } from '../../utils/teamHome';
@@ -95,6 +96,7 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
     ] },
     { label: 'Reference', icon: <LibraryBooksIcon />, menu: [
       area('library', 'Library', <LibraryBooksIcon />, summaries.library ?? libraryTileText(undefined)),
+      a.see_members_view && area('contacts', 'Contacts', <ContactPhoneOutlinedIcon />, 'Stations, members and post offices'),
       a.see_members_view && area('agencies', 'Agencies', <AccountBalanceOutlinedIcon />, summaries.agencies ?? agenciesTileText(undefined)),
       a.see_members_view && area('binder', 'Binder', <PrintOutlinedIcon />),
     ] },

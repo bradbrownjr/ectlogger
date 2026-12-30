@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-29
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -184,9 +184,9 @@ If your team set a review period, the line also says when your record is due for
 
 ## Who sees your contact details
 
-By default, other teammates see only your name, callsign, titles and unit number. Your email, phone numbers and the okay-to-text and okay-to-call choices stay private. Two switches under **Sharing**, both off until you turn them on, change that:
+By default, other teammates see only your name, callsign, titles and unit number. Your email, phone numbers, Winlink and packet addresses, ham radio phone extensions and the okay-to-text and okay-to-call choices stay private. Two switches under **Sharing**, both off until you turn them on, change that:
 
-- **Share my contact details with the team** shows them to the team's other trainees, active members and reserves, on the Roster page and in the directory download.
+- **Share my contact details with the team** shows them to the team's other trainees, active members and reserves on the Contacts page. Your email and phone numbers are also on the Roster page and in the directory download.
 - **Share my contact details with the section** shows them to the leaders of a section team your team reports to. Leaders get your name, callsign and titles anyway, if your team chose to share them. See [Setting up a team](/docs/team-leads/setting-up-a-team/#link-to-a-section-team).
 
 Neither switch affects the team's own leads. Its administrators, and roster managers over your part of the team, see your whole record whatever you share, and they alone can read the staff note on it and the reason recorded if you leave the team. Nobody outside the team sees your record. A lead who changes a sharing choice for you has to confirm that you asked, and the record says so.
@@ -326,6 +326,12 @@ On the team's page, **Reference**, then **Agencies**, opens the agencies your te
 ## Your team's radio plan
 
 On the team's page, **Radio**, then **Radio plans**, opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
+
+## Reach your team
+
+On the team's page, **Reference**, then **Contacts**, lists your team's stations and members, with the email, phone, Winlink, packet BBS and ham radio phone numbers they share. It also lists the post offices and BBS nodes where your team leaves mail when the internet is down, in the order to try them. If you check different ones, keep your own list on the **About** tab of your record. See [Contacts](/docs/team-leads/contacts/).
+
+Add your own Winlink address, packet BBS address (such as `W1AW@W1AW.#AREA.CT.USA.NOAM`) and extensions on the **Contact and sharing** tab of your record. For an extension on a phone system run by hams, such as Hams Over IP, click **Add an extension**. List every one you have, up to 10.
 
 ## Your team's open actions
 

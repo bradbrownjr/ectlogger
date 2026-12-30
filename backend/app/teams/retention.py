@@ -54,7 +54,8 @@ RETENTION_ACTOR = "ECTLogger"
 
 # The profile columns that hold a former member's contact details. Cleared to
 # null; the member's sharing choices are not contact details and stay.
-CONTACT_COLUMNS = ("email", "phone_cell", "phone_home", "ok_to_text", "ok_to_call", "address", "town", "county", "winlink_address")
+CONTACT_COLUMNS = ("email", "phone_cell", "phone_home", "ok_to_text", "ok_to_call", "address", "town", "county", "winlink_address",
+                   "packet_address", "ham_extensions", "post_offices")
 
 
 def has_contact_details(membership, profile) -> bool:

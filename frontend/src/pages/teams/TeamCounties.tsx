@@ -10,6 +10,7 @@ import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import ReportFooter from '../../components/report/ReportFooter';
 import ReportPaper from '../../components/report/ReportPaper';
 import BackArrow from '../../components/teams/BackArrow';
+import CountyContacts from '../../components/teams/counties/CountyContacts';
 import CountyDialog from '../../components/teams/counties/CountyDialog';
 import CountySheetView from '../../components/teams/counties/CountySheetView';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
@@ -165,6 +166,8 @@ function CountiesPage({ sectionId }: { sectionId: number }) {
             </Stack>}
         </>}
       </Paper>}
+
+      <CountyContacts rows={all} />
 
       {/* ========== FLOATING ACTION BUTTON: add a county ========== */}
       {data?.may_edit && <Tooltip title="Add a county"><Fab color="primary" aria-label="Add a county" sx={{ position: 'fixed', bottom: 16, right: 16 }}

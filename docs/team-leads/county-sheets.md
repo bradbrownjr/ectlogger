@@ -4,7 +4,7 @@ summary: One page per county for your section, with its EC, alternates, agencies
 kind: How-to
 audience: Team administrators and section leaders
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-30
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/county-sheets/
@@ -31,10 +31,12 @@ Your team needs an active [link to its section](/docs/team-leads/setting-up-a-te
 |---|---|
 | EC and alternates | Members with a current title. The county's EC is listed first, however the title is written, such as "EC", "Emergency Coordinator (EC)" or "Acting EC". Anyone else with a title is listed as an alternate |
 | License class and Winlink address | The **License class** and **Winlink address** on that member's record |
-| Email, phone and Winlink address | Shown only for a person who turned on **Share my contact details with the section** |
+| Email, phone, Winlink and packet addresses, and own post offices | Shown only for a person who turned on **Share my contact details with the section** |
 | Supported agencies | The names on [Served agencies](/docs/team-leads/served-agencies/). The people there and their numbers are never included |
 | Nets on ECTLogger | The team's schedules. A **Team only** net is left out |
 | EOC radio | What works by radio at each EOC the team [supports](/docs/team-leads/locations/#what-works-by-radio), its last tests, its backup power, and whether it takes part in SHARES. Never its address, notes or equipment |
+| Stations | The team's [own stations and desks](/docs/team-leads/contacts/#list-your-teams-stations), with how to reach each one |
+| Post offices | The team's [list of nodes](/docs/team-leads/contacts/#post-offices-and-bbs-nodes) for mail when the internet is down |
 | Other nets, repeaters, meetings, website and supported events | What you type under **Edit** |
 
 A line with nothing in it reads **Not stated**. Confirm the sheet again at least once a year: after 12 months the section sees that it is out of date.
@@ -48,6 +50,8 @@ Section leaders see **Counties** in the bar on the section team's page. A linked
 - Each county shows its EC, what isn't stated yet, and when it was last confirmed.
 - **Sheet** opens the whole sheet. **Download PDF** makes a page to print.
 - **Spreadsheet** downloads a workbook with one line per county on the first tab and a tab for each county.
+
+Under **Contacts by county**, see each county's stations, where to leave Winlink and packet mail for it, and [which counties share a node](/docs/team-leads/contacts/#what-the-section-sees).
 
 The files hold the contact details that people agreed to share with the section, so keep them with the section's leaders.
 

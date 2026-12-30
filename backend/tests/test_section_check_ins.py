@@ -197,6 +197,11 @@ async def test_text_and_spreadsheet(client, w, held):
     assert text.status_code == 200 and text.text.isascii()
     assert "York County: 2 (KC1AAA)" in text.text and "No check-ins: Waldo County" in text.text
     assert "Counties heard: 2 of 3" in text.text
+    # The totals by kind, and -R after a station that was remote.
+    totals = (await call(client, "GET", f"/{w.section}/net-check-ins", w.lead)).json()
+    member = sum(line["kinds"]["member"] for line in totals["lines"])
+    assert f"  Team member: {member}\r\n" in text.text and "KC1BBB-R" in text.text and "KC1AAA-R" not in text.text
+    assert "-R: remote on at least one of these nets." in text.text
     sheet = (await call(client, "GET", f"/{w.section}/net-check-ins.csv", w.lead)).text
     assert "Red Cross,1,1,1,0,0,1,0,0,0,KC1CCC" in sheet
 

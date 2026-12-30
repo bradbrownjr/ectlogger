@@ -70,6 +70,7 @@ export const PAGE_TITLES: readonly PageTitle[] = [
   { path: '/teams/:teamId/equipment/:assetId/ownership/:eventId/letter', title: 'Donation letter' },
   { path: '/teams/:teamId/agencies', title: 'Agencies' },
   { path: '/teams/:teamId/radio-plans', title: 'Radio plans' },
+  { path: '/teams/:teamId/contacts', title: 'Contacts' },
   { path: '/teams/:teamId/radio-plans/new', title: 'New radio plan' },
   { path: '/teams/:teamId/radio-plans/:planId', title: 'Radio plan', named: true },
   { path: '/teams/:teamId/radio-plans/:planId/edit', title: 'Edit radio plan' },

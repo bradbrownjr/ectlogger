@@ -4,7 +4,7 @@ summary: Bringing a roster kept in a spreadsheet into a team, starting from the 
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-29
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-your-roster-spreadsheet/
@@ -66,6 +66,7 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Skills | Skills or background | Text |
 | License class | The person's FCC license class | Text, such as General |
 | Winlink address | The person's Winlink address | Text |
+| Packet address | The person's packet BBS address, such as `W1AW@W1AW.#AREA.CT.USA.NOAM` | Text |
 | Other memberships | Other teams or groups the person belongs to | Text |
 | Background check | Where the member's background check stands | Not started, Sent, Submitted, Approved or Unknown. The older answers still work: Yes is read as Approved and No as Not started |
 | Background check sent | When the team gave the member the form | A date |

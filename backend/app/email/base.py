@@ -252,8 +252,8 @@ def html_to_text(html: str) -> str:
 # Remote stylesheets are never fetched: our emails have none, and an inliner
 # that dials out from a send path is a risk with no use.
 _INLINER = css_inline.CSSInliner(
-    keep_style_tags=True,
-    load_remote_stylesheets=False,
+    keep_uninlined_css="all",
+    link_tags="remove",
     minify_css=True,
 )
 

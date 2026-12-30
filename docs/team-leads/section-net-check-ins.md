@@ -4,7 +4,7 @@ summary: Record which county each station checks in for on a section's net, then
 kind: How-to
 audience: Section leaders, net control
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-29
 review_by: 2027-12-27
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/section-net-check-ins/
@@ -41,7 +41,7 @@ Open the section and choose **Net check-ins** in the team bar. It starts with th
 
 If a station's county changes during a net, its last answer on that net counts. Counties with no check-ins are named under the table. Demo nets are never counted.
 
-**Copy as text** puts a short plain-text summary on the clipboard to paste into a Winlink message or an email. **Download as CSV** saves the table.
+**Copy as text** puts a short plain-text summary on the clipboard to paste into a Winlink message or an email. It has the totals for agencies, team members, independent support stations and general check-ins. **-R** after a callsign means the station was remote. **Download as CSV** saves the table.
 
 ## What a county team sees
 

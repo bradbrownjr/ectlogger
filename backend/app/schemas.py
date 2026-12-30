@@ -1,6 +1,6 @@
 from pydantic import AwareDatetime as AnyAwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union, get_args
-from pydantic import AfterValidator, StringConstraints
+from pydantic import AfterValidator, PlainSerializer, StringConstraints
 from datetime import date, datetime, time, timedelta, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
 from app.auth import validate_password_strength
@@ -4440,6 +4440,8 @@ def _team_country(value: str) -> str:
     return value
 
 
+# A station's callsign as it is given on the air: WS1EC, WS1EC/HF.
+StationCallsign = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, max_length=20, pattern=r"^[A-Za-z0-9]{3,10}(/[A-Za-z0-9]{1,8})*$")]
 TeamCountry = Annotated[str, Field(pattern=r"^[A-Z]{2}$", min_length=2, max_length=2), AfterValidator(_team_country)]
 # What a member or staff write about themselves, a record or a team.
 TeamLongText = Annotated[str, Field(max_length=4000)]
@@ -4488,6 +4490,7 @@ class TeamClearContact(TeamVersion):
 class TeamUpdate(BaseModel):
     version: int = Field(ge=1, strict=True)
     name: TeamName = Field(default_factory=str)
+    callsign: StationCallsign | None = None
     description: TeamLongText | None = None
     region: TeamRegion | None = None
     country: TeamCountry | None = None
@@ -4514,6 +4517,7 @@ class TeamLinkedActivity(BaseModel):
 
 
 class TeamOverview(TeamIdentity):
+    callsign: str | None
     kind: str
     region: str | None
     country: str | None
@@ -4746,13 +4750,148 @@ class TeamSectionContact(BaseModel):
     ok_to_call: bool | None
 
 
+# ========== CONTACTS (app/teams/contacts.py) ==========
+# A node that holds Winlink or packet mail for pickup with no internet.
+
+def _packet_address(value: str) -> str:
+    """CALL@BBS, with the area parts after the BBS if given
+    (addressee@BBS.#area.state.country.continent)."""
+    value = re.sub(r"\s+", "", value).upper()
+    if value and not re.fullmatch(r"[A-Z0-9]+(-\d{1,2})?@[A-Z0-9]+(-\d{1,2})?(\.#?[A-Z0-9]+)*", value):
+        raise ValueError("Enter a packet address such as W1AW@W1AW.#AREA.CT.USA.NOAM.")
+    return value
+
+
+PacketAddress = Annotated[str, StringConstraints(max_length=100), AfterValidator(_packet_address)]
+# Kept as text in the stored list, so a saved list and a new one compare equal.
+PostOfficeDay = Annotated[date, PlainSerializer(lambda day: day.isoformat(), return_type=str)]
+PostOfficeText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+class PostOffice(BaseModel):
+    """kind: winlink holds what is left there until it is collected from the
+    same node; pickup is a station in Winlink's radio-only network, which other
+    gateways relay to; bbs is a packet mailbox. no_internet_on: the day
+    someone confirmed it holds mail with no internet, None while unconfirmed."""
+    model_config = {"extra": "forbid"}
+    callsign: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9/]{3,10}(-\d{1,2})?$")]
+    kind: Literal["winlink", "pickup", "bbs"]
+    reach: PostOfficeText = ""   # frequency and mode
+    place: PostOfficeText = ""
+    check: PostOfficeText = ""   # when mail there is checked
+    no_internet_on: PostOfficeDay | None = None
+    no_internet_by: PostOfficeText = ""
+    tested_on: PostOfficeDay | None = None
+
+
+def _no_repeats(nodes: list[PostOffice]) -> list[PostOffice]:
+    if len({(node.callsign, node.kind) for node in nodes}) != len(nodes):
+        raise ValueError("A node is on the list twice.")
+    return nodes
+
+
+PostOffices = Annotated[list[PostOffice], Field(max_length=10), AfterValidator(_no_repeats)]
+
+
+class HamExtension(BaseModel):
+    """An extension on a phone system run by hams, which the public phone
+    network doesn't reach. extension: as dialed inside that service."""
+    model_config = {"extra": "forbid"}
+    service: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    extension: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9*#+.-]{1,20}$")]
+
+
+def _extensions_once(extensions: list[HamExtension]) -> list[HamExtension]:
+    if len({(one.service.casefold(), one.extension.casefold()) for one in extensions}) != len(extensions):
+        raise ValueError("An extension is on the list twice.")
+    return extensions
+
+
+HamExtensions = Annotated[list[HamExtension], Field(max_length=10), AfterValidator(_extensions_once)]
+StationName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
+
+class TeamStationDesk(BaseModel):
+    """One position at a station, such as the HF desk. What is blank is the
+    station's own."""
+    model_config = {"extra": "forbid"}
+    name: Annotated[StationName, StringConstraints(min_length=1)]
+    callsign: StationCallsign | Literal[""] = ""
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    winlink_address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    packet_address: PacketAddress = ""
+    extensions: HamExtensions = Field(default_factory=list)
+
+
+def _desks_once(desks: list[TeamStationDesk]) -> list[TeamStationDesk]:
+    if len({desk.name.casefold() for desk in desks}) != len(desks):
+        raise ValueError("Give each desk its own name.")
+    return desks
+
+
+class TeamOwnStation(TeamStationDesk):
+    """A station of the team's own, such as the EOC's radio room, and how to
+    reach it. Never a password: anyone on the team reads this. Two stations can
+    share a callsign, so a name tells them apart."""
+    name: StationName = ""
+    callsign: StationCallsign
+    use: PostOfficeText = ""     # where it is, or when it is on the air
+    email: EmailStr | Literal[""] = ""
+    desks: Annotated[list[TeamStationDesk], Field(max_length=10), AfterValidator(_desks_once)] = Field(default_factory=list)
+
+
+def _stations_once(stations: list[TeamOwnStation]) -> list[TeamOwnStation]:
+    if len({(station.name or station.callsign).casefold() for station in stations}) != len(stations):
+        raise ValueError("Give each station its own name.")
+    return stations
+
+
+TeamOwnStations = Annotated[list[TeamOwnStation], Field(max_length=10), AfterValidator(_stations_once)]
+
+
+class TeamContactsUpdate(BaseModel):
+    """version is 0 for a list nobody has saved yet. stations: left as they
+    are when not sent."""
+    version: int = Field(ge=0, strict=True)
+    nodes: PostOffices
+    stations: TeamOwnStations | None = None
+
+
+class TeamContactsResponse(BaseModel):
+    version: int
+    nodes: list[PostOffice]
+    stations: list[TeamOwnStation]
+    updated_at: datetime | None
+    may_edit: bool
+
+
+class TeamMemberContact(BaseModel):
+    """Everything but the name, callsign and titles is None unless the member
+    shares their contact details with the team."""
+    id: int
+    name: str | None
+    callsign: str | None
+    titles: list[str]
+    shared: bool
+    email: str | None = None
+    phone_cell: str | None = None
+    phone_home: str | None = None
+    ok_to_text: bool | None = None
+    ok_to_call: bool | None = None
+    winlink_address: str | None = None
+    packet_address: str | None = None
+    ham_extensions: list[HamExtension] | None = None
+
+
 class TeamSectionPerson(BaseModel):
     name: str | None
     callsign: str | None
     titles: list[str]
-    # Leaders only. The Winlink address only with their contact details.
+    # Leaders only. The mail addresses and nodes only with their contact details.
     license_class: str | None = None
     winlink_address: str | None = None
+    packet_address: str | None = None
+    post_offices: list[PostOffice] | None = None
     contact: TeamSectionContact | None = None
 
 
@@ -4980,6 +5119,10 @@ class TeamProfileUpdate(BaseModel):
     other_memberships: TeamLongText | None = None
     license_class: str | None = Field(None, max_length=40)
     winlink_address: str | None = Field(None, max_length=100)
+    packet_address: PacketAddress | None = None
+    ham_extensions: Annotated[HamExtensions | None, AfterValidator(lambda extensions: extensions or None)] = None
+    # null or an empty list goes back to the team's list.
+    post_offices: Annotated[PostOffices | None, AfterValidator(lambda nodes: nodes or None)] = None
     # The step, and each step's date (background_check_on is the approved
     # date); Checked by is one of the team's served agencies. Who may set which
     # is access.py (BACKGROUND, may_mark_background_submitted).
@@ -5947,6 +6090,9 @@ class TeamMemberResponse(BaseModel):
     other_memberships: str | None = None
     license_class: str | None = None
     winlink_address: str | None = None
+    packet_address: str | None = None
+    ham_extensions: list[HamExtension] | None = None
+    post_offices: list[PostOffice] | None = None  # null: the team's list
     background_check: str | None = None
     background_check_on: date | None = None
     background_check_sent_on: date | None = None
@@ -10487,6 +10633,8 @@ class SectionCountyFields(CountySheetFields):
     alternate: CountyLine = ""
     contact: CountyLine = ""
     agencies: CountyText = ""
+    post_offices: PostOffices = Field(default_factory=list)
+    stations: TeamOwnStations = Field(default_factory=list)
 
 
 class CountySheetUpdate(BaseModel):
@@ -10511,6 +10659,9 @@ class CountySheetBase(BaseModel):
     nets: list[CountySheetNet]
     eocs: list[CountyEoc] | None  # null: the team doesn't share what its EOC can work
     fields: CountySheetFields
+    team_callsign: str | None
+    stations: list[TeamOwnStation]
+    post_offices: list[PostOffice]
     confirmed_at: datetime | None
     missing: list[str]
     version: int

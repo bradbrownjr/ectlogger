@@ -29,7 +29,7 @@ PART = {"key": "roster", "title": "Roster and contacts", "digest": "0a1b"}
 # Everything frontend/src/services/teamBinder.ts reads. The last group is
 # tested with a successful own-copy read and the handout's narrower view.
 READS = {
-    "lists": ("roster", "library", "agencies", "locations", "radio-plans", "assets", "coverage"),
+    "lists": ("roster", "library", "agencies", "locations", "radio-plans", "contacts", "assets", "coverage"),
     "item": "library/{item_id}",
     "file": "library/{item_id}/files/{file_id}",
     "stations": "members/{membership_id}",

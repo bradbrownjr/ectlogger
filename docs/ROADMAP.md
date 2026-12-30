@@ -22,6 +22,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
 | [More for Teams](#team-management-module) | A draft SOP from what your team has decided, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
+| [Run a net with the team callsign](#run-a-net-with-the-team-callsign) | Run a net as your team's station while signed in as yourself, with both callsigns on the log. | Designing | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
@@ -100,6 +101,19 @@ M1A-8 is Opus because two organizations that didn't choose each other meet throu
 | M6-5 | After-action observations and corrective actions that close only on evidence | Sonnet | think | 5.12 (after-action) |
 
 **A package is done when** its exit test passes and is named in the commit, its tests exist under `backend/tests/`, the docs are updated, and any assumption about existing rows has been run against real data (`.github/copilot-instructions.md`). A phase that crosses a privacy boundary ends with a gate that tries to break it.
+
+### Run a Net with the Team Callsign
+
+**Goal:** a team member running a net on a team's schedule can operate as one of the team's stations, such as W1AW or W1AW/HF, without signing in to a shared account.
+
+- [ ] **Operate as** on a net linked to a team: the person's own callsign, or one from the team's stations list (Team > Reference > Contacts). A schedule can set the default.
+- [ ] The net, check-in list, chat, report, closing email, ICS-309 and ICS-214 show the station with its operator: "W1AW, operator K1ABC".
+- [ ] The net counts in the operator's own statistics, and permissions still come from their account.
+- [ ] Several operators can each use a different station on one net.
+
+**Design questions to resolve:** what happens to accounts made to stand in for a station, and to past nets credited to them; whether an operator can change stations partway through; what a check-in under the team's callsign links to.
+
+**Docs:** Net control ("Running a net"), Net managers (schedule settings), Team leads ("Contacts").
 
 ### Public Service Event Support
 

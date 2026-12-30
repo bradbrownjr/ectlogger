@@ -2200,6 +2200,7 @@ class Team(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(200), nullable=False)
+    callsign = Column(String(20), nullable=True)  # the team or club's own, shown wherever the team is listed
     description = Column(Text, nullable=True)
     kind = Column(String(20), nullable=False, default="team")  # constants.TEAM_KINDS
     country = Column(String(2), nullable=True)  # ISO 3166-1 alpha-2: "US", "CA"
@@ -2317,6 +2318,13 @@ class TeamMemberProfile(Base):
     other_memberships = Column(Text, nullable=True)
     license_class = Column(String(40))  # as the member says it: "General", "Amateur Extra"
     winlink_address = Column(String(100))
+    packet_address = Column(String(100))  # home BBS address: W1AW@W1AW.#AREA.CT.USA.NOAM
+    # Phone systems run by hams (Hams Over IP and others): a list of
+    # schemas.HamExtension.
+    ham_extensions = Column(JSON(none_as_null=True))
+    # Where this member leaves and picks up mail with no internet: a list of
+    # schemas.PostOffice in order. None: the team's list (TeamPostOffices).
+    post_offices = Column(JSON(none_as_null=True))
     # External attendees (5.19). Their agency title is not a team appointment.
     guest_agency = Column(String(200))
     guest_title = Column(String(200))
@@ -3475,6 +3483,24 @@ class TeamOpenAction(Base):
     closed_how = Column(Text)
     retest_on = Column(Date)
     retest_result = Column(Text)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamPostOffices(Base):
+    """The nodes a team leaves and picks up Winlink and packet mail on when
+    the internet is down, in the order to try them (app/teams/contacts.py).
+    One row per team, made on the first save. nodes: a list of
+    schemas.PostOffice. A member without a list of their own uses this one.
+    stations: the team's own stations and how to reach each, a list of
+    schemas.TeamOwnStation. The Contacts page shows both."""
+    __tablename__ = "team_post_offices"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    nodes = Column(JSON, nullable=False, default=list)
+    stations = Column(JSON, nullable=False, default=list, server_default=text("'[]'"))
+    updated_at = Column(UTCDateTime)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     version = Column(Integer, nullable=False, default=1)
 
 

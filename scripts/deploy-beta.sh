@@ -9,7 +9,7 @@
 #   1. checks out and pulls the branch
 #   2. if the update adds numbered migrations: backs up the database, then
 #      runs only those, oldest first (they stop at 111; Alembic follows)
-#   3. if backend files changed: installs any package requirements.txt adds,
+#   3. if backend files changed: installs the package versions in requirements-tested.txt,
 #      then asks scripts/upgrade_db.py whether the database is behind the
 #      code's Alembic revisions; if so, backs up (once) and upgrades
 #   4. restarts the backend if backend files or migrations changed
@@ -63,9 +63,9 @@ if [[ -n "$MIGRATIONS" ]]; then
 fi
 
 # ---- Python packages, then Alembic revisions ----
-if grep -qx 'backend/requirements.txt' <<<"$CHANGED"; then
+if grep -qE '^backend/requirements(-tested)?\.txt$' <<<"$CHANGED"; then
   step "Installing new Python packages"
-  (cd backend && venv/bin/pip install -q -r requirements.txt) || fail "pip install -r requirements.txt"
+  (cd backend && venv/bin/pip install -q -r requirements.txt -r requirements-tested.txt && venv/bin/pip check) || fail "installing the Python packages"
 fi
 if grep -q '^backend/' <<<"$CHANGED"; then
   step "Database schema"

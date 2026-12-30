@@ -12,6 +12,8 @@ import MemberTraining from '../../components/teams/MemberTraining';
 import MemberRequests from '../../components/teams/MemberRequests';
 import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
 import MemberStations from '../../components/teams/MemberStations';
+import { extensionProblem, postOfficeProblem } from '../../utils/teamContacts';
+import type { HamExtension, PostOffice } from '../../services/teamContacts';
 import { AboutTab, ContactTab, memberTabs, ParticipationTab, type ProfileForm } from '../../components/teams/MemberTabs';
 import TeamError from '../../components/teams/TeamError';
 import TeamTabs from '../../components/teams/TeamTabs';
@@ -197,7 +199,11 @@ function MemberProfilePage() {
   const profileChanged = changed.length > 0 || customChanged.length > 0;
   const staffChanged = Object.keys(staffDraft).length > 0;
   const staffBlocked = member != null && membershipIncomplete(member, staffDraft);
-  const canSave = (profileChanged || staffChanged) && !nameless && !staffBlocked && !(sharingChanged && form?.requestNeeded && !asked);
+  const ownNodes = draft.post_offices as PostOffice[] | null | undefined;
+  // An empty member list would save as the team default. Make that choice explicit.
+  const nodesBlocked = ownNodes != null && (!ownNodes.length || Boolean(postOfficeProblem(ownNodes)));
+  const extensionsBlocked = Boolean(extensionProblem((draft.ham_extensions as HamExtension[] | null | undefined) ?? []));
+  const canSave = !nodesBlocked && !extensionsBlocked && (profileChanged || staffChanged) && !nameless && !staffBlocked && !(sharingChanged && form?.requestNeeded && !asked);
   const editable = Boolean(member?.write_groups?.length) || Boolean(member?.custom_fields?.some((field) => field.editable))
     || Boolean(member?.actions.manage);
   const staffFields = member && {
@@ -216,7 +222,7 @@ function MemberProfilePage() {
   // it goes last). Each part's draft clears once it is saved, so after a failure Save retries only
   // what is left; a stale version on any of them shows the Reload message.
   const save = async () => {
-    if (!member || submitting.current) return;
+    if (!member || !canSave || submitting.current) return;
     submitting.current = true;
     setSaving(true); setSaveError(''); setSaved(false);
     let current = member;
@@ -302,7 +308,7 @@ function MemberProfilePage() {
         }}>No details are shared with you.</Typography></Paper>}
         {tabId && <TeamTabs label="Member sections" tabs={tabs} value={tabId} onChange={setTab}>
           {/* ========== ABOUT ========== */}
-          {tabId === 'about' && <AboutTab form={form}>
+          {tabId === 'about' && <AboutTab form={form} teamId={tid}>
             {/* What the team issued, read-only, for whoever reads it here but can't change it (the member
                 on their own record). Staff over the record change items on the Staff tab. */}
             {!member.actions.issued_items && member.issued_items && <IssuedItemsList items={member.issued_items} />}

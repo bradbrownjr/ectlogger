@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
 import { activitiesTileText } from '../../utils/teamHome';
 import PageToolbar from '../shared/PageToolbar';
-import { ProgramChips } from './TeamIdentity';
+import { ProgramChips, TeamCallsign } from './TeamIdentity';
 import { isCurrentArea, teamAreaAt, teamAreas } from './teamAreas';
 import { TeamWorkspaceContext } from './teamWorkspaceContext';
 import { useTeamAreaData } from './useTeamAreaData';
@@ -27,7 +27,7 @@ function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
 }) {
   const [team, setTeam] = useState<TeamDetail>();
   const [error, setError] = useState<unknown>();
-  const pending = useRef<Promise<{ data: TeamDetail }>>();
+  const pending = useRef<Promise<{ data: TeamDetail }> | undefined>(undefined);
   const shown = useRef(false);
   const updateTeam = useCallback((detail: TeamDetail) => {
     shown.current = true;
@@ -89,7 +89,7 @@ function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
     <TeamWorkspaceContext.Provider value={{ team, error, readTeam, updateTeam, boards, plans, plansError, locations, callouts: summaries.callouts, reloadCallouts, reloadActivities, hasBar }}>
       {hasBar && team && <Box component="header" sx={{ displayPrint: 'none' }}>
         <Box sx={{ px: { xs: 1.5, sm: 2 }, py: overview ? 1.5 : 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
-          <Typography component={overview ? 'h1' : 'p'} variant={overview ? 'h5' : 'h6'} sx={{ overflowWrap: 'anywhere' }}>{team.name}</Typography>
+          <Typography component={overview ? 'h1' : 'p'} variant={overview ? 'h5' : 'h6'} sx={{ overflowWrap: 'anywhere' }}>{team.name}<TeamCallsign callsign={team.callsign} /></Typography>
           {/* An area page has the name alone, so its own title and contents stay near the top. */}
           {overview && (team.description || region || team.section) && <Typography
             variant="body2"

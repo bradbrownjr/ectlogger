@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Box, ButtonBase, Chip, Link, TextField, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import GavelIcon from '@mui/icons-material/Gavel';
@@ -13,7 +13,7 @@ import { recordDate } from '../MemberFields';
 // What a published source says about the setting beside it. Information only: nothing on the page may
 // depend on a hint.
 
-const LOOK: Record<HintStrength, { icon: JSX.Element; color: 'warning' | 'info' | 'success' | 'default' }> = {
+const LOOK: Record<HintStrength, { icon: ReactElement; color: 'warning' | 'info' | 'success' | 'default' }> = {
   requirement: { icon: <GavelIcon />, color: 'warning' },
   recommendation: { icon: <ThumbUpOutlinedIcon />, color: 'info' },
   delegated: { icon: <GroupsIcon />, color: 'success' },

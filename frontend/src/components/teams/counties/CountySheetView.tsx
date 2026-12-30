@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { Box, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import Sensitive from '../../shared/Sensitive';
+import PostOfficeView from '../contacts/PostOfficeView';
+import TeamStationView from '../contacts/TeamStationView';
+import { countyPostOffices, countyStations } from '../../../utils/teamContacts';
 import SiteRadioLines from '../SiteRadioLines';
 import type { SectionCountyRow, SiteRadio, TeamSectionPerson } from '../../../services/api';
 import { confirmedDay, isEc, NOT_SHARED, NOT_STATED, personLine, SECTION_FIELDS, SHEET_FIELDS } from '../../../utils/countySheets';
@@ -32,6 +35,8 @@ function Leader({ person, printing }: { person: TeamSectionPerson; printing: boo
       : <>Email, phone and Winlink: {NOT_SHARED.toLowerCase()}{'\n'}</>}
     License: {person.license_class || NOT_STATED.toLowerCase()}
     {contact && <>{'\n'}Winlink: {person.winlink_address || NOT_STATED.toLowerCase()}</>}
+    {contact && person.packet_address && <>{'\n'}Packet address: {person.packet_address}</>}
+    {contact && Boolean(person.post_offices?.length) && <>{'\n'}Own post offices<PostOfficeView nodes={person.post_offices ?? []} /></>}
   </Line>;
 }
 
@@ -56,6 +61,8 @@ export default function CountySheetView({ row, printing = false }: { row: Sectio
     }}>This team doesn&apos;t share its county sheet.</Typography>
   );
   const { sheet } = row;
+  const nodes = countyPostOffices(row);
+  const stations = countyStations(row);
   const typed = sheet?.fields ?? row.section_fields;
   return <Box component="dl" sx={{ m: 0 }}>
     {/* ---------- From the team's roster, agencies and schedules ---------- */}
@@ -81,6 +88,8 @@ export default function CountySheetView({ row, printing = false }: { row: Sectio
     {typed && SHEET_FIELDS.map(({ key, label, link }) => <Line key={key} label={label}>
       {link && typed[key] ? <Link href={typed[key]} target="_blank" rel="noopener noreferrer">{typed[key]}</Link> : typed[key]}
     </Line>)}
+    {stations.length > 0 && <Line label="Stations"><TeamStationView stations={stations} printing={printing} /></Line>}
+    {nodes.length > 0 && <Line label="Post offices"><PostOfficeView nodes={nodes} /></Line>}
     <Line label="Last confirmed">{row.confirmed_at ? confirmedDay(row.confirmed_at) : 'Not confirmed yet'}</Line>
   </Box>;
 }

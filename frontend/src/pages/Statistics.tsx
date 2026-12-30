@@ -558,7 +558,7 @@ const Statistics: React.FC = () => {
                     border: `1px solid ${theme.palette.divider}`,
                   }}
                 />
-                <Area
+                <Area isAnimationActive={false}
                   type="monotone"
                   dataKey="value"
                   name={activeChart.tab}

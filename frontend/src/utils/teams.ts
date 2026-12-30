@@ -65,6 +65,7 @@ export const MEMBER_FIELD_GROUPS = {
   phone_home: 'contact',
   ok_to_text: 'contact',
   ok_to_call: 'contact',
+  ham_extensions: 'contact',
   address: 'address',
   town: 'address',
   county: 'address',
@@ -77,6 +78,8 @@ export const MEMBER_FIELD_GROUPS = {
   other_memberships: 'skills',
   license_class: 'skills',
   winlink_address: 'skills',
+  packet_address: 'skills',
+  post_offices: 'skills',
   background_check: 'background',
   background_check_on: 'background',
   background_check_sent_on: 'background',
@@ -507,7 +510,7 @@ export function applicationSectionChips(sections: TeamApplicationSummary['sectio
 
 // ========== TEAM MANAGEMENT ==========
 const MANAGEMENT_TABS = [
-  { id: 'team', label: 'Team details', about: 'Name, description, region, programs and whether the team is listed.', actions: ['edit_team'] },
+  { id: 'team', label: 'Team details', about: 'Name, callsign, description, region, programs and whether the team is listed.', actions: ['edit_team'] },
   { id: 'units', label: 'Units', about: 'Districts, towns or groups inside the team.', actions: ['manage_units'] },
   { id: 'permissions', label: 'Permissions', about: 'Who can manage the team, the roster, the library and equipment.', actions: ['manage_grants'] },
   { id: 'settings', label: 'Settings', about: 'Time zone, activities, record reviews and reminder emails.', actions: ['change_settings'] },

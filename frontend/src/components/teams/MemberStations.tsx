@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import {
   Box, Button, CardActions, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton,
   ListItemText, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
@@ -339,7 +339,7 @@ function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory
   const repair = needsRepairText(station);
   const shared = sharedTexts(station);
   const line = (label: string, value: string) => <Typography variant="body2"><strong>{label}:</strong> {value}</Typography>;
-  const icon = (test: TeamStationTest, label: string, child: JSX.Element, onClick: () => void, color?: 'error') =>
+  const icon = (test: TeamStationTest, label: string, child: ReactElement, onClick: () => void, color?: 'error') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${testLine(test, recordDate)}`} color={color} disabled={busy}
       onClick={onClick} sx={{ minWidth: 44, minHeight: 44 }}>{child}</IconButton></span></Tooltip>;
   return (
