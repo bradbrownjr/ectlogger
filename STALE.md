@@ -40,3 +40,47 @@ self-hosted instances and stored backups to catch up). Then delete
 
 **Added:** 2026-12-06, branch `feature/alembic`.
 
+## Leftover test files in /tmp
+
+**What:** on the development machine only, nothing in this repo:
+
+- `/tmp/ect-*`, `/tmp/ectlogger-*` and `/tmp/ectreview.*`: test builds, logs,
+  screenshots, PDFs and test databases, about 15,000 files. The biggest are
+  `ect-toolbar-check`, `ect-v3-tests-*` and `ect-team-check.*`.
+- `/tmp/claude-1000/s/015320164842/scratchpad`: two Python environments (`pv`, `av`) and
+  `txreview-b`, about 17,000 files.
+- `/tmp/claude-1000/s/645932473536/scratchpad/v2`: about 16,000 files.
+- `/tmp/claude-1000/s/610251653348/scratchpad` and `/tmp/claude-1000/s/880292140854/scratchpad`:
+  about 7,500 files.
+
+**Why it still exists:** left by earlier work sessions and found on 2026-12-30, after
+`/tmp` ran out of room for more files. Nobody has checked the contents in full.
+
+**Before removing:** follow "Housekeeping" in the global `CLAUDE.md`. Look inside
+each folder for unsaved work and anything worth keeping, check that no program or
+open session uses it, and ask Brad about anything unclear.
+
+**Remove when:** now, once those checks pass. Delete this entry when none of the paths
+above exist. The system also deletes `/tmp` files that go unused for 10 days, so some
+may already be gone.
+
+**Added:** 2026-12-30.
+
+## Finished worktrees from feature/teams
+
+**What:** 67 `ectlogger-*` worktrees beside this repo, whose branches are merged into
+`feature/teams`. List them with
+`git branch --merged feature/teams --format='%(worktreepath) %(refname:short)'`.
+
+**Why it still exists:** each one was kept after its branch was merged. The session-start
+report only counts work that has reached main, so it doesn't list most of these.
+
+**Before removing:** run `git status` in each one. A merged branch can still hold edits
+that were never committed; if there are any, stop and ask Brad. Then use
+`git worktree remove` and `git branch -d`. Most `node_modules` folders in them are links
+to a shared copy, so leave what the links point to.
+
+**Remove when:** now, once those checks pass. Delete this entry when that command lists
+only `feature/teams` and branches still being worked on.
+
+**Added:** 2026-12-30.
