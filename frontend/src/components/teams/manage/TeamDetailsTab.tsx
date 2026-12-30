@@ -7,7 +7,7 @@ import MemberDialog from '../MemberDialog';
 import TeamError from '../TeamError';
 import TeamProgramsField from '../TeamProgramsField';
 import CountryRegionFields from '../CountryRegionFields';
-import { isStationCallsign } from '../../../utils/postOffices';
+import { isStationCallsign } from '../../../utils/teamContacts';
 import { countryValue } from '../../../utils/teamPlaces';
 import { formatReportShortDate } from '../../../utils/dateUtils';
 import DeleteTeamDialog from './DeleteTeamDialog';

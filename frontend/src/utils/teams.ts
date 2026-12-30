@@ -65,6 +65,7 @@ export const MEMBER_FIELD_GROUPS = {
   phone_home: 'contact',
   ok_to_text: 'contact',
   ok_to_call: 'contact',
+  ham_extensions: 'contact',
   address: 'address',
   town: 'address',
   county: 'address',

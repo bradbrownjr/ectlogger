@@ -12,8 +12,8 @@ import MemberTraining from '../../components/teams/MemberTraining';
 import MemberRequests from '../../components/teams/MemberRequests';
 import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
 import MemberStations from '../../components/teams/MemberStations';
-import { postOfficeProblem } from '../../utils/postOffices';
-import type { PostOffice } from '../../services/teamPostOffices';
+import { extensionProblem, postOfficeProblem } from '../../utils/teamContacts';
+import type { HamExtension, PostOffice } from '../../services/teamContacts';
 import { AboutTab, ContactTab, memberTabs, ParticipationTab, type ProfileForm } from '../../components/teams/MemberTabs';
 import TeamError from '../../components/teams/TeamError';
 import TeamTabs from '../../components/teams/TeamTabs';
@@ -202,7 +202,8 @@ function MemberProfilePage() {
   const ownNodes = draft.post_offices as PostOffice[] | null | undefined;
   // An empty member list would save as the team default. Make that choice explicit.
   const nodesBlocked = ownNodes != null && (!ownNodes.length || Boolean(postOfficeProblem(ownNodes)));
-  const canSave = !nodesBlocked && (profileChanged || staffChanged) && !nameless && !staffBlocked && !(sharingChanged && form?.requestNeeded && !asked);
+  const extensionsBlocked = Boolean(extensionProblem((draft.ham_extensions as HamExtension[] | null | undefined) ?? []));
+  const canSave = !nodesBlocked && !extensionsBlocked && (profileChanged || staffChanged) && !nameless && !staffBlocked && !(sharingChanged && form?.requestNeeded && !asked);
   const editable = Boolean(member?.write_groups?.length) || Boolean(member?.custom_fields?.some((field) => field.editable))
     || Boolean(member?.actions.manage);
   const staffFields = member && {

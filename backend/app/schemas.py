@@ -4750,7 +4750,7 @@ class TeamSectionContact(BaseModel):
     ok_to_call: bool | None
 
 
-# ========== POST OFFICES (app/teams/post_offices.py) ==========
+# ========== CONTACTS (app/teams/contacts.py) ==========
 # A node that holds Winlink or packet mail for pickup with no internet.
 
 def _packet_address(value: str) -> str:
@@ -4793,26 +4793,63 @@ def _no_repeats(nodes: list[PostOffice]) -> list[PostOffice]:
 PostOffices = Annotated[list[PostOffice], Field(max_length=10), AfterValidator(_no_repeats)]
 
 
-class TeamOwnStation(BaseModel):
-    """A station of the team's own, such as the EOC's radio room, and where
-    mail for it goes. Never a password: anyone on the team reads this."""
+class HamExtension(BaseModel):
+    """An extension on a phone system run by hams, which the public phone
+    network doesn't reach. extension: as dialed inside that service."""
     model_config = {"extra": "forbid"}
-    callsign: StationCallsign
-    use: PostOfficeText = ""     # where it is, or when it is on the air
+    service: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    extension: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9*#+.-]{1,20}$")]
+
+
+def _extensions_once(extensions: list[HamExtension]) -> list[HamExtension]:
+    if len({(one.service.casefold(), one.extension.casefold()) for one in extensions}) != len(extensions):
+        raise ValueError("An extension is on the list twice.")
+    return extensions
+
+
+HamExtensions = Annotated[list[HamExtension], Field(max_length=10), AfterValidator(_extensions_once)]
+StationName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
+
+class TeamStationDesk(BaseModel):
+    """One position at a station, such as the HF desk. What is blank is the
+    station's own."""
+    model_config = {"extra": "forbid"}
+    name: Annotated[StationName, StringConstraints(min_length=1)]
+    callsign: StationCallsign | Literal[""] = ""
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     winlink_address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
     packet_address: PacketAddress = ""
+    extensions: HamExtensions = Field(default_factory=list)
+
+
+def _desks_once(desks: list[TeamStationDesk]) -> list[TeamStationDesk]:
+    if len({desk.name.casefold() for desk in desks}) != len(desks):
+        raise ValueError("Give each desk its own name.")
+    return desks
+
+
+class TeamOwnStation(TeamStationDesk):
+    """A station of the team's own, such as the EOC's radio room, and how to
+    reach it. Never a password: anyone on the team reads this. Two stations can
+    share a callsign, so a name tells them apart."""
+    name: StationName = ""
+    callsign: StationCallsign
+    use: PostOfficeText = ""     # where it is, or when it is on the air
+    email: EmailStr | Literal[""] = ""
+    desks: Annotated[list[TeamStationDesk], Field(max_length=10), AfterValidator(_desks_once)] = Field(default_factory=list)
 
 
 def _stations_once(stations: list[TeamOwnStation]) -> list[TeamOwnStation]:
-    if len({station.callsign for station in stations}) != len(stations):
-        raise ValueError("A station is on the list twice.")
+    if len({(station.name or station.callsign).casefold() for station in stations}) != len(stations):
+        raise ValueError("Give each station its own name.")
     return stations
 
 
 TeamOwnStations = Annotated[list[TeamOwnStation], Field(max_length=10), AfterValidator(_stations_once)]
 
 
-class TeamPostOfficesUpdate(BaseModel):
+class TeamContactsUpdate(BaseModel):
     """version is 0 for a list nobody has saved yet. stations: left as they
     are when not sent."""
     version: int = Field(ge=0, strict=True)
@@ -4820,12 +4857,30 @@ class TeamPostOfficesUpdate(BaseModel):
     stations: TeamOwnStations | None = None
 
 
-class TeamPostOfficesResponse(BaseModel):
+class TeamContactsResponse(BaseModel):
     version: int
     nodes: list[PostOffice]
     stations: list[TeamOwnStation]
     updated_at: datetime | None
     may_edit: bool
+
+
+class TeamMemberContact(BaseModel):
+    """Everything but the name, callsign and titles is None unless the member
+    shares their contact details with the team."""
+    id: int
+    name: str | None
+    callsign: str | None
+    titles: list[str]
+    shared: bool
+    email: str | None = None
+    phone_cell: str | None = None
+    phone_home: str | None = None
+    ok_to_text: bool | None = None
+    ok_to_call: bool | None = None
+    winlink_address: str | None = None
+    packet_address: str | None = None
+    ham_extensions: list[HamExtension] | None = None
 
 
 class TeamSectionPerson(BaseModel):
@@ -5065,6 +5120,7 @@ class TeamProfileUpdate(BaseModel):
     license_class: str | None = Field(None, max_length=40)
     winlink_address: str | None = Field(None, max_length=100)
     packet_address: PacketAddress | None = None
+    ham_extensions: Annotated[HamExtensions | None, AfterValidator(lambda extensions: extensions or None)] = None
     # null or an empty list goes back to the team's list.
     post_offices: Annotated[PostOffices | None, AfterValidator(lambda nodes: nodes or None)] = None
     # The step, and each step's date (background_check_on is the approved
@@ -6035,6 +6091,7 @@ class TeamMemberResponse(BaseModel):
     license_class: str | None = None
     winlink_address: str | None = None
     packet_address: str | None = None
+    ham_extensions: list[HamExtension] | None = None
     post_offices: list[PostOffice] | None = None  # null: the team's list
     background_check: str | None = None
     background_check_on: date | None = None

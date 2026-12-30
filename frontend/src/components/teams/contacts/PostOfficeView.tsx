@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
-import type { PostOffice } from '../../../services/teamPostOffices';
-import { POST_OFFICE_KINDS, postOfficeDetails, postOfficeStatus } from '../../../utils/postOffices';
+import type { PostOffice } from '../../../services/teamContacts';
+import { POST_OFFICE_KINDS, postOfficeDetails, postOfficeStatus } from '../../../utils/teamContacts';
 
 // ========== ORDER TO TRY THE NODES ==========
 // Spans also fit inside the county sheet's definition-list values. The words, not a color,

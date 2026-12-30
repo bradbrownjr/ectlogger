@@ -27,7 +27,7 @@ The first sheet is a cover with the contents. After it come:
 | Section | What it holds |
 |---|---|
 | Roster and contacts | Each member's name, callsign, title, phone numbers and email, as far as you can see them |
-| Radio plans | The card for each adopted plan, and the team's [stations and post offices](/docs/team-leads/post-offices/) if it has any |
+| Radio plans | The card for each adopted plan, and the team's [stations and post offices](/docs/team-leads/contacts/) if it has any |
 | Library | Adopted documents and uploaded PDFs, plus a sheet for other files and links |
 | Agencies | Who may activate the team, and each agency's contacts |
 | Locations and coverage | Each location, and whether it has reached an EOC by radio |

@@ -1,5 +1,9 @@
-"""Where a team leaves and picks up Winlink and packet mail when the internet
-is down.
+"""The Contacts page: how to reach the team's stations and members, and where
+to leave and pick up Winlink and packet mail when the internet is down.
+
+The members' part shows everyone the same thing, staff included: a member's
+details are there only while they share them with the team. Staff read the rest
+on the roster.
 
 Winlink normally moves mail through its servers on the internet. Without them,
 a message left on a node can be collected only from that node, or from the
@@ -8,9 +12,9 @@ which nodes the other side checks.
 
 - A team keeps one list, in the order to try it. A member uses it unless their
   own record holds a list (TeamMemberProfile.post_offices).
-- The team's own stations (the EOC's radio room) are listed with their Winlink
-  and packet addresses, since mail for the team may go to one of those and not
-  to a member.
+- The team's own stations (the EOC's radio room) are listed with their
+  addresses and numbers, since a message for the team may go to one of those
+  and not to a member. A station can list its desks.
 - Whether a node holds mail with no internet is up to its operator, so it is
   unconfirmed until someone writes down the day it was confirmed.
 - The section reads a team's list on its county sheet, while the team shares it.
@@ -23,7 +27,8 @@ from sqlalchemy import select
 from app.models import TeamPostOffices
 from app.teams import access as A
 from app.teams.history import record_team_history
-from app.teams.members import now
+from app.teams.members import _is_current, load_team_targets, now
+from app.teams.people import display_callsign, display_name
 
 KINDS = {"winlink": "Winlink post office", "pickup": "Winlink radio-only pickup station", "bbs": "Packet BBS"}
 
@@ -60,8 +65,28 @@ async def save(db, team, user, data):
     row.version += 1
     record_team_history(db, team.id, "team.post_offices_changed", user, details={
         "nodes": [node["callsign"] for node in after],
-        **({"stations": [station["callsign"] for station in stations]} if stations else {})})
+        **({"stations": [station["name"] or station["callsign"] for station in stations]} if stations else {})})
     await db.flush()
+
+
+MEMBER_DETAILS = ("phone_cell", "phone_home", "ok_to_text", "ok_to_call", "winlink_address", "packet_address", "ham_extensions")
+
+
+async def members(db, team_id) -> list[dict]:
+    """The team's teammates by last name, as a teammate may read them."""
+    found, today = [], now().date()
+    for membership, user, profile, target, appointments, _, _ in (await load_team_targets(db, team_id)).values():
+        groups = A.directory_groups(target)
+        if not groups:
+            continue
+        record = dict(id=membership.id, name=display_name(membership, user, profile),
+                      callsign=display_callsign(membership, user, profile),
+                      titles=[one.title for one in appointments if _is_current(one, today)], shared=A.CONTACT in groups)
+        if record["shared"]:
+            record["email"] = (user.email if user else None) if profile.email_mode == "account" else profile.email
+            record.update({field: getattr(profile, field) for field in MEMBER_DETAILS})
+        found.append(record)
+    return sorted(found, key=lambda record: ((record["name"] or "").rpartition(" ")[2].casefold(), (record["name"] or "").casefold(), record["id"]))
 
 
 def text(found) -> str:
@@ -84,7 +109,15 @@ def stations_text(found) -> str:
     lines = []
     for station in found or ():
         station = station if isinstance(station, dict) else station.model_dump()
-        parts = [station["callsign"], station["use"], station["winlink_address"] and f"Winlink {station['winlink_address']}",
-                 station["packet_address"] and f"packet {station['packet_address']}"]
-        lines.append(", ".join(part for part in parts if part))
+        lines.append(_reach_text(station))
+        lines += ["  " + _reach_text(desk) for desk in station.get("desks", ())]
     return "\n".join(lines)
+
+
+def _reach_text(place) -> str:
+    """One station or desk. A saved county sheet may predate some of the keys."""
+    name, callsign = place.get("name", ""), place["callsign"]
+    parts = [name, callsign if callsign not in name.upper().split() else "", place.get("use"), place.get("email"), place.get("phone"),
+             place["winlink_address"] and f"Winlink {place['winlink_address']}", place["packet_address"] and f"packet {place['packet_address']}",
+             *(f"{one['service']} {one['extension']}" for one in place.get("extensions", ()))]
+    return ", ".join(part for part in parts if part)

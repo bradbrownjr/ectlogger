@@ -2319,6 +2319,9 @@ class TeamMemberProfile(Base):
     license_class = Column(String(40))  # as the member says it: "General", "Amateur Extra"
     winlink_address = Column(String(100))
     packet_address = Column(String(100))  # home BBS address: W1AW@W1AW.#AREA.CT.USA.NOAM
+    # Phone systems run by hams (Hams Over IP and others): a list of
+    # schemas.HamExtension.
+    ham_extensions = Column(JSON(none_as_null=True))
     # Where this member leaves and picks up mail with no internet: a list of
     # schemas.PostOffice in order. None: the team's list (TeamPostOffices).
     post_offices = Column(JSON(none_as_null=True))
@@ -3485,11 +3488,11 @@ class TeamOpenAction(Base):
 
 class TeamPostOffices(Base):
     """The nodes a team leaves and picks up Winlink and packet mail on when
-    the internet is down, in the order to try them (app/teams/post_offices.py).
+    the internet is down, in the order to try them (app/teams/contacts.py).
     One row per team, made on the first save. nodes: a list of
     schemas.PostOffice. A member without a list of their own uses this one.
-    stations: the team's own stations and where mail reaches each, a list of
-    schemas.TeamOwnStation."""
+    stations: the team's own stations and how to reach each, a list of
+    schemas.TeamOwnStation. The Contacts page shows both."""
     __tablename__ = "team_post_offices"
 
     id = Column(Integer, primary_key=True)

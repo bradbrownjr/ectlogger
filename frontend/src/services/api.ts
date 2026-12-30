@@ -4,7 +4,7 @@ import { signInPathFromHere } from '../utils/redirectPath';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
-import type { PostOffice, TeamOwnStation } from './teamPostOffices';
+import type { HamExtension, PostOffice, TeamOwnStation } from './teamContacts';
 import type { SectionMeetingLine } from './sectionMeetings';
 import type { ExerciseCounty, ExerciseProgress } from './teamExercises';
 import type { CapabilityShare } from './sectionCapabilities';
@@ -1382,6 +1382,7 @@ export interface TeamProfileUpdate {
   license_class?: string | null;
   winlink_address?: string | null;
   packet_address?: string | null;
+  ham_extensions?: HamExtension[] | null;
   post_offices?: PostOffice[] | null;
   background_check?: TeamBackgroundCheckStep | null;
   /** The approved date. Each step keeps its own date (sent, submitted, approved). */
@@ -1817,6 +1818,7 @@ export interface TeamMemberResponse {
   license_class?: string | null;
   winlink_address?: string | null;
   packet_address?: string | null;
+  ham_extensions?: HamExtension[] | null;
   post_offices?: PostOffice[] | null;
   background_check?: TeamBackgroundCheckStep | null;
   background_check_on?: string | null;

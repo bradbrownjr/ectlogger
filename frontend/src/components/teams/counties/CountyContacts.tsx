@@ -2,21 +2,21 @@ import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, Tab
 import type { SectionCountyRow } from '../../../services/api';
 import { NOT_SHARED, NOT_STATED } from '../../../utils/countySheets';
 import { frozenCellTint, frozenTableProps, frozenTableSx } from '../../../utils/frozenTable';
-import { countyPostOffices, countyStations, sharedPostOffices } from '../../../utils/postOffices';
-import PostOfficeView from '../postOffices/PostOfficeView';
-import TeamStationView from '../postOffices/TeamStationView';
+import { countyPostOffices, countyStations, sharedPostOffices } from '../../../utils/teamContacts';
+import PostOfficeView from '../contacts/PostOfficeView';
+import TeamStationView from '../contacts/TeamStationView';
 
-// ========== POST OFFICES BY COUNTY ==========
+// ========== CONTACTS BY COUNTY ==========
 // Only the county's own shared list counts. Leaders' own lists stay on the sheet.
-export default function CountyPostOffices({ rows }: { rows: SectionCountyRow[] }) {
+export default function CountyContacts({ rows }: { rows: SectionCountyRow[] }) {
   const counties = rows.map((row) => ({ row, nodes: countyPostOffices(row), stations: countyStations(row) }));
   if (!counties.some(({ nodes, stations }) => nodes.length || stations.length)) return null;
   const shared = sharedPostOffices(counties);
-  return <Paper component="section" aria-labelledby="county-post-offices" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
-    <Typography id="county-post-offices" variant="h6" component="h2" sx={{ mb: 1 }}>Post offices by county</Typography>
+  return <Paper component="section" aria-labelledby="county-contacts" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
+    <Typography id="county-contacts" variant="h6" component="h2" sx={{ mb: 1 }}>Contacts by county</Typography>
     <TableContainer {...frozenTableProps} sx={(theme) => ({ ...frozenTableSx(theme), maxWidth: '100%' })}
-      tabIndex={0} role="region" aria-labelledby="county-post-offices">
-      <Table size="small" aria-labelledby="county-post-offices" sx={{
+      tabIndex={0} role="region" aria-labelledby="county-contacts">
+      <Table size="small" aria-labelledby="county-contacts" sx={{
         tableLayout: 'fixed', '& th, & td': { overflowWrap: 'anywhere', verticalAlign: 'top', px: { xs: 0.5, sm: 2 } },
       }}>
         <TableHead><TableRow>

@@ -2,7 +2,7 @@ import api, {
   type TeamAgencyList, type TeamAssetList, type TeamCoverageData, type TeamLibraryItemDetail, type TeamLibraryList, type TeamLocationList,
   teamApi, type TeamMemberTraining, type TeamRosterResponse, type TeamStationResponse,
 } from './api';
-import type { PostOffice, TeamOwnStation, TeamPostOfficeList } from './teamPostOffices';
+import type { PostOffice, TeamOwnStation, TeamContactLists } from './teamContacts';
 import type { RadioPlanList } from './teamRadioPlans';
 import { antennaApi, type Antenna } from './teamSweeps';
 
@@ -78,7 +78,7 @@ export const teamBinderApi = {
         ? teamApi.memberTraining(teamId, memberId).then(({ data }) => data) : undefined,
       own && binder.may_read_antenna_systems
         ? antennaApi(teamId).list().then(({ data }) => data.items.filter((item) => item.actions.read_setup)) : undefined,
-      read<TeamPostOfficeList>('post-offices'),
+      read<TeamContactLists>('contacts'),
     ]);
     return { roster, plans, library, agencies, locations, coverage, equipment, stations, training, antennas, postOffices: mail.nodes, ownStations: mail.stations };
   },

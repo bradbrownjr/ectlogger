@@ -1,6 +1,6 @@
 import type { TeamAgency, TeamLibraryItem, TeamLibraryFileSummary, TeamTrainingCourse } from '../services/api';
 import type { BinderCopyPart, BinderPaperSize, BinderRecords, BinderSection, PdfFallback, PdfFallbackReason, TeamBinder } from '../services/teamBinder';
-import type { PostOffice, TeamOwnStation } from '../services/teamPostOffices';
+import type { PostOffice, TeamOwnStation } from '../services/teamContacts';
 import type { RadioPlanVersion } from '../services/teamRadioPlans';
 import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading } from './teamAgencies';
 import { buildEquipmentTree, CONDITION_LABELS, flattenEquipment, makeModelLine, personLabel, placeText, STATUS_LABELS as ASSET_STATUS_LABELS } from './teamEquipment';
@@ -221,7 +221,7 @@ export function binderParts(records: BinderRecords): BinderPart[] {
     ...records.plans.plans.flatMap(({ id, archived, adopted }) => (adopted && !archived
       // An adopted version is never written again.
       ? [part('radio_plans', `radio_plan:${id}`, adopted.name, { type: 'plan', version: adopted }, [adopted.id, adopted.number])] : [])),
-    ...(nodes.length || stations.length ? [part('radio_plans', 'post_offices', 'Post offices', { type: 'post_offices', nodes, ...(stations.length ? { stations } : {}) })] : []),
+    ...(nodes.length || stations.length ? [part('radio_plans', 'post_offices', 'Team contacts and post offices', { type: 'post_offices', nodes, ...(stations.length ? { stations } : {}) })] : []),
     ...groupByCategory(library).flatMap((group) => group.items).flatMap((item) => {
       const facts = [item.updated_at ?? item.created_at, ...adoptionFacts(item.adoption, true), ...printedDetails(item)];
       const key = `library:${item.id}`;

@@ -1,6 +1,6 @@
 import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
-import type { PostOffice, PostOfficeKind } from '../../../services/teamPostOffices';
-import { emptyPostOffice, MAX_POST_OFFICES, movePostOffice, POST_OFFICE_KINDS, postOfficeProblem } from '../../../utils/postOffices';
+import type { PostOffice, PostOfficeKind } from '../../../services/teamContacts';
+import { emptyPostOffice, MAX_POST_OFFICES, movePostOffice, POST_OFFICE_KINDS, postOfficeProblem } from '../../../utils/teamContacts';
 
 const target = { minHeight: 44, minWidth: 44 };
 const textFields = [

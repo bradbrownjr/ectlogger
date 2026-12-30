@@ -100,7 +100,7 @@ const TeamOpenActions = teamsPage('TeamOpenActions');
 const TeamRadioPlan = teamsPage('TeamRadioPlan');
 const TeamRadioPlanEdit = teamsPage('TeamRadioPlanEdit');
 const TeamRadioPlans = teamsPage('TeamRadioPlans');
-const TeamPostOffices = teamsPage('TeamPostOffices');
+const TeamContacts = teamsPage('TeamContacts');
 const TeamCounties = teamsPage('TeamCounties');
 const SectionCalendar = teamsPage('SectionCalendar');
 const SectionReport = teamsPage('SectionReport');
@@ -440,7 +440,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/agencies" element={<TeamAgencies />} />
             {/* A team's radio plans: teammates read the adopted ones, team administrators and library editors change them. */}
             <Route path="/teams/:teamId/radio-plans" element={<TeamRadioPlans />} />
-            <Route path="/teams/:teamId/post-offices" element={<TeamPostOffices />} />
+            <Route path="/teams/:teamId/contacts" element={<TeamContacts />} />
             <Route path="/teams/:teamId/radio-plans/new" element={<TeamRadioPlanEdit />} />
             <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
             <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />

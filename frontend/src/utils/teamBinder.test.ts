@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BinderRecords } from '../services/teamBinder';
-import { emptyPostOffice } from './postOffices';
+import { emptyPostOffice, emptyStation } from './teamContacts';
 import { binderParts, changesSince, choiceOf, chosenParts, copyParts, digestOf, onPaper, sameChoice } from './teamBinder';
 
 const records = (over: Partial<Record<keyof BinderRecords, unknown>> = {}) => ({
@@ -55,10 +55,10 @@ describe('binderParts', () => {
     const node = { ...emptyPostOffice(), callsign: 'W1AW' };
     const before = binderParts(records());
     const after = binderParts(records({ postOffices: [node] }));
-    expect(after[2]).toMatchObject({ key: 'post_offices', title: 'Post offices', section: 'radio_plans' });
+    expect(after[2]).toMatchObject({ key: 'post_offices', title: 'Team contacts and post offices', section: 'radio_plans' });
     expect(JSON.stringify(after.filter(({ key }) => key !== 'post_offices'))).toBe(JSON.stringify(before));
     expect(keys(changesSince(copyParts(before), after).add)).toEqual(['post_offices']);
-    const station = { callsign: 'W1AW', use: '', winlink_address: '', packet_address: '' };
+    const station = { ...emptyStation(), callsign: 'W1AW' };
     expect(binderParts(records({ ownStations: [station] })).map(({ key }) => key)).toContain('post_offices');
     expect(keys(changesSince(copyParts(after), binderParts(records({ postOffices: [node], ownStations: [station] }))).replace)).toEqual(['post_offices']);
     const confirmed = binderParts(records({ postOffices: [{ ...node, no_internet_on: '2026-12-28' }] }));

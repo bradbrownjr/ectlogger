@@ -106,14 +106,14 @@ M1A-8 is Opus because two organizations that didn't choose each other meet throu
 
 **Goal:** a team member running a net on a team's schedule can operate as one of the team's stations, such as W1AW or W1AW/HF, without signing in to a shared account.
 
-- [ ] **Operate as** on a net linked to a team: the person's own callsign, or one from the team's stations list (Team > Radio > Post offices). A schedule can set the default.
+- [ ] **Operate as** on a net linked to a team: the person's own callsign, or one from the team's stations list (Team > Reference > Contacts). A schedule can set the default.
 - [ ] The net, check-in list, chat, report, closing email, ICS-309 and ICS-214 show the station with its operator: "W1AW, operator K1ABC".
 - [ ] The net counts in the operator's own statistics, and permissions still come from their account.
 - [ ] Several operators can each use a different station on one net.
 
 **Design questions to resolve:** what happens to accounts made to stand in for a station, and to past nets credited to them; whether an operator can change stations partway through; what a check-in under the team's callsign links to.
 
-**Docs:** Net control ("Running a net"), Net managers (schedule settings), Team leads ("Post offices").
+**Docs:** Net control ("Running a net"), Net managers (schedule settings), Team leads ("Contacts").
 
 ### Public Service Event Support
 

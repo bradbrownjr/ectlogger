@@ -29,7 +29,7 @@ function sectionText(id: BinderSection, parts: BinderPart[]): string {
     case 'radio_plans': {
       const plans = parts.filter((part) => part.content.type === 'plan').length;
       return parts.some((part) => part.key === 'post_offices')
-        ? [plans > 0 && count(plans, 'plan', 'plans'), 'Post offices'].filter(Boolean).join(', ')
+        ? [plans > 0 && count(plans, 'plan', 'plans'), 'Team contacts'].filter(Boolean).join(', ')
         : count(plans, 'plan', 'plans');
     }
     case 'library': {

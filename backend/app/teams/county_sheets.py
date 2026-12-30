@@ -32,7 +32,7 @@ from app.models import (
     IncidentAfterAction, NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionCountyReport, TeamSectionLink,
     TeamSectionMeetingCounty, TeamServedAgency, User,
 )
-from app.teams import post_offices, site_radio
+from app.teams import contacts, site_radio
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, now
@@ -110,7 +110,7 @@ async def team_sheet(db, team, access, settings):
     eocs = (await site_radio.eoc_radio(db, [team.id]))[team.id] if settings[site_radio.SHARE_SETTING] else None
     sheet = dict(
         team_id=team.id, team_name=team.name, leaders=leaders, agencies=agencies, nets=await _nets(db, team.id), eocs=eocs,
-        team_callsign=team.callsign, **await post_offices.lists(db, team.id),
+        team_callsign=team.callsign, **await contacts.lists(db, team.id),
         fields=S.CountySheetFields(**json.loads(row.fields)).model_dump() if row else S.CountySheetFields().model_dump(),
         confirmed_at=row.confirmed_at if row else None, version=row.version if row else 0)
     sheet["missing"] = _missing(sheet, leaders)
@@ -274,7 +274,7 @@ def _person_lines(person):
             ("  Phone", (", ".join(phones) or NOT_STATED) if contact else NOT_SHARED),
             ("  License class", person.license_class or NOT_STATED), ("  Winlink", (person.winlink_address or NOT_STATED) if contact else NOT_SHARED),
             *([("  Packet", person.packet_address)] if person.packet_address else ()),
-            *([("  Own post offices", post_offices.text(person.post_offices))] if person.post_offices else ())]
+            *([("  Own post offices", contacts.text(person.post_offices))] if person.post_offices else ())]
 
 
 FIELD_LABELS = (("other_nets", "Other nets"), ("repeaters", "Repeaters"), ("meetings", "Team and club meetings"),
@@ -320,8 +320,8 @@ def county_lines(row, zone="UTC"):
             lines.append(("EOC radio", f"{eoc['name']}\n{site_radio.eoc_text(eoc, NOT_STATED)}"))
     mail = row["section_fields"] if row["source"] == "section" else row["sheet"]
     if mail["stations"]:
-        lines.append(("Stations", post_offices.stations_text(mail["stations"])))
-    lines.append(("Post offices", said(post_offices.text(mail["post_offices"]))))
+        lines.append(("Stations", contacts.stations_text(mail["stations"])))
+    lines.append(("Post offices", said(contacts.text(mail["post_offices"]))))
     lines += [(label, said(fields[key])) for key, label in FIELD_LABELS]
     return lines + [("Last confirmed", _confirmed(row, zone))]
 

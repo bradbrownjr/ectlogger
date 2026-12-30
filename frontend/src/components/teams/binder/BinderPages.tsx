@@ -12,8 +12,8 @@ import { adoptionFacts, printedDetails } from '../../../utils/teamLibrary';
 import { sectionLabel, type BinderChanges, type BinderPart, type BlankForm, type TableRow } from '../../../utils/teamBinder';
 import type { TeamLibraryItem } from '../../../services/api';
 import type { Ics214Form } from '../../../utils/ics214';
-import PostOfficeView from '../postOffices/PostOfficeView';
-import TeamStationView from '../postOffices/TeamStationView';
+import PostOfficeView from '../contacts/PostOfficeView';
+import TeamStationView from '../contacts/TeamStationView';
 import { printTaskListSx } from '../library/pageStyles';
 
 // ========== THE BINDER'S PAGES ==========
@@ -72,8 +72,8 @@ export function BinderPartView({ part, body = '', width }: { part: BinderPart; b
   return <Sheet width={width}>
     <Heading section={sectionLabel(part.section)} title={part.title} />
     {content.type === 'post_offices' && <>
-      {content.stations && <Box sx={{ mb: 3 }}><Box component="h2" sx={{ fontSize: 18, m: 0, mb: 1 }}>Team stations</Box><TeamStationView stations={content.stations} printing /></Box>}
-      {content.stations && <Box component="h2" sx={{ fontSize: 18, m: 0, mb: 1 }}>Nodes, in the order to try them</Box>}
+      {content.stations && <Box sx={{ mb: 3 }}><Box component="h2" sx={{ fontSize: 18, m: 0, mb: 1 }}>Team contacts</Box><TeamStationView stations={content.stations} printing /></Box>}
+      {content.stations && <Box component="h2" sx={{ fontSize: 18, m: 0, mb: 1 }}>Post offices and BBS nodes, in the order to try them</Box>}
       <PostOfficeView nodes={content.nodes} />
     </>}
     {content.type === 'table' && <PrintTable columns={content.columns} rows={content.rows} />}

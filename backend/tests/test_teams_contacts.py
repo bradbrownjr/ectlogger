@@ -1,5 +1,5 @@
-"""Post offices for mail with no internet, and a member's packet address
-(app/teams/post_offices.py, routers/teams_post_offices.py).
+"""The Contacts page: stations, members, and post offices for mail with no internet
+(app/teams/contacts.py, routers/teams_contacts.py).
 
 Pinned:
 - the section reads a team's list on its county sheet, and not when the sheet
@@ -8,6 +8,8 @@ Pinned:
 - the team's callsign is public with the team; its stations are read and shared
   like its nodes
 - a member with no list of their own uses the team's
+- the members' part shows details only for a member who shares them with the
+  team, whoever is reading, staff included
 Synthetic data only.
 """
 import io
@@ -28,7 +30,7 @@ SECOND = {"callsign": "W1OAK", "kind": "pickup"}
 
 async def test_the_list_is_kept_in_order_and_shown_to_the_section(client, db, owner):
     team, section, sec, users, _ = await maine(client, db, owner)
-    path = f"/{team.id}/post-offices"
+    path = f"/{team.id}/contacts"
     empty = (await call(client, "GET", path, users["member"])).json()
     assert (empty["version"], empty["nodes"], empty["may_edit"]) == (0, [], False)
     saved = await call(client, "PUT", path, owner, {"version": 0, "nodes": [SECOND, FIRST]})
@@ -51,7 +53,7 @@ async def test_the_list_is_kept_in_order_and_shown_to_the_section(client, db, ow
 
 async def test_who_reads_and_changes_it(client, db, owner):
     team, section, sec, users, _ = await maine(client, db, owner)
-    path, body = f"/{team.id}/post-offices", {"version": 0, "nodes": [FIRST]}
+    path, body = f"/{team.id}/contacts", {"version": 0, "nodes": [FIRST]}
     # The section reads it on the county sheet, not here.
     assert [(await call(client, "GET", path, user)).status_code for user in (owner, users["member"], sec, users["stranger"])][:2] == [200, 200]
     for user in (sec, users["stranger"], None):
@@ -70,15 +72,15 @@ async def test_who_reads_and_changes_it(client, db, owner):
     {"callsign": "W1PINE", "kind": "bbs", "password": "x"}])
 async def test_a_bad_node_is_refused(client, db, owner, node):
     team, *_ = await maine(client, db, owner)
-    assert (await call(client, "PUT", f"/{team.id}/post-offices", owner, {"version": 0, "nodes": [node]})).status_code == 422
+    assert (await call(client, "PUT", f"/{team.id}/contacts", owner, {"version": 0, "nodes": [node]})).status_code == 422
 
 
 async def test_a_node_is_listed_once(client, db, owner):
     team, *_ = await maine(client, db, owner)
     twice = [FIRST, {"callsign": "W1PINE-10", "kind": "winlink"}]
-    assert (await call(client, "PUT", f"/{team.id}/post-offices", owner, {"version": 0, "nodes": twice})).status_code == 422
+    assert (await call(client, "PUT", f"/{team.id}/contacts", owner, {"version": 0, "nodes": twice})).status_code == 422
     both = [FIRST, {"callsign": "W1PINE-10", "kind": "bbs"}]  # one node can be both
-    assert (await call(client, "PUT", f"/{team.id}/post-offices", owner, {"version": 0, "nodes": both})).status_code == 200
+    assert (await call(client, "PUT", f"/{team.id}/contacts", owner, {"version": 0, "nodes": both})).status_code == 200
 
 
 # ========== THE TEAM'S CALLSIGN AND STATIONS ==========
@@ -88,7 +90,7 @@ STATION = {"callsign": "w1pine", "use": "EOC radio room, when activated", "winli
 
 async def test_the_team_lists_its_stations(client, db, owner):
     team, section, sec, users, _ = await maine(client, db, owner)
-    path = f"/{team.id}/post-offices"
+    path = f"/{team.id}/contacts"
     saved = await call(client, "PUT", path, owner, {"version": 0, "nodes": [FIRST], "stations": [STATION, {"callsign": "W1PINE/HF"}]})
     assert saved.status_code == 200, saved.text
     assert [station["callsign"] for station in saved.json()["stations"]] == ["W1PINE", "W1PINE/HF"]
@@ -117,10 +119,74 @@ async def test_the_team_lists_its_stations(client, db, owner):
 
 @pytest.mark.parametrize("stations", [
     [{"callsign": ""}], [{"callsign": "W1 PINE"}], [{"callsign": "W1PINE", "password": "x"}], [{"callsign": "W1PINE", "packet_address": "W1PINE"}],
-    [{"callsign": "W1PINE"}, {"callsign": "w1pine"}]])
+    [{"callsign": "W1PINE"}, {"callsign": "w1pine"}], [{"callsign": "W1PINE", "name": "Pine"}, {"callsign": "W1OAK", "name": "pine "}],
+    [{"callsign": "W1PINE", "email": "eoc"}], [{"callsign": "W1PINE", "desks": [{"name": ""}]}],
+    [{"callsign": "W1PINE", "desks": [{"name": "HF"}, {"name": "hf"}]}], [{"callsign": "W1PINE", "extensions": [{"service": "", "extension": "10"}]}],
+    [{"callsign": "W1PINE", "extensions": [{"service": "Hams Over IP", "extension": "10 0"}]}]])
 async def test_a_bad_station_is_refused(client, db, owner, stations):
     team, *_ = await maine(client, db, owner)
-    assert (await call(client, "PUT", f"/{team.id}/post-offices", owner, {"version": 0, "nodes": [], "stations": stations})).status_code == 422
+    assert (await call(client, "PUT", f"/{team.id}/contacts", owner, {"version": 0, "nodes": [], "stations": stations})).status_code == 422
+
+
+async def test_two_stations_share_a_callsign_and_list_their_desks(client, db, owner):
+    team, section, sec, _, _ = await maine(client, db, owner)
+    pine = {"name": "W1PINE Pine Hill", "callsign": "W1PINE", "email": "eoc@example.org", "phone": "207-555-0101",
+            "extensions": [{"service": "Hams Over IP", "extension": "0100"}],
+            "desks": [{"name": "HF", "callsign": "w1pine/hf", "winlink_address": "W1PINE-1@winlink.org"}, {"name": "VHF and UHF"}]}
+    saved = await call(client, "PUT", f"/{team.id}/contacts", owner, {
+        "version": 0, "nodes": [], "stations": [pine, {"name": "W1PINE Oak Street", "callsign": "W1PINE"}]})
+    assert saved.status_code == 200, saved.text
+    first, second = saved.json()["stations"]
+    assert (first["extensions"][0]["extension"], [desk["callsign"] for desk in first["desks"]], second["name"]) == (
+        "0100", ["W1PINE/HF", ""], "W1PINE Oak Street")
+    # Saving what was read back is no change.
+    assert (await call(client, "PUT", f"/{team.id}/contacts", owner, {"version": 1, "nodes": [], "stations": [first, second]})).json()["version"] == 1
+    book = load_workbook(io.BytesIO((await call(client, "GET", f"/{section.id}/counties/workbook", sec)).content))
+    cells = {line[0].value: line[1].value for line in book.worksheets[1].iter_rows()}
+    assert cells["Stations"].splitlines() == [
+        "W1PINE Pine Hill, eoc@example.org, 207-555-0101, Hams Over IP 0100",
+        "  HF, W1PINE/HF, Winlink W1PINE-1@winlink.org", "  VHF and UHF", "W1PINE Oak Street"]
+
+
+# ========== THE MEMBERS' PART ==========
+
+async def test_a_member_is_reached_only_by_what_they_share(client, db, owner):
+    team, _, sec, users, _ = await maine(client, db, owner)
+    path = f"/{team.id}/contacts/members"
+    extensions = [{"service": "Hams Over IP", "extension": "10023"}, {"service": "HamGate PBX", "extension": "44"}]
+    saved = await _patch(client, db, team, users["member"], email_mode="own", email="n1mem@example.org", phone_cell="207-555-0199",
+                         winlink_address="N1MEM@winlink.org", packet_address="N1MEM@W1PINE", ham_extensions=extensions, share_with_team=False)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["ham_extensions"] == extensions
+
+    async def seen(user):
+        response = await call(client, "GET", path, user)
+        assert response.status_code == 200, response.text
+        return next(row for row in response.json() if row["id"] == saved.json()["id"]), response.text
+
+    for user in (users["member"], owner):
+        row, text = await seen(user)
+        assert not row["shared"] and row["callsign"]
+        assert not any(value in text for value in ("n1mem@example.org", "0199", "N1MEM@", "10023"))
+    assert (await _patch(client, db, team, users["member"], share_with_team=True)).status_code == 200
+    for user in (users["member"], owner):
+        row, _ = await seen(user)
+        assert (row["shared"], row["email"], row["phone_cell"], row["winlink_address"], row["packet_address"], row["ham_extensions"]) == (
+            True, "n1mem@example.org", "207-555-0199", "N1MEM@winlink.org", "N1MEM@W1PINE", extensions)
+    for user in (sec, users["stranger"], None):
+        assert (await call(client, "GET", path, user)).status_code in (403, 404)
+    # An empty list is no list, and the same extension is listed once.
+    assert (await _patch(client, db, team, users["member"], ham_extensions=[])).json()["ham_extensions"] is None
+    assert (await _patch(client, db, team, users["member"], ham_extensions=[extensions[0]] * 2)).status_code == 422
+
+
+async def test_someone_who_left_is_not_listed(client, db, owner):
+    team, _, _, users, _ = await maine(client, db, owner)
+    member = await profile_of(db, team, users["member"])
+    member_id = member.id
+    (await db.get(TeamMembership, member_id)).stage = "historical"
+    await db.commit()
+    assert member_id not in [row["id"] for row in (await call(client, "GET", f"/{team.id}/contacts/members", owner)).json()]
 
 
 async def test_the_teams_callsign_is_on_its_page_and_in_the_list(client, db, owner):

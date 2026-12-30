@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyPostOffice, emptyStation, isStationCallsign, stationProblem, movePostOffice, POST_OFFICE_KINDS, postOfficeConfirmation, postOfficeDetails, postOfficeStatus, postOfficeProblem, sharedPostOffices } from './postOffices';
+import { callsignBeside, emptyDesk, emptyPostOffice, emptyStation, extensionProblem, matchesContact, isStationCallsign, stationProblem, movePostOffice, POST_OFFICE_KINDS, postOfficeConfirmation, postOfficeDetails, postOfficeStatus, postOfficeProblem, sharedPostOffices } from './teamContacts';
 
 const node = { ...emptyPostOffice(), callsign: 'W1AW-1' };
 
@@ -46,10 +46,33 @@ describe('post offices', () => {
     const station = { ...emptyStation(), callsign: 'W1AW' };
     expect(stationProblem([])).toBe('');
     expect(stationProblem([{ ...station, packet_address: 'w1aw @ w1aw.#area.ct.usa.noam' }, { ...station, callsign: 'W1AW/HF' }])).toBe('');
-    expect(stationProblem([station, { ...station, callsign: ' w1aw' }])).toContain('once');
+    expect(stationProblem([station, { ...station, callsign: ' w1aw' }])).toContain('own name');
+    expect(stationProblem([station, { ...station, name: 'W1AW Annex' }])).toBe('');
     expect(stationProblem([emptyStation()])).toContain('callsign');
     expect(stationProblem([{ ...station, packet_address: 'W1AW' }])).toContain('packet address');
     expect(['W1AW', 'w1aw/hf', 'W1 AW', 'W1AW/', 'AB'].map(isStationCallsign)).toEqual([true, true, false, false, false]);
+  });
+
+  it('checks desks, email and extensions', () => {
+    const station = { ...emptyStation(), callsign: 'W1AW' };
+    const desk = { ...emptyDesk(), name: 'HF' };
+    expect(stationProblem([{ ...station, desks: [desk, { ...desk, name: 'VHF and UHF', callsign: 'W1AW/VHF' }] }])).toBe('');
+    expect(stationProblem([{ ...station, desks: [emptyDesk()] }])).toContain('name for each desk');
+    expect(stationProblem([{ ...station, desks: [desk, { ...desk, name: 'hf ' }] }])).toContain('each desk');
+    expect(stationProblem([{ ...station, email: 'eoc' }])).toContain('email');
+    const extension = { service: 'Hams Over IP', extension: '0100' };
+    expect(extensionProblem([extension, { ...extension, service: 'HamGate PBX' }])).toBe('');
+    expect(extensionProblem([extension, { ...extension }])).toContain('once');
+    expect(extensionProblem([{ ...extension, extension: '10 0' }])).toContain('spaces');
+    expect(stationProblem([{ ...station, desks: [{ ...desk, extensions: [{ ...extension, service: '' }] }] }])).toContain('service');
+  });
+
+  it('names a callsign once, and finds a member by what they share', () => {
+    expect(callsignBeside({ name: 'W1AW Newington', callsign: 'W1AW' })).toBe('');
+    expect(callsignBeside({ name: 'HF', callsign: 'W1AW/HF' })).toBe('W1AW/HF');
+    const member = { id: 1, name: 'Ann Oak', callsign: 'K1ABC', titles: ['AEC'], shared: true, email: null, phone_cell: null, phone_home: null, ok_to_text: null,
+      ok_to_call: null, winlink_address: null, packet_address: null, ham_extensions: [{ service: 'Hams Over IP', extension: '10023' }] };
+    expect(['', 'oak k1abc', 'aec', '10023', 'pine'].map((query) => matchesContact(member, query))).toEqual([true, true, true, true, false]);
   });
 
   it('counts only callsigns shared by different counties, ignoring kind and case', () => {

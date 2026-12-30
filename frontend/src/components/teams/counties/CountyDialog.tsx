@@ -3,9 +3,9 @@ import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typogra
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import SheetFields from './SheetFields';
-import PostOfficeEditor from '../postOffices/PostOfficeEditor';
-import TeamStationEditor from '../postOffices/TeamStationEditor';
-import { postOfficeProblem, stationProblem } from '../../../utils/postOffices';
+import PostOfficeEditor from '../contacts/PostOfficeEditor';
+import TeamStationEditor from '../contacts/TeamStationEditor';
+import { postOfficeProblem, stationProblem } from '../../../utils/teamContacts';
 import SiteRadioEditor, { SharesField } from '../SiteRadioEditor';
 import { countySheetApi, type SectionCountyRow, type SiteRadio, type SectionDirectory, type TeamSectionLinkResponse } from '../../../services/api';
 import { plural } from '../../../utils/teamHours';
@@ -79,7 +79,7 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
         <Typography variant="subtitle1" component="h3">Stations</Typography>
         <TeamStationEditor stations={stations} disabled={Boolean(busy)}
           onChange={(next) => setFields((now) => ({ ...now, stations: next }))} />
-        <Typography variant="subtitle1" component="h3">Post offices</Typography>
+        <Typography variant="subtitle1" component="h3">Post offices and BBS nodes</Typography>
         <PostOfficeEditor nodes={nodes} disabled={Boolean(busy)}
           onChange={(post_offices) => setFields((now) => ({ ...now, post_offices }))} />
         {/* ---------- The county EOC's radio ---------- */}

@@ -14,7 +14,7 @@ FIELD_GROUPS = {
     "last_confirmed_by_id": A.ROSTER, "unit_assignments": A.ROSTER,
     "deployment": A.ROSTER, "participation": A.ROSTER,
     "email": A.CONTACT, "email_mode": A.CONTACT, "phone_cell": A.CONTACT,
-    "phone_home": A.CONTACT, "ok_to_text": A.CONTACT, "ok_to_call": A.CONTACT,
+    "phone_home": A.CONTACT, "ok_to_text": A.CONTACT, "ok_to_call": A.CONTACT, "ham_extensions": A.CONTACT,
     "address": A.ADDRESS, "town": A.ADDRESS, "county": A.ADDRESS,
     "share_with_team": A.SHARING, "share_with_section": A.SHARING,
     "share_changed_at": A.SHARING, "share_changed_by_id": A.SHARING,
