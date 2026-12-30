@@ -1,5 +1,6 @@
 import type { SectionCountyRow } from '../services/api';
 import type { PostOffice, PostOfficeKind } from '../services/teamPostOffices';
+import { reviewDate } from './teams';
 
 export const POST_OFFICE_KINDS: Record<PostOfficeKind, string> = {
   winlink: 'Winlink post office',
@@ -15,15 +16,15 @@ export const emptyPostOffice = (): PostOffice => ({
 
 export function postOfficeConfirmation(node: PostOffice): string {
   if (!node.no_internet_on) return 'Not confirmed to work without internet';
-  return `Works without internet, confirmed ${node.no_internet_on}${node.no_internet_by ? ` by ${node.no_internet_by}` : ''}`;
+  return `Works without internet, confirmed ${reviewDate(node.no_internet_on)}${node.no_internet_by ? ` by ${node.no_internet_by}` : ''}`;
 }
 
-export function postOfficeLine(node: PostOffice): string {
-  return [
-    `${node.callsign} (${POST_OFFICE_KINDS[node.kind]})`, node.reach, node.place,
-    node.check && `Checked ${node.check}`, postOfficeConfirmation(node), node.tested_on && `Tested ${node.tested_on}`,
-  ].filter(Boolean).join(', ').replace(/\s+/g, ' ');
-}
+/** Where it is, how to reach it and when it is checked, skipping what isn't stated. */
+export const postOfficeDetails = (node: PostOffice): string =>
+  [node.reach, node.place, node.check && `Checked ${node.check}`].filter(Boolean).join(' · ').replace(/\s+/g, ' ');
+
+export const postOfficeStatus = (node: PostOffice): string =>
+  [postOfficeConfirmation(node), node.tested_on && `Tested ${reviewDate(node.tested_on)}`].filter(Boolean).join(' · ');
 
 export function movePostOffice(nodes: PostOffice[], index: number, direction: -1 | 1): PostOffice[] {
   const target = index + direction;

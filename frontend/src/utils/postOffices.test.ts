@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyPostOffice, movePostOffice, POST_OFFICE_KINDS, postOfficeConfirmation, postOfficeLine, postOfficeProblem, sharedPostOffices } from './postOffices';
+import { emptyPostOffice, movePostOffice, POST_OFFICE_KINDS, postOfficeConfirmation, postOfficeDetails, postOfficeStatus, postOfficeProblem, sharedPostOffices } from './postOffices';
 
 const node = { ...emptyPostOffice(), callsign: 'W1AW-1' };
 
@@ -14,14 +14,15 @@ describe('post offices', () => {
     expect(postOfficeConfirmation({ ...node, no_internet_by: 'K1ABC', tested_on: '2026-12-21' }))
       .toBe('Not confirmed to work without internet');
     expect(postOfficeConfirmation({ ...node, no_internet_on: '2026-12-20', no_internet_by: 'K1ABC' }))
-      .toBe('Works without internet, confirmed 2026-12-20 by K1ABC');
+      .toBe('Works without internet, confirmed Dec 20, 2026 by K1ABC');
     expect(postOfficeConfirmation({ ...node, no_internet_on: '2026-12-20' }))
-      .toBe('Works without internet, confirmed 2026-12-20');
+      .toBe('Works without internet, confirmed Dec 20, 2026');
   });
 
-  it('puts the node details on one line and skips blanks', () => {
-    expect(postOfficeLine({ ...node, kind: 'bbs', reach: '145.01 MHz\n1200 baud', check: 'daily', tested_on: '2026-12-21' }))
-      .toBe('W1AW-1 (Packet BBS), 145.01 MHz 1200 baud, Checked daily, Not confirmed to work without internet, Tested 2026-12-21');
+  it('skips what is not stated', () => {
+    expect(postOfficeDetails({ ...node, reach: '145.01 MHz\n1200 baud', check: 'daily' })).toBe('145.01 MHz 1200 baud · Checked daily');
+    expect(postOfficeDetails(node)).toBe('');
+    expect(postOfficeStatus({ ...node, tested_on: '2026-12-21' })).toBe('Not confirmed to work without internet · Tested Dec 21, 2026');
   });
 
   it('moves nodes in either direction without mutating the list', () => {

@@ -19,8 +19,8 @@ export default function CountyPostOffices({ rows }: { rows: SectionCountyRow[] }
         tableLayout: 'fixed', '& th, & td': { overflowWrap: 'anywhere', verticalAlign: 'top', px: { xs: 0.75, sm: 2 } },
       }}>
         <TableHead><TableRow>
-          <TableCell sx={{ width: '23%' }}>County</TableCell>
-          <TableCell sx={{ width: '45%' }}>Post offices</TableCell>
+          <TableCell sx={{ width: { xs: '30%', sm: '23%' } }}>County</TableCell>
+          <TableCell sx={{ width: { xs: '40%', sm: '45%' } }}>Post offices</TableCell>
           <TableCell>Shared with</TableCell>
         </TableRow></TableHead>
         <TableBody>{counties.map((county, index) => {
