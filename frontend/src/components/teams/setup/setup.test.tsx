@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,7 @@ import { AppointmentStep, BackupStep } from './PeopleSteps';
 import SettingsStep from './SettingsStep';
 import SetupSummary, { type SummaryLines } from './SetupSummary';
 
-const render = (node: JSX.Element) => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
+const render = (node: ReactElement) => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
 const hint = (over: Partial<TeamHint> = {}): TeamHint => ({
   key: 'h', attaches_to: 'unit_level_names', strength: 'recommendation', text: 'What the source says.', source_title: 'A source',
   edition: 'March 2018', url: 'https://example.org/source', reviewed: '2026-12-23', stale: false, conflict: null, ...over,

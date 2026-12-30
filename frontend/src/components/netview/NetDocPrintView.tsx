@@ -43,7 +43,7 @@ export const printListSx = {
 // A Markdown list that starts at 3 renders as <ol start="3">, which a CSS
 // counter ignores; seed each counter from it. Layout effect, so it is in
 // place before the synchronous render in markdownDocsPdf.tsx is captured.
-export function useOrderedListStarts(rootRef: React.RefObject<HTMLElement>) {
+export function useOrderedListStarts(rootRef: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     rootRef.current?.querySelectorAll('ol').forEach((ol) => {
       const start = Number(ol.getAttribute('start') || '1');

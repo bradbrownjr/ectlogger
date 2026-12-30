@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   Autocomplete, Box, Button, Chip, FormControlLabel, IconButton, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
@@ -297,7 +297,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   const open = (next: Dialog) => { setError(''); setDialog(next); };
   const close = () => { if (!busy) { setError(''); setDialog(null); } };
   const dialogProps = { busy, error, onClose: close, onReload: reload };
-  const iconAction = (record: TeamTrainingRecord, label: string, icon: JSX.Element, onClick: () => void, color?: 'error' | 'success') =>
+  const iconAction = (record: TeamTrainingRecord, label: string, icon: ReactElement, onClick: () => void, color?: 'error' | 'success') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${courseName(courseFor(record))}`} color={color} disabled={busy}
       onClick={onClick} sx={{ minWidth: 44, minHeight: 44 }}>{icon}</IconButton></span></Tooltip>;
   // Shows only on a record with a certificate: downloads the file, named as uploaded.
@@ -308,7 +308,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     </span></Tooltip>;
 
   const progressFor = (level: string) => requiredDoneText(data.levels.find((item) => item.level === level));
-  const levelIcon = (record: TeamTrainingLevelRecord, label: string, icon: JSX.Element, onClick: () => void, color?: 'error') =>
+  const levelIcon = (record: TeamTrainingLevelRecord, label: string, icon: ReactElement, onClick: () => void, color?: 'error') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${record.level} sign-off`} color={color} disabled={busy}
       onClick={onClick} sx={{ minWidth: 44, minHeight: 44 }}>{icon}</IconButton></span></Tooltip>;
 

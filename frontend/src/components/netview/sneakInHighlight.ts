@@ -135,7 +135,7 @@ export interface OffscreenArrivalIndicator {
 // and an IntersectionObserver-based dismissal, so shrinking the highlight
 // set elsewhere can't cancel an indicator that's still owed a dismissal.
 export function useOffscreenArrivalIndicator<T extends HTMLElement>(
-  containerRef: React.RefObject<HTMLElement>,
+  containerRef: React.RefObject<HTMLElement | null>,
   rowElRefs: React.MutableRefObject<Map<number, T>>,
   highlightedCheckInIds: Set<number> | undefined,
 ): OffscreenArrivalIndicator {
@@ -240,7 +240,7 @@ export const isAtEnd = (el: { scrollHeight: number; scrollTop: number; clientHei
   el.scrollHeight - el.scrollTop - el.clientHeight <= END_MARGIN_PX;
 
 export function useFollowArrivals(
-  containerRef: React.RefObject<HTMLElement>,
+  containerRef: React.RefObject<HTMLElement | null>,
   { stationRows, listOrder, paused }: { stationRows: unknown[]; listOrder: ListOrder; paused: boolean },
 ): void {
   const { newestCheckInId } = listOrder;

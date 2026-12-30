@@ -67,9 +67,9 @@ export function SetupDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const items = register.items.filter((a) => a.id !== kit);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget as HTMLFormElement);
     const field = (name: string) => String(form.get(name) ?? '').trim();
     const data = {
       name: field('name'),

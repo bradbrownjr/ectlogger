@@ -27,7 +27,7 @@ function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
 }) {
   const [team, setTeam] = useState<TeamDetail>();
   const [error, setError] = useState<unknown>();
-  const pending = useRef<Promise<{ data: TeamDetail }>>();
+  const pending = useRef<Promise<{ data: TeamDetail }> | undefined>(undefined);
   const shown = useRef(false);
   const updateTeam = useCallback((detail: TeamDetail) => {
     shown.current = true;

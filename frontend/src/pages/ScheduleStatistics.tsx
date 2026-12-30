@@ -545,7 +545,7 @@ const ScheduleStatistics: React.FC = () => {
                       border: `1px solid ${theme.palette.divider}`,
                     }}
                   />
-                  <Line 
+                  <Line isAnimationActive={false} 
                     type="monotone" 
                     dataKey="checkIns" 
                     name="Check-ins"
@@ -553,7 +553,7 @@ const ScheduleStatistics: React.FC = () => {
                     strokeWidth={2}
                     dot={{ fill: accent }}
                   />
-                  <Line 
+                  <Line isAnimationActive={false} 
                     type="monotone" 
                     dataKey="operators" 
                     name="Unique Operators"
