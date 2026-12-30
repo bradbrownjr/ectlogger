@@ -2429,8 +2429,10 @@ production's schema at that point, byte-identical to beta's.
 
 `deploy-beta.sh` and `deploy-prod.sh` run `upgrade_db.py --check` whenever
 backend files change, and on exit 1 back up the database and upgrade it before
-restarting. They also run `pip install -r requirements.txt` when that file
-changes. A run is **not atomic** on SQLite: Python's `sqlite3` driver runs
+restarting. They also install `requirements.txt` and `requirements-tested.txt` when
+either changes. The first holds minimums, for anyone running their own server;
+the second holds the exact versions the test suite last passed on, so beta and
+production run what was tested. Its header says how to update it. A run is **not atomic** on SQLite: Python's `sqlite3` driver runs
 schema changes made before the first data change outside the transaction, so
 a failed revision is undone by restoring the backup.
 
