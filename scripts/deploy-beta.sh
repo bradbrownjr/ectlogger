@@ -12,10 +12,10 @@
 #   3. if backend files changed: installs the package versions in requirements-tested.txt,
 #      then asks scripts/upgrade_db.py whether the database is behind the
 #      code's Alembic revisions; if so, backs up (once) and upgrades
-#   4. restarts the backend if backend files or migrations changed
-#   5. rebuilds the frontend if frontend files changed (installing any package
-#      the lockfile adds first), and checks that version.json names the commit
-#      that was deployed
+#   4. installs any frontend package the lockfile adds, then restarts the
+#      backend if backend files or migrations changed
+#   5. rebuilds the frontend if frontend files changed, and checks that
+#      version.json names the commit that was deployed and the page answers
 # The branch must be pushed first: beta pulls from GitHub.
 set -euo pipefail
 
@@ -78,6 +78,15 @@ if grep -q '^backend/' <<<"$CHANGED"; then
   fi
 fi
 
+# ---- Frontend packages ----
+# Before the restart: the service also starts beta's page server, which can't
+# load while npm is replacing its files.
+if grep -qx 'frontend/package-lock.json' <<<"$CHANGED"; then
+  step "Installing new frontend packages"
+  (cd frontend && npm install --no-audit --no-fund) || fail "npm install"
+  git diff --quiet -- frontend/package-lock.json || fail "npm install changed frontend/package-lock.json; the committed one is out of step with package.json"
+fi
+
 # ---- Backend ----
 if [[ -n "$MIGRATIONS" ]] || grep -q '^backend/' <<<"$CHANGED"; then
   step "Restarting the backend"
@@ -89,15 +98,14 @@ fi
 
 # ---- Frontend ----
 if grep -q '^frontend/' <<<"$CHANGED"; then
-  if grep -qx 'frontend/package-lock.json' <<<"$CHANGED"; then
-    step "Installing new frontend packages"
-    (cd frontend && npm install --no-audit --no-fund) || fail "npm install"
-    git diff --quiet -- frontend/package-lock.json || fail "npm install changed frontend/package-lock.json; the committed one is out of step with package.json"
-  fi
   step "Building the frontend"
   (cd frontend && npm run build 2>&1 | tail -2)
   [[ -f frontend/dist/index.html ]] || fail "build left no dist/index.html"
   grep -q "\"$SHORT\"" frontend/dist/version.json || fail "version.json does not name $SHORT: $(cat frontend/dist/version.json)"
 fi
+
+# ---- The page answers ----
+timeout 60 bash -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 1; done' \
+  || fail "nothing answers on port 3000: journalctl -u ectlogger, then sudo -n systemctl restart ectlogger"
 
 printf '\nBeta is on %s (%s).\n' "$BRANCH" "$SHORT"
