@@ -79,12 +79,14 @@ function InvitePage({ token }: { token: string }) {
             <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' } }}>{invite.team_name}</Typography>
             {claim?.status === 'linked' && <>
               <Alert severity="success">Your account is linked to {invite.team_name}.</Alert>
-              <Box><Button component={Link} to={`/teams/${invite.team_id}`} variant="contained" sx={touchTarget}>Go to the team</Button></Box>
+              {Boolean(claim.membership_id) && <Typography>Next, please check your status, availability and equipment, then choose Confirm record.</Typography>}
+              <Box><Button component={Link} to={claim.membership_id ? `/teams/${invite.team_id}/members/${claim.membership_id}` : `/teams/${invite.team_id}`} variant="contained" sx={touchTarget}>
+                {claim.membership_id ? 'Check my record' : 'Go to the team'}</Button></Box>
             </>}
             {claim?.status === 'held' && <Alert severity="info">{claim.message}</Alert>}
             {!claim && invite.status !== 'open' && <Typography>{inviteStatusMessage(invite.status)}</Typography>}
             {open && !user && <>
-              <Typography>Sign in to link your account to {invite.team_name}.</Typography>
+              <Typography>Sign in with the email address this invite was sent to. If you're new to ECTLogger, that creates your account.</Typography>
               <Box><Button component={Link} to={loginPath} variant="contained" sx={touchTarget}>Sign in</Button></Box>
             </>}
             {/* An open lookup can omit the match result if the server did not recognize the session. */}

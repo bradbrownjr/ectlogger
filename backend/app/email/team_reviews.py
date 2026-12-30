@@ -23,7 +23,7 @@ async def send_review_reminder(to_email, team_id, team_name, membership_id, due_
     <html><body>
     <p>Your record on {{ team }} was due for review on {{ due }}. Please check that your contact details and how you take part are still right.</p>
     <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Open my record</a></p>
-    <p>If nothing changed, open it and choose Still correct.</p>
+    <p>If nothing changed, open it and choose Confirm record.</p>
     <p>{{ app_name }}</p>{{ footer }}
     </body></html>
     """, autoescape=True).render(team=team_name, due=format_net_date(due_on, long=True), url=url,

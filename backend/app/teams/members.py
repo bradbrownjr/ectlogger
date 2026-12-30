@@ -27,6 +27,7 @@ from app.teams.equipment import equipment_response, load_equipment, used_by_map
 from app.teams.stations import load_stations, station_details
 from app.teams.training import account_labels
 from app.teams.units import get_team_unit
+from app.teams.update_requests import ask_status
 
 
 UNIT_NUMBER_RANGE = f"Enter a unit number from 1 to {MAX_UNIT_NUMBER}."
@@ -144,6 +145,10 @@ def _record_values(membership, user, profile, target, access, appointments, assi
         status, due_on = review_status(membership, review[0], review[1], review[2])
         result["review_status"] = status
         result["review_due_on"] = due_on
+    # ---------- An unanswered ask to check the record: only while there is one ----------
+    if A.may_see_review_reminders(access, target) and (asked := ask_status(membership)) is not None:
+        result["update_asked_at"] = membership.update_asked_at
+        result["update_ask_status"] = asked
     result["actions"] = {
         "manage": A.may_manage_member(access, target),
         "request_change": A.may_request_change(access, target),

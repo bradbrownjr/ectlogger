@@ -1,6 +1,6 @@
 from sqlalchemy import BigInteger, JSON, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
 from sqlalchemy.orm import relationship, validates, column_property
-from sqlalchemy import select, text
+from sqlalchemy import false, select, text
 from sqlalchemy.sql import func
 from app.database import Base
 from app.band_utils import band_from_frequency_string
@@ -2271,6 +2271,11 @@ class TeamMembership(Base):
     # When the daily job last emailed this member that their record review is
     # overdue (app/teams/review.py), so it never sends twice in 30 days.
     last_review_reminder_at = Column(UTCDateTime, nullable=True)
+    # When staff last asked this member to check their record, and when that
+    # email went out (app/teams/update_requests.py).
+    update_asked_at = Column(UTCDateTime, nullable=True)
+    update_asked_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    update_ask_emailed_at = Column(UTCDateTime, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     updated_at = Column(UTCDateTime, nullable=True)
@@ -3155,6 +3160,8 @@ class TeamMemberInvite(Base):
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
     email = Column(String(255), nullable=False)
     token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    # Sent to the address already on the roster record, which has its own daily limit.
+    from_record = Column(Boolean, nullable=False, default=False, server_default=false())
     sent_at = Column(UTCDateTime, nullable=False)
     sent_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     expires_at = Column(UTCDateTime, nullable=False)

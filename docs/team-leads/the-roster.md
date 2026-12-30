@@ -4,7 +4,7 @@ summary: Finding who can work a band and mode, saving a search as a team view, a
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-27
+revised: 2026-12-30
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/the-roster/
@@ -29,6 +29,8 @@ Open **Teams** in the top bar, open the team, and click **Roster**. As a team ad
 | Interested | Interested, not yet in training |
 | Former | Former members |
 | Deployment unclear | Deployment is conditional or not known, former members left out |
+| Asked to update | [Asked to check their record](#ask-members-to-update-their-records), and not confirmed since |
+| No account | Trainee, active and reserve members who have not linked an account |
 | Review overdue | Records past their review date. Only once the team has a review period |
 | Review due soon | Records whose review date is coming up. Only once the team has a review period |
 | Training needed | Missing a required course, or a renewal is due soon. Only once the team has chosen its training |
@@ -39,6 +41,39 @@ Open **Teams** in the top bar, open the team, and click **Roster**. As a team ad
 A person can be in more than one view, so the counts don't add up to the total. Deployment and where someone takes part are things the member sets on their own record, or a lead sets when helping them.
 
 A roster manager over units sees the whole list too. Only the records in their units open in full, and they can change only those.
+
+## Ask members to update their records
+
+You can ask one member, several, or everyone to check their status, contact details, availability, stations and equipment. It is the next step after [importing a roster](/docs/team-leads/importing-your-roster-spreadsheet/).
+
+1. On the **Roster**, tick the box beside each person. The box at the top of the list ticks everyone listed, so pick a view first to ask only some, such as **No account**. On a phone it is **Select all**.
+2. Click **Ask to update**.
+3. Check who gets an email, who doesn't, and why. Nothing has been sent yet.
+4. Click **Send**.
+
+What each person gets depends on whether they have an account:
+
+- **No account** - an invite to create one and join the team. See [Invites and account links](/docs/team-leads/invites-and-account-links/).
+- **An account** - an email with a **Check my record** button. Their team page also shows "Your team asked you to check your record" until the record is confirmed.
+
+Both emails give your name, your callsign and the team's name. A reply goes to you, at the address on your own team record, or your sign-in address if the record has no other. The dialog shows which one.
+
+To ask one person, you can also open their record and click the **Staff** tab: **Invite** for a record with no account, or **Ask to update** for one with an account.
+
+### Who isn't emailed
+
+The dialog names anyone left out, with the reason:
+
+- They have no email address on the record. Add one, or call them and [record a follow-up](/docs/team-leads/keeping-records/#record-a-follow-up).
+- They were asked in the last day.
+- They are Interested, External or Former. Only trainees, active members and reserves can open their own record.
+- They turned off email from ECTLogger, or their mail server refused an earlier email.
+- Their account link is waiting for your review.
+- You reached a limit: 250 people a day for you, and 3 invites a day for one mailbox.
+
+### See who has answered
+
+The **Last confirmed** column shows "Asked" with the date until the record is confirmed, by the member or by a lead for them. The **Asked to update** view lists everyone who hasn't answered. "Request email not sent" means the email didn't go out, and you can ask again.
 
 ## Find who can work a band and mode
 

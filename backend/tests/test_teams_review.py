@@ -20,6 +20,7 @@ from app.models import (
 )
 from app.teams.review import DUE, OVERDUE, review_status, send_review_reminders, utc_day
 from app.teams.service import create_team
+from tests.test_teams_agencies import _extra_user
 from tests.conftest import auth_headers
 
 pytestmark = pytest.mark.asyncio
@@ -358,12 +359,13 @@ async def test_once_on_becoming_overdue_then_not_for_30_days(db, owner, other, o
     other.unsubscribe_token = "token-for-other"
     await db.commit()
     late = await record(db, team, other, confirmed=ago(101), mode="account")
-    await record(db, team, email="due-soon@example.test", confirmed=ago(90))  # due, not overdue
+    soon = await _extra_user(db, "soon")
+    await record(db, team, soon, mode="own", email="due-soon@example.test", confirmed=ago(90))  # due, not overdue
 
     # Every call names its moment: NOW is fixed when this file is imported, maybe minutes ago.
     assert await send_review_reminders(db, NOW) == {team.id: 1}
     assert [m["to"] for m in outbox] == [other.email]
-    assert "Still correct" in outbox[0]["html"] and f"/teams/{team.id}/members/{late.id}" in outbox[0]["html"]
+    assert "Confirm record" in outbox[0]["html"] and f"/teams/{team.id}/members/{late.id}" in outbox[0]["html"]
     # The account's own address: the personal unsubscribe footer.
     assert outbox[0]["token"] == other.unsubscribe_token and "unsubscribe" in outbox[0]["html"].lower()
 
@@ -405,9 +407,10 @@ async def test_who_is_never_reminded(db, owner, outbox):
 async def test_a_team_held_address_gets_the_team_footer(db, owner, other, outbox):
     team = await reminder_team(db, owner)
     await record(db, team, other, confirmed=ago(400), mode="own", email="shared-box@example.test")
+    # Without an account they could not open the record it links to (teams/update_requests.py invites them instead).
     await record(db, team, confirmed=ago(400), email="no-account@example.test")
     await send_review_reminders(db)
-    assert {m["to"] for m in outbox} == {"shared-box@example.test", "no-account@example.test"}
+    assert {m["to"] for m in outbox} == {"shared-box@example.test"}
     for mail in outbox:
         assert mail["token"] is None
         assert "address on your team record" in mail["html"] and "Unsubscribe" not in mail["html"]

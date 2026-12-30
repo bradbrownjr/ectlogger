@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-29
+revised: 2026-12-30
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -228,16 +228,20 @@ Messages from ECTLogger itself, such as the notice that your application was app
 
 ## Link your account from an invite
 
-A team lead can keep a record for you before you have an account, or before you've connected the two. When they invite you, you get an email, "Link your account to *team name*", with a **Link my account** button. The link works once and expires after 14 days.
+A team lead can keep a record for you before you have an account, or before you've connected the two. When they invite you, you get an email, "*Their name* invited you to join *team name*", with a **Join *team name*** button. A reply to it goes to the lead who sent it. The link works once and expires after 14 days.
 
-1. Click **Link my account** in the email. Sign in if the page asks you to.
+1. Click **Join *team name*** in the email. Click **Sign in** if the page shows it, and use the address the email came to. If you're new to ECTLogger, signing in creates your account.
 2. Click **Link my account** on the page that opens.
 
-If you signed in with the address the invite went to, or any address on your account, your account links to the record at once: "Your account is linked to *team name*." The record keeps its history, and its name and callsign now come from your account. You see **Go to the team**.
+If you signed in with the address the invite went to, or any address on your account, your account links to the record at once: "Your account is linked to *team name*." The record keeps its history, and its name and callsign now come from your account. Trainees, active members and reserves see **Check my record**: look over your status, availability and equipment, then choose **Confirm record**. Anyone else sees **Go to the team**.
 
 If you signed in with another address, the page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." You can click **Link my account** to ask, or **Sign in with another account**. If you ask, you see "Your account link is waiting for review." until a team lead decides. Nothing links before that. The link in the email is used up, so if the lead declines, they send a new invite.
 
 Opening the email's link changes nothing until you click. Nobody can link themselves to a record by typing a callsign or a name. If you didn't expect the email, ignore it.
+
+## When your team asks you to check your record
+
+A team lead can email you to ask, "Please check your *team name* record". Click **Check my record**, change anything that's different, and choose **Confirm record**. Your team's page shows "Your team asked you to check your record" until you do. If you have a question, reply to the email and it goes to the lead who asked.
 
 ## Tag yourself in
 

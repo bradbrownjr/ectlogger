@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-28
+revised: 2026-12-30
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -48,7 +48,8 @@ These come from a team's roster, not from a net or a schedule, and they are not 
 | New application for *team* | Someone sends an application. A saved draft sends nothing. The email names the applicant and links to the applications list | Each of the team's administrators, at their sign-in address. An address set for the team is used instead if it is one of the addresses on their account | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
 | Your application to *team* was approved | A team lead approves your application. It names your next step and links to the team page | The sign-in address of the person who applied | Nothing to turn off |
 | Your application to *team* | A team lead declines your application. It says the team did not approve it and gives no reason. It links to the team page only when the team is listed | The sign-in address of the person who applied | Nothing to turn off |
-| Link your account to *team* | A team lead invites a roster record to link an account. The link works once and expires after 14 days | The address the lead typed, which need not be one you sign in with | Ignore it, and the link expires. A lead can cancel it sooner. One person can send 25 a day, and one mailbox gets 3 a day |
+| *Lead* invited you to join *team* | A team lead invites someone on the roster who has no account, one at a time or with [Ask to update](/docs/team-leads/the-roster/#ask-members-to-update-their-records). The link works once and expires after 14 days. Replies go to the lead | The address on the roster record, or the one the lead typed, which need not be one you sign in with | Ignore it, and the link expires. A lead can cancel it sooner. One person can send 250 a day to addresses on their rosters and 25 to others, and one mailbox gets 3 a day |
+| Please check your *team* record | A team lead asks you to check your record. Replies go to the lead | Trainees, active members and reserves with a linked account, at the address the team uses for them | The master switch, or the link in the email. A lead can ask at most once a day |
 | Account to confirm on *team* | Someone used an invite but signed in with a different address from the one it went to, so a lead has to decide | Each of the team's administrators, at the same address as above | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
 | *Team*: *activity*, Thu, Dec 3 at 7:00 PM | A [planned activity](/docs/team-leads/activities/#plan-an-activity) starts within 24 hours | Everyone on the team with a linked account, except those who chose **Can't make it** | Profile setting "Planned team activities" (on by default), the link in the email, and the master switch |
 | *Team*: Can you make it? *activity* | Seven days before a planned activity, when whoever planned it chose [**Ask who's coming**](/docs/team-leads/activities/#see-whos-coming) | Same as above | Same as above |

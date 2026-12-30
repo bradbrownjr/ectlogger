@@ -75,12 +75,12 @@ export default function MemberInvites({ teamId, member, onChanged }: {
         <Box><Button variant="outlined" sx={touchTarget} onClick={openSend}>Invite</Button></Box>}
 
       {/* ========== SEND AND REVOKE DIALOGS ========== */}
-      {dialog === 'send' && <MemberDialog title="Invite to link an account" action="Send invite" color="success"
+      {dialog === 'send' && <MemberDialog title="Invite to the team" action="Send invite" color="success"
         busy={busy} disabled={!email.trim()} error={error && <SensitiveText text={error} />} onClose={close}
         onSubmit={() => submit(() => teamApi.sendInvite(teamId, member.id, email.trim()), 'Could not send the invite.')}>
         <SensitiveTextField kind="email" label="Email" type="email" value={email} disabled={busy}
           onChange={(event) => setEmail(event.target.value)} slotProps={{ htmlInput: { maxLength: 255 } }}
-          helperText="We'll email a link that works once and expires in 14 days." />
+          helperText="We'll email a link that works once and expires in 14 days. Replies go to you." />
       </MemberDialog>}
       {dialog === 'revoke' && <MemberDialog title="Revoke this invite?" action="Revoke" color="error"
         busy={busy} disabled={invite?.status !== 'open'} error={error && <SensitiveText text={error} />} onClose={close}

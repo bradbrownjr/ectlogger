@@ -92,11 +92,11 @@ async def test_tm03_primary_claim_preserves_record_number_stage_and_history(clie
     expires = datetime.fromisoformat(invite["expires_at"])
     assert expires - sent == timedelta(days=14)
     message = mail[0]
-    assert message["subject"] == f"Link your account to {team.name}"
+    assert message["subject"] == f"{owner.callsign} invited you to join {team.name}"
     assert message["to_email"] == invite["email"] == other.email
-    assert f"{owner.callsign} keeps your record on the County &lt;ARES&gt; roster." in message["html_content"]
+    assert f"{owner.callsign} is inviting you to join County &lt;ARES&gt; on" in message["html_content"]
     assert f"This link works once and expires on {format_net_date(expires, long=True)}." in message["html_content"]
-    assert ">Link my account</a>" in message["html_content"]
+    assert ">Join County &lt;ARES&gt;</a>" in message["html_content"]
     token = link.rsplit("/", 1)[1]
     stored = await db.get(TeamMemberInvite, invite["id"])
     assert stored.token_hash == hashlib.sha256(token.encode()).hexdigest()

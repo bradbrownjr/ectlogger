@@ -1513,7 +1513,7 @@ export interface TeamMemberInviteLookup {
   expires_at: string;
   email_matches?: boolean | null;
 }
-export type TeamMemberInviteClaim = { status: 'linked' } | { status: 'held'; message: string };
+export type TeamMemberInviteClaim = { status: 'linked'; membership_id?: number | null } | { status: 'held'; message: string };
 export interface TeamHeldClaim {
   invite_id: number;
   membership_id: number;
@@ -1719,7 +1719,7 @@ export interface TeamStationSearch {
   training: 'recorded' | 'checked' | null;
 }
 export type TeamSavedViewBuiltin = 'all' | 'deployable' | 'unable' | 'reserve' | 'home' | 'trainee' | 'interested' | 'historical'
-  | 'unclassified' | 'review_overdue' | 'review_due' | 'training' | 'background';
+  | 'unclassified' | 'review_overdue' | 'review_due' | 'training' | 'background' | 'asked' | 'no_account';
 export interface TeamSavedView {
   id: number;
   name: string;
@@ -1839,6 +1839,9 @@ export interface TeamMemberResponse {
   // Review (backend/app/teams/review.py). review_status and review_due_on arrive only once the team
   // has a review period.
   review_status?: 'due' | 'overdue' | null;
+  // Only while a request to check the record is unanswered (backend/app/teams/update_requests.py).
+  update_asked_at?: string;
+  update_ask_status?: 'waiting' | 'sending' | 'not_sent';
   review_due_on?: string | null;
   /** Member page only: true when the member confirmed it themselves. */
   last_confirmed_by_self?: boolean | null;
@@ -1879,9 +1882,18 @@ export interface TeamFollowUpResult {
   version: number;
   last_confirmed_at?: string | null;
 }
+// Ask members to check their records (backend/app/teams/update_requests.py).
+export type TeamAskReason = 'self' | 'stage' | 'held' | 'recent' | 'email_off' | 'no_email' | 'blocked' | 'address_limit' | 'daily_limit';
+export interface TeamAskUpdateResult {
+  sent: boolean;
+  invites: number;
+  asks: number;
+  skipped: { membership_id: number; reason: TeamAskReason }[];
+  reply_to: string;
+}
 // One Needs attention row (backend/app/schemas.py::TeamAttentionItem); the app words it (utils/teams.ts::attentionRows).
 export interface TeamAttentionItem {
-  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
+  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'own_asked' | 'training' | 'library_review'
     | 'own_background_check' | 'background_checks' | 'equipment_acknowledge' | 'own_equipment_overdue'
     | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory' | 'own_maintenance' | 'maintenance_overdue' | 'maintenance_failed_blocking' | 'antenna_sweep_needed' | 'antenna_sweep_review' | 'kit_guide_review' | 'kit_guide_problems'
     | 'second_admin' | 'library_confirm' | 'own_action_overdue' | 'actions_overdue';
@@ -2259,6 +2271,8 @@ export const teamApi = {
   me: (id: number) => api.get<TeamMembershipIdentity>(`${teamPath(id)}/me`),
   member: (id: number, memberId: number) => api.get<TeamMemberResponse>(memberPath(id, memberId)),
   // ========== RECORD INVITES AND CLAIMS ==========
+  askUpdate: (teamId: number, membershipIds: number[], send: boolean) =>
+    api.post<TeamAskUpdateResult>(`${teamPath(teamId)}/members/ask-update`, { membership_ids: membershipIds, send }),
   sendInvite: (teamId: number, membershipId: number, email?: string) =>
     api.post<TeamMemberInviteSummary>(`${memberPath(teamId, membershipId)}/invite`, { email }),
   revokeInvite: (teamId: number, membershipId: number, inviteId: number) =>

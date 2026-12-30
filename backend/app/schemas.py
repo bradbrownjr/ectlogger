@@ -5415,7 +5415,7 @@ class SectionCapabilitySearch(BaseModel):
 # the view on All.
 SavedViewBuiltin = Literal[
     "all", "deployable", "unable", "reserve", "home", "trainee", "interested", "historical", "unclassified",
-    "review_overdue", "review_due", "training", "background",
+    "review_overdue", "review_due", "training", "background", "asked", "no_account",
 ]
 
 
@@ -5944,6 +5944,8 @@ class TeamAttentionItem(BaseModel):
     - reviews: records in the viewer's scope, overdue and due_soon counts,
       `on` the earliest review date.
     - own_review: the viewer's own record, status and its review date.
+    - own_asked: the viewer's own record, which staff asked them to check, and
+      the day they asked. Shown in place of own_review.
     - library_review: one library item, status and its review date.
     - training: members in the viewer's scope missing a required course or
       with a renewal due soon (missing, due_soon).
@@ -5973,7 +5975,7 @@ class TeamAttentionItem(BaseModel):
       (item_id the action's id, title what it says, status "overdue", `on`).
     - actions_overdue: team administrators, open actions past their due date
       (count, `on` the earliest)."""
-    kind: Literal["second_admin", "applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
+    kind: Literal["second_admin", "applications", "change_requests", "claims", "reviews", "own_review", "own_asked", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
                   "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory",
                   "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
@@ -6003,6 +6005,25 @@ class TeamAttentionResponse(BaseModel):
 
 class TeamMemberInviteInput(BaseModel):
     email: EmailStr | None = Field(None, max_length=255)
+
+
+class TeamAskUpdate(BaseModel):
+    """send false: only say who would be asked, and send nothing."""
+    membership_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(min_length=1, max_length=1000)
+    send: bool = Field(False, strict=True)
+
+
+class TeamAskSkipped(BaseModel):
+    membership_id: int
+    reason: Literal["self", "stage", "held", "recent", "email_off", "no_email", "blocked", "address_limit", "daily_limit"]
+
+
+class TeamAskUpdateResult(BaseModel):
+    sent: bool
+    invites: int
+    asks: int
+    skipped: list[TeamAskSkipped]
+    reply_to: str
 
 
 class TeamMemberInviteSummary(BaseModel):
@@ -6131,6 +6152,10 @@ class TeamMemberResponse(BaseModel):
     # review period; status is "due", "overdue" or null.
     review_status: Literal["due", "overdue"] | None = None
     review_due_on: date | None = None
+    # Sent only while an ask to check the record is unanswered
+    # (teams/update_requests.py::ask_status).
+    update_asked_at: datetime | None = None
+    update_ask_status: Literal["waiting", "sending", "not_sent"] | None = None
     # Their own record only: exercises they took part in this year, and the team's goal.
     exercise_progress: ExerciseProgress | None = None
     # Member page only: who confirmed it last. by_self: the member's own

@@ -1,23 +1,22 @@
 """Record-bound roster invites and staff review (TEAM-MANAGEMENT-NOTES sections 5.3 and 8)."""
-import secrets
-from datetime import timedelta
-
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import select
 
 from app import schemas as S
-from app.email.team_member_invites import send_held_notice, send_member_invite
+from app.email.team_member_invites import send_held_notice
 from app.models import Team, TeamMemberInvite, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, SignedIn, Viewer, _begin_team_write, _load_team, _team_for
 from app.routers.teams_members import _member
 from app.services.account_email import account_addresses
 from app.services.callsign_people import check_invite_budget
 from app.teams import access as A
+from app.teams import update_requests as U
 from app.teams.administrators import administrator_addresses
+from app.teams.constants import TEAMMATE_STAGES
 from app.teams.invites import decide_claim, invite_status, invite_summary, record_invite_history, token_hash
-from app.teams.members import bump_membership, check_version, load_member, now, require_member_rule
+from app.teams.members import bump_membership, check_version, load_member, load_team_targets, now, require_member_rule
 from app.teams.people import display_callsign, display_name
 from app.utils import normalize_email
 
@@ -41,26 +40,48 @@ async def send_invite(team_id: int, membership_id: int, data: S.TeamMemberInvite
     if not email:
         raise HTTPException(400, "Enter an email address for this invite.")
     email = normalize_email(email)
-    await check_invite_budget(db, user, email)
+    held = profile.email if profile and profile.email_mode == "own" else None
+    from_record = bool(held) and normalize_email(held) == email
+    await check_invite_budget(db, user, email, from_record=from_record)
     sent = now()
-    earlier = await db.scalars(select(TeamMemberInvite).where(
-        TeamMemberInvite.membership_id == member.id, TeamMemberInvite.used_at.is_(None),
-        TeamMemberInvite.revoked_at.is_(None), TeamMemberInvite.expires_at > sent,
-    ))
-    for previous in earlier:
-        previous.revoked_at = sent
-        record_invite_history(db, member, previous, "invite.revoked", user, reason="replaced")
-    token = secrets.token_urlsafe(32)
-    invite = TeamMemberInvite(membership_id=member.id, email=email, token_hash=token_hash(token),
-                              sent_at=sent, expires_at=sent + timedelta(days=14), sent_by_id=user.id)
-    db.add(invite)
-    await db.flush()
-    # The address lives on the invite row; history never holds a contact value (8).
-    record_invite_history(db, member, invite, "invite.sent", user)
+    invite, token = await U.mint_invite(db, member, email, user, sent, from_record=from_record)
+    teammate = member.stage in TEAMMATE_STAGES
+    if teammate:
+        U.mark_asked(member, user, sent)
+    mail = U.Outgoing(member.id, sent if teammate else None, email, U.first_name(member, None, profile), token,
+                      invite.expires_at)
+    reply_to = await U.reply_address(db, access, user)
     await db.commit()
-    background_tasks.add_task(send_member_invite, email, team.name, user.name or user.callsign or "A roster manager",
-                              token, invite.expires_at)
+    background_tasks.add_task(U.send_asks, db.bind, team.id, team.name, U.sender_name(user), reply_to, [mail])
     return invite_summary(invite)
+
+
+@router.post("/{team_id}/members/ask-update", response_model=S.TeamAskUpdateResult)
+async def ask_update(team_id: int, data: S.TeamAskUpdate, db: Db, user: Viewer, background_tasks: BackgroundTasks):
+    """Ask members to check their status, availability and equipment: an
+    invite for a record with no account, an email for one that has one. With
+    send false, only says who would get what. Response: how many of each, who
+    is skipped and why, and the address replies go to. An id that isn't on the
+    roster, or that the caller may not manage, refuses the whole request."""
+    team, access = await _team_for(db, team_id, user, write=data.send)
+    targets = await load_team_targets(db, team.id)
+    ids = set(data.membership_ids)
+    if not ids <= {mid for mid, row in targets.items() if A.member_read_groups(access, row[3])}:
+        raise HTTPException(404, "Member not found.")
+    for mid in ids:
+        require_member_rule(access, targets[mid][3], A.may_manage_member)
+    at = now()
+    asks = await U.plan(db, access, targets, ids, user, at)
+    reply_to = await U.reply_address(db, access, user)
+    result = S.TeamAskUpdateResult(
+        sent=data.send, invites=sum(row.kind == "invite" for row in asks), asks=sum(row.kind == "ask" for row in asks),
+        skipped=[dict(membership_id=row.member.id, reason=row.reason) for row in asks if row.reason], reply_to=reply_to)
+    if data.send:
+        outgoing = await U.record_asks(db, asks, user, at)
+        team_name, sender = team.name, U.sender_name(user)
+        await db.commit()
+        background_tasks.add_task(U.send_asks, db.bind, team_id, team_name, sender, reply_to, outgoing)
+    return result
 
 
 @router.post("/{team_id}/members/{membership_id}/invite/{invite_id}/revoke", response_model=S.TeamMemberInviteSummary)
@@ -166,8 +187,10 @@ async def claim_invite(token: str, db: Db, user: SignedIn):
     if A.invite_email_matches(invite, addresses):
         profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == member.id))
         _link(db, member, profile, invite, user, user, "invite")
+        # The page then offers their record, which only a teammate can open.
+        record_id = member.id if member.stage in TEAMMATE_STAGES else None
         await db.commit()
-        return {"status": "linked"}
+        return {"status": "linked", "membership_id": record_id}
     invite.claim_status = "held"
     record_invite_history(db, member, invite, "invite.claim_held", user)
     await db.commit()

@@ -4,7 +4,7 @@ summary: Inviting a record to link an account, what happens when the person sign
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-30
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/invites-and-account-links/
@@ -18,12 +18,14 @@ You can invite a record you may change, as long as it has no account and isn't F
 
 ## Send an invite
 
+To invite several people, or the whole roster, use [Ask to update](/docs/team-leads/the-roster/#ask-members-to-update-their-records) on the **Roster**. To invite one:
+
 1. Open the record from the **Roster**, and click the **Staff** tab.
 2. Under **Account**, click **Invite**.
 3. Check the **Email**. It starts with the address on the record, if there is one. Type the address the person will sign in with.
 4. Click **Send invite**.
 
-The person gets an email, "Link your account to *team*", saying you keep their record on the team's roster, with a **Link my account** button. The link works once and expires in 14 days. If they weren't expecting it, the email says they can ignore it.
+The person gets an email from you by name, "*Your name* invited you to join *team*". It says the team uses ECTLogger to stay organized, that they are already on the roster, and how to create an account, with a **Join *team*** button. Trainees, active members and reserves are also asked to check their record and choose **Confirm record**. A reply to the email goes to you. The link works once and expires in 14 days. If they weren't expecting it, the email says they can ignore it.
 
 Under **Account**, the record then shows where the invite stands:
 
@@ -37,7 +39,7 @@ Under **Account**, the record then shows where the invite stands:
 
 </div>
 
-**Revoke** asks "Revoke this invite?" and says "The link in the email will stop working." **Invite** and **Send again** open **Invite to link an account**, which says "We'll email a link that works once and expires in 14 days." Sending is limited to protect people's inboxes: each person can send 25 invites in 24 hours, and one mailbox can get 3 in 24 hours from everyone together. Resends count, and so do the invitations schedule managers send to net staff. An address with a plus-tag, such as name+club@example.com, counts as the same mailbox as name@example.com. When you hit a limit, the dialog says "You've sent a lot of invites today. Try again tomorrow." or "That address has had several invites today. Try again tomorrow."
+**Revoke** asks "Revoke this invite?" and says "The link in the email will stop working." **Invite** and **Send again** open **Invite to the team**, which says "We'll email a link that works once and expires in 14 days. Replies go to you." Sending is limited to protect people's inboxes: each person can send 250 emails in 24 hours to addresses already on their rosters, and 25 to any other address. One mailbox can get 3 invites in 24 hours from everyone together. Resends count, and so do the invitations schedule managers send to net staff. An address with a plus-tag, such as name+club@example.com, counts as the same mailbox as name@example.com. When you hit a limit, the dialog says "You've sent a lot of invites today. Try again tomorrow." or "That address has had several invites today. Try again tomorrow."
 
 ## When the person opens the link
 

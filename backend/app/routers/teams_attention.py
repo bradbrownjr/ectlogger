@@ -33,11 +33,12 @@ from app.teams import training as T
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.members import load_team_targets
 from app.teams.review import DUE, OVERDUE, period_days, review_settings, review_status, soon_days, today_utc, utc_day
+from app.teams.update_requests import ask_status
 
 router = APIRouter()
 
 # Rows on the same day keep this order.
-KIND_ORDER = ("second_admin", "own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
+KIND_ORDER = ("second_admin", "own_asked", "own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
               "equipment_to_recover", "form_8282", "grant_inventory", "library_review",
               "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
@@ -93,6 +94,12 @@ async def attention(team_id: int, db: Db, user: SignedIn):
         if dates:
             items.append(S.TeamAttentionItem(kind="claims", count=len(dates), on=min(dates)))
 
+    # ---------- A lead asked this member to check their record ----------
+    asked = next((row[0] for row in targets.values()
+                  if A.attention_own_review(access, row[3]) and ask_status(row[0])), None)
+    if asked is not None:
+        items.append(S.TeamAttentionItem(kind="own_asked", on=utc_day(asked.update_asked_at), membership_id=asked.id))
+
     if period is not None:
         overdue = due_soon = 0
         earliest = None
@@ -100,7 +107,7 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             status, due_on = review_status(membership, period, soon, today)
             if status is None:
                 continue
-            if A.attention_own_review(access, member_target):
+            if asked is None and A.attention_own_review(access, member_target):
                 items.append(S.TeamAttentionItem(kind="own_review", status=status, on=due_on,
                                                  membership_id=membership.id))
             if A.attention_record_review(access, member_target):

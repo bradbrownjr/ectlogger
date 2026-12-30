@@ -699,6 +699,10 @@ async def _pending_body(db, w, **extra):
     return {"version": await version(db, TeamApplication, w.ids["pending"]), **extra}
 
 
+async def _ask_body(db, w):
+    return {"membership_ids": [w.ids["open_rec"]], "send": True}
+
+
 async def _held_body(db, w):
     return {"version": await version(db, TeamMembership, w.ids["held_rec"])}
 
@@ -1375,6 +1379,8 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {"team_id": w.B, "application_id": w.ids["pending"]}, lambda db, w: _pending_body(db, w)),
     # Invites and claims
     ("POST", "/api/teams/{team_id}/members/{membership_id}/invite"): Case("b_admin", rec("open_rec"), const({})),
+    ("POST", "/api/teams/{team_id}/members/ask-update"): Case(
+        "b_admin", team, _ask_body),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/invite/{invite_id}/revoke"): Case(
         "b_admin", lambda w: {**rec("open_rec")(w), "invite_id": w.ids["open_invite"]}),
     ("GET", "/api/teams/invites/{token}"): Case(

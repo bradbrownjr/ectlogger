@@ -8,12 +8,14 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
+import MailIcon from '@mui/icons-material/Mail';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
+import AskUpdateDialog from '../../components/teams/AskUpdateDialog';
 import AddMemberDialog from '../../components/teams/AddMemberDialog';
 import ApplicationsPanel from '../../components/teams/ApplicationsPanel';
 import ChangeRequestsPanel from '../../components/teams/ChangeRequestsPanel';
@@ -22,6 +24,7 @@ import RosterExportDialog from '../../components/teams/RosterExportDialog';
 import RosterList from '../../components/teams/RosterList';
 import RosterStationSearch from '../../components/teams/RosterStationSearch';
 import { DeleteViewDialog, SaveViewDialog } from '../../components/teams/SavedViewDialogs';
+import { emailsText } from '../../utils/teamAskUpdate';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -107,6 +110,10 @@ function TeamRosterPage() {
   const namedView = useRef(params.get('view'));
   const [showAdd, setShowAdd] = useState(false);
   const [showExport, setShowExport] = useState(false);
+  // Records ticked on the list (roster staff), and the request to send to them.
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [asking, setAsking] = useState(false);
+  const [sentText, setSentText] = useState('');
   // Station search (roster staff): the question asked, and the server's answer for it. A link
   // made for the old Can do filter (?bands=...&together=...) opens as requirement lines.
   const [search, setSearch] = useState<TeamStationSearch>(() => searchFromCanDoParams(params) ?? emptySearch());
@@ -249,6 +256,13 @@ function TeamRosterPage() {
     return scoped ? active.filter((unit) => manageableUnitIds.includes(unit.id)) : active;
   }, [units, scoped, manageableUnitIds]);
 
+  // Only ticked people on screen count, so nobody hidden by a filter is emailed.
+  const chosen = useMemo(() => filtered.filter((member) => selected.has(member.id) && member.actions.manage).map((member) => member.id), [filtered, selected]);
+  const mayAsk = staff && !team?.archived && Boolean(members?.some((member) => member.actions.manage));
+  const selection = mayAsk ? { ids: new Set(chosen), onChange: (ids: number[], on: boolean) => {
+    setSentText('');
+    setSelected(() => { const next = new Set(chosen); ids.forEach((mid) => (on ? next.add(mid) : next.delete(mid))); return next; });
+  } } : undefined;
   const nameFor = (membershipId: number) => members?.find((member) => member.id === membershipId)?.name || 'A member';
   const versionFor = (membershipId: number) => members?.find((member) => member.id === membershipId)?.version;
   const reload = () => setRefresh((value) => value + 1);
@@ -406,11 +420,19 @@ function TeamRosterPage() {
                   saveViewBlocked={atViewLimit ? `A team can keep ${savedViews?.limit ?? SAVED_VIEW_LIMIT} saved views. Delete one first.` : undefined} />}
               </>}
             </Box>
+            {/* ========== SELECTED MEMBERS (roster staff) ========== */}
+            {sentText && <Alert severity="success" onClose={() => setSentText('')}>{sentText}</Alert>}
+            {/* Shows once somebody is ticked, and stays in sight while the list scrolls. */}
+            {chosen.length > 0 && <Paper variant="outlined" sx={{ position: 'sticky', top: 8, zIndex: 2, px: { xs: 1, sm: 2 }, py: 0.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+              <Typography sx={{ flexGrow: 1 }}>{chosen.length} selected</Typography>
+              <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => setSelected(new Set())}>Clear</Button>
+              <Button variant="contained" startIcon={<MailIcon />} sx={{ minHeight: 44 }} onClick={() => setAsking(true)}>Ask to update</Button>
+            </Paper>}
             {searchError && <Alert severity="error">{searchError}</Alert>}
             {searchOn && !searchData && !searchError && <CircularProgress size={24} aria-label="Searching stations" />}
             {/* ========== ROSTER (no station search) ========== */}
             {!searchOn && <>
-              <RosterList members={filtered} staff={staff} profilePath={profilePath} />
+              <RosterList members={filtered} staff={staff} profilePath={profilePath} selection={selection} />
               {!filtered.length && <Typography sx={{
                 color: "text.secondary"
               }}>No matching members.</Typography>}
@@ -433,7 +455,7 @@ function TeamRosterPage() {
                       color: "text.secondary",
                       mb: 1
                     }}>{group.caption}</Typography>
-                  <RosterList members={rows.map((entry) => entry.row)} staff={staff} reasons={reasons} profilePath={profilePath} />
+                  <RosterList members={rows.map((entry) => entry.row)} staff={staff} reasons={reasons} profilePath={profilePath} selection={selection} />
                 </>;
                 if (group.open) return (
                   <Box component="section" key={group.id} aria-label={group.label}>
@@ -471,6 +493,8 @@ function TeamRosterPage() {
           definition={viewDefinition(rosterViews(reviewPeriod, training, background).find((item) => item.id === selectedView.builtin)?.caption ?? '', selectedView.search)}
           onSubmit={renameView} onClose={() => setViewDialog(null)} />}
         {viewDialog === 'delete' && selectedView && <DeleteViewDialog view={selectedView} onConfirm={deleteView} onClose={() => setViewDialog(null)} />}
+        {asking && <AskUpdateDialog teamId={id} memberIds={chosen} nameFor={nameFor} onClose={() => setAsking(false)}
+          onSent={({ invites, asks }) => { setAsking(false); setSelected(new Set()); setSentText(`Sending ${emailsText(invites + asks)}.`); reload(); }} />}
         {showExport && <RosterExportDialog teamId={id} actions={actions} onClose={() => setShowExport(false)} />}
         {showAdd && <AddMemberDialog teamId={id} units={offeredUnits} requireUnit={scoped} unitError={unitError}
           onClose={() => setShowAdd(false)} onCreated={(memberId) => navigate(`/teams/${id}/members/${memberId}`)} />}

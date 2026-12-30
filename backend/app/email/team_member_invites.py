@@ -8,15 +8,47 @@ from app.logger import logger
 from app.utils import format_net_date
 
 
-async def send_member_invite(address, team_name, inviter, token, expires_at):
-    """Send the only copy of the usable token to the invited address."""
+BUTTON = 'style="display:inline-block;padding:10px 20px;background:#1565c0;color:white"'
+
+
+async def send_member_invite(address, team_name, sender, token, expires_at, *, name="", reply_to, teammate=True):
+    """Invite the person on a roster record to create an account, or sign in,
+    and link it. Holds the only copy of the usable token. sender is the lead's
+    name, reply_to where their replies go. teammate: they may open their own
+    record once linked, so they are asked to check it. True when it was sent."""
     html = Template("""
-    <p>{{ inviter }} keeps your record on the {{ team }} roster. Sign in to ECTLogger and link your account to it, so you can see and update your own details.</p>
-    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Link my account</a></p>
+    <p>Hi{% if name %} {{ name }}{% endif %},</p>
+    <p>{{ sender }} is inviting you to join {{ team }} on {{ app_name }}, the website that helps keep the team organized.</p>
+    {% if teammate %}<p>You're already on the team's roster. With an account you can see your record and keep it up to date: how to reach you, when you can help, and the radios and skills you bring.</p>
+    {% else %}<p>The team already has your name on its roster, and an account connects you to it.</p>{% endif %}
+    <p><a BUTTON href="{{ url }}">Join {{ team }}</a></p>
+    <p>New to {{ app_name }}? Enter this email address when it asks you to sign in, and your account is created for you.</p>
+    {% if teammate %}<p>Once you're in, please check your status, availability and equipment, then choose Confirm record.</p>{% endif %}
+    <p>Thank you for being part of {{ team }}! If you have a question, reply to this email and it goes to {{ sender }}.</p>
     <p>This link works once and expires on {{ date }}. If you weren't expecting it, you can ignore this email.</p>
-    """, autoescape=True).render(inviter=inviter, team=team_name, date=format_net_date(expires_at, long=True),
-                                url=f"{settings.frontend_url.rstrip('/')}/teams/invite/{token}")
-    await send_email(to_email=address, subject=f"Link your account to {team_name}", html_content=html)
+    """.replace("BUTTON", BUTTON), autoescape=True).render(
+        name=name, sender=sender, team=team_name, app_name=settings.app_name, teammate=teammate,
+        date=format_net_date(expires_at, long=True), url=f"{settings.frontend_url.rstrip('/')}/teams/invite/{token}")
+    return await send_email(to_email=address, subject=f"{sender} invited you to join {team_name}", html_content=html,
+                            reply_to=(sender, reply_to))
+
+
+async def send_update_request(address, team_id, team_name, sender, membership_id, *, name="", reply_to,
+                              unsubscribe_token=None):
+    """Ask a member with an account to check their record. The link holds
+    nothing secret: the page asks them to sign in. True when it was sent."""
+    html = Template("""
+    <p>Hi{% if name %} {{ name }}{% endif %},</p>
+    <p>{{ sender }} is bringing the {{ team }} roster up to date, and would like you to check your record: your status, how to reach you, when you can help, and your stations and equipment.</p>
+    <p><a BUTTON href="{{ url }}">Check my record</a></p>
+    <p>Change anything that's different. When it's right, choose Confirm record.</p>
+    <p>Thank you for being part of {{ team }}! If you have a question, reply to this email and it goes to {{ sender }}.</p>
+    {{ footer }}
+    """.replace("BUTTON", BUTTON), autoescape=True).render(
+        name=name, sender=sender, team=team_name, footer=Markup(team_email_footer(unsubscribe_token)),
+        url=f"{settings.frontend_url.rstrip('/')}/teams/{team_id}/members/{membership_id}")
+    return await send_email(to_email=address, subject=f"Please check your {team_name} record", html_content=html,
+                            unsubscribe_token=unsubscribe_token, reply_to=(sender, reply_to))
 
 
 async def send_held_notice(address, team, callsign, invite_email, unsubscribe_token):
