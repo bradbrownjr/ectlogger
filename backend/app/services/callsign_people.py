@@ -326,27 +326,39 @@ INVITES_PER_DAY = 25
 INVITES_PER_ADDRESS_PER_DAY = 3
 
 
-async def check_invite_budget(db: AsyncSession, inviter: User, email: str) -> None:
+def mailbox(email: str) -> str:
+    """One mailbox however it's spelled: name+anything@ delivers to name@."""
+    from app.utils import normalize_email
+    local, _, domain = normalize_email(email).partition("@")
+    return f"{local.split('+', 1)[0]}@{domain}"
+
+
+async def check_invite_budget(db: AsyncSession, inviter: User, email: str, *, from_record: bool = False) -> None:
     """Refuse an invite past INVITES_PER_DAY for this inviter, or past
     INVITES_PER_ADDRESS_PER_DAY to this address from anyone, in 24 hours, so
     the invite form can't be used to send mail at volume or to keep mailing
-    one person. Count schedule and roster sends, including re-sends."""
+    one person. Count schedule and roster sends, including re-sends.
+
+    from_record: the address is the one on the person's roster record. Those
+    count toward teams/update_requests.py::ASKS_PER_DAY instead, so inviting
+    a whole roster never uses up the 25 for typed addresses."""
     from datetime import timedelta
-    from sqlalchemy import union_all
-    from app.utils import normalize_email
+    from sqlalchemy import false, union_all
 
     since = datetime.now(timezone.utc) - timedelta(days=1)
     sends = union_all(
-        select(TeamInvite.invited_by_id.label("inviter_id"), TeamInvite.email).where(TeamInvite.sent_at >= since),
-        select(TeamMemberInvite.sent_by_id, TeamMemberInvite.email).where(TeamMemberInvite.sent_at >= since),
+        select(TeamInvite.invited_by_id.label("inviter_id"), TeamInvite.email, false().label("from_record")).where(TeamInvite.sent_at >= since),
+        select(TeamMemberInvite.sent_by_id, TeamMemberInvite.email, TeamMemberInvite.from_record).where(TeamMemberInvite.sent_at >= since),
     ).subquery()
     count = select(func.count()).select_from(sends)
-    sent = await db.scalar(count.where(sends.c.inviter_id == inviter.id))
-    if sent >= INVITES_PER_DAY:
+    if from_record:
+        from app.teams.update_requests import ASKS_PER_DAY, asked_today
+        over = await asked_today(db, inviter, datetime.now(timezone.utc)) >= ASKS_PER_DAY
+    else:
+        over = await db.scalar(count.where(sends.c.inviter_id == inviter.id, sends.c.from_record.is_(False))) >= INVITES_PER_DAY
+    if over:
         raise HTTPException(status_code=429, detail="You've sent a lot of invites today. Try again tomorrow.")
-    # One mailbox however it's spelled: name+anything@ delivers to name@.
-    local, _, domain = normalize_email(email).partition("@")
-    local = local.split("+", 1)[0]
+    local, _, domain = mailbox(email).partition("@")
     escaped = local.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     to_address = await db.scalar(count.where(or_(
         sends.c.email == f"{local}@{domain}",

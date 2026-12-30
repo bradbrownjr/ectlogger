@@ -341,7 +341,8 @@ async def test_guests_and_radio_without_a_net(client, db, owner, other):
     await setting(client, team, owner, "review_period_days", 30)
     await setting(client, team, owner, "review_reminders", True)
     recipients = {r[0] for r in await _remind_team(db, team, NOW + timedelta(days=60))}
-    assert "sky@example.com" in recipients and "visitor@example.com" not in recipients
+    # Sky has no account to confirm a record with, so gets no reminder either.
+    assert "other@test.com" in recipients and not recipients & {"sky@example.com", "visitor@example.com"}
     await db.commit()
     closed = await request(client, "POST", path + "/close", other, {})
     assert not closed["closed_with_open_tags"] and await db.scalar(select(Net.id)) is None

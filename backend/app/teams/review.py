@@ -186,6 +186,9 @@ async def _remind_team(db, team, now: datetime) -> list:
     )).all()
     outbox = []
     for membership, user, profile in rows:
+        # Without an account they can't open the record the email links to; staff can invite them.
+        if user is None:
+            continue
         status, due_on = review_status(membership, period, soon_days(settings), today)
         if status != OVERDUE or not reminder_due(membership, due_on + timedelta(days=1), now):
             continue

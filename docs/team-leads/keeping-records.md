@@ -4,7 +4,7 @@ summary: Keeping records current with a review period, reminders and follow-ups;
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-30
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/keeping-records/
@@ -61,12 +61,14 @@ A row goes away when the work is done. An overdue row stays until then.
 **Email members whose record review is overdue**, in **Settings**, is off on a new team. Turn it on and set a review period, and once a day each member whose record is overdue gets an email: "Your *team* record is due for review". It names the review date, links to their record, and says "If nothing changed, open it and choose Confirm record."
 
 - A member is emailed once when the record becomes overdue, then at most every 30 days while it stays overdue.
-- Only Trainee, Active and Reserve records with an email address are emailed.
+- Only Trainee, Active and Reserve members with a linked account and an email address are emailed. To reach someone with no account, [ask them to update](/docs/team-leads/the-roster/#ask-members-to-update-their-records), which sends an invite.
 - A record linked to an account that turned off email in its profile settings is not emailed. ECTLogger has no separate setting for team email.
 - When the email goes to the account's own sign-in address it carries the usual unsubscribe link. When it goes to an address the team holds for the member, it carries a note that it went to the address on their team record, and no unsubscribe link, since that mailbox may be shared.
 - Nothing is sent from an archived team, or while the site's email is turned off.
 
 Each reminder adds a row to the team's History, "Emailed a review reminder", without the address. A reminder that goes unanswered changes nothing: the record keeps its status. Follow up by phone or in person instead.
+
+To ask people yourself, at any time and with no review period set, use [Ask to update](/docs/team-leads/the-roster/#ask-members-to-update-their-records) on the roster.
 
 ### Record a follow-up
 

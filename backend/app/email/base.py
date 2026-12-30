@@ -4,7 +4,7 @@ from email.mime.base import MIMEBase
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from email.utils import formatdate, make_msgid
+from email.utils import formataddr, formatdate, make_msgid
 from fnmatch import fnmatchcase
 from html.parser import HTMLParser
 from typing import Optional
@@ -280,7 +280,8 @@ def _from_domain() -> str:
 def _build_message(to_email: str, subject: str, html_content: str,
                    unsubscribe_token: Optional[str] = None,
                    unsubscribe_list: Optional[str] = None,
-                   attachments: Optional[list] = None) -> MIMEMultipart:
+                   attachments: Optional[list] = None,
+                   reply_to: Optional[tuple] = None) -> MIMEMultipart:
     """One email, as every send path builds it.
 
     Body: multipart/alternative of a text/plain copy (html_to_text) and the
@@ -318,7 +319,9 @@ def _build_message(to_email: str, subject: str, html_content: str,
     message["Subject"] = " ".join(subject.split())
     message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
     message["To"] = to_email
-    message["Reply-To"] = settings.smtp_from_email
+    # (name, address) of a person the email is from in all but its sending address.
+    message["Reply-To"] = (formataddr((" ".join(reply_to[0].split()), reply_to[1])) if reply_to
+                           else settings.smtp_from_email)
     message["Date"] = formatdate(localtime=False, usegmt=True)
     message["Message-ID"] = make_msgid(domain=_from_domain())
     message["X-Mailer"] = "ECTLogger"
@@ -382,8 +385,12 @@ async def _deliver(message: MIMEMultipart, always_send: bool = False) -> None:
 async def send_email(to_email: str, subject: str, html_content: str,
                      unsubscribe_token: str = None,
                      unsubscribe_list: Optional[str] = None,
-                     always_send: bool = False):
+                     always_send: bool = False,
+                     reply_to: Optional[tuple] = None):
     """Send an email using SMTP.
+
+    ``reply_to`` (optional) is the (name, address) replies go to, in place of
+    the site's own address.
 
     ``unsubscribe_list`` (optional) routes the List-Unsubscribe header and
     plain-text unsubscribe link to a per-list opt-out (e.g. ``"whats_new"``)
@@ -404,7 +411,7 @@ async def send_email(to_email: str, subject: str, html_content: str,
     logger.debug("SMTP", f"Host: {settings.smtp_host}:{settings.smtp_port}")
     logger.debug("SMTP", f"Username: {settings.smtp_user}")
 
-    message = _build_message(to_email, subject, html_content, unsubscribe_token, unsubscribe_list)
+    message = _build_message(to_email, subject, html_content, unsubscribe_token, unsubscribe_list, reply_to=reply_to)
     try:
         await _deliver(message, always_send)
         logger.info("EMAIL", f"Email sent successfully to {to_email}")

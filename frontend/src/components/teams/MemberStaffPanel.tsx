@@ -8,6 +8,7 @@ import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
 import { FieldGrid, Full, MemberDateField, MemberSelect, recordDate } from './MemberFields';
 import HandOverDialog, { LeavingHoldings } from './HandOverDialog';
+import MemberAskUpdate from './MemberAskUpdate';
 import MemberInvites from './MemberInvites';
 import MemberIssuedItems from './MemberIssuedItems';
 import MemberTraining from './MemberTraining';
@@ -239,6 +240,9 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
         {/* Staff may invite only a current record without an account. */}
         {member.has_account === false && member.stage !== 'historical'
           && <MemberInvites key={`${teamId}:${member.id}`} teamId={teamId} member={member} onChanged={onChanged} />}
+        {/* Staff may ask a current teammate with an account to check their record. */}
+        {member.has_account && !own && member.actions.manage && ['trainee', 'active', 'reserve'].includes(member.stage ?? '')
+          && <MemberAskUpdate teamId={teamId} member={member} onChanged={() => onChanged()} />}
 
         {/* ========== FORMER MEMBER'S CONTACT DETAILS ========== */}
         {/* Shows for a saved former record that still holds any contact detail. The team's

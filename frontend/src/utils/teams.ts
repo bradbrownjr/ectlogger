@@ -165,7 +165,7 @@ export function proposedChangeLabel({ field, proposed }: TeamChangeResponse): st
 }
 
 // ========== SAVED ROSTER VIEWS ==========
-type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation' | 'review_status'
+type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation' | 'review_status' | 'update_ask_status' | 'has_account'
   | 'training_missing' | 'training_due_soon' | 'background_check_needed'>;
 
 export const ROSTER_VIEWS = [
@@ -178,6 +178,8 @@ export const ROSTER_VIEWS = [
   { id: 'interested', label: 'Interested', caption: 'Interested, not yet in training' },
   { id: 'historical', label: 'Former', caption: 'Former members' },
   { id: 'unclassified', label: 'Deployment unclear', caption: 'Deployment is conditional or not known' },
+  { id: 'asked', label: 'Asked to update', caption: 'Asked to check their record, and not confirmed since' },
+  { id: 'no_account', label: 'No account', caption: 'Trainee, active and reserve members who have not linked an account' },
   // Offered only once the team has a review period (rosterViews below).
   { id: 'review_overdue', label: 'Review overdue', caption: 'Records past their review date' },
   { id: 'review_due', label: 'Review due soon', caption: 'Records whose review date is coming up' },
@@ -214,6 +216,8 @@ export function matchesRosterView(member: RosterFields, view: RosterView): boole
     case 'home': return (stage === 'active' || stage === 'reserve')
       && Boolean(participation?.some((place) => place === 'home' || place === 'remote'));
     case 'unclassified': return stage !== 'historical' && (deployment === 'unknown' || deployment === 'conditional');
+    case 'asked': return Boolean(member.update_ask_status);
+    case 'no_account': return member.has_account === false && (stage === 'trainee' || stage === 'active' || stage === 'reserve');
     case 'review_overdue': return member.review_status === 'overdue';
     case 'review_due': return member.review_status === 'due';
     case 'training': return Boolean(member.training_missing || member.training_due_soon);
@@ -303,6 +307,9 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
           text: backgroundActionText(item.step, item.agency, item.item_id != null)
             + (item.step === 'renewal' && item.on ? ` (due ${reviewDate(item.on)})` : '') };
       }
+      case 'own_asked':
+        return { key, overdue: false, to: `/teams/${teamId}/members/${item.membership_id}`,
+          text: 'Your team asked you to check your record' };
       case 'own_review':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/members/${item.membership_id}`,
           text: item.status === 'overdue' ? 'Your team record is overdue for review' : 'Your team record is due for review' };
