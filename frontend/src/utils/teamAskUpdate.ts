@@ -1,5 +1,5 @@
 import type { TeamAskReason, TeamAskUpdateResult, TeamMemberResponse } from '../services/api';
-import { formatDate } from './dateUtils';
+import { recordDate } from './dateUtils';
 
 // Keep in sync with TeamAskSkipped in backend/app/schemas.py.
 export const ASK_REASONS: Record<TeamAskReason, string> = {
@@ -35,8 +35,8 @@ export function skippedGroups(skipped: TeamAskUpdateResult['skipped'], nameFor: 
 export const emailsText = (count: number) => `${count} ${count === 1 ? 'email' : 'emails'}`;
 
 /** "Asked Dec 30, 2026", or '' when there is no unanswered request. */
-export function askedText(member: Pick<TeamMemberResponse, 'update_asked_at' | 'update_ask_status'>, preferUtc?: boolean): string {
+export function askedText(member: Pick<TeamMemberResponse, 'update_asked_at' | 'update_ask_status'>): string {
   if (!member.update_asked_at || !member.update_ask_status) return '';
   if (member.update_ask_status === 'not_sent') return 'Request email not sent';
-  return `Asked ${formatDate(member.update_asked_at, preferUtc)}`;
+  return `Asked ${recordDate(member.update_asked_at)}`;
 }

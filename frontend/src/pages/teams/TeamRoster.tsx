@@ -422,11 +422,12 @@ function TeamRosterPage() {
             </Box>
             {/* ========== SELECTED MEMBERS (roster staff) ========== */}
             {sentText && <Alert severity="success" onClose={() => setSentText('')}>{sentText}</Alert>}
-            {/* Shows once somebody is ticked, and stays in sight while the list scrolls. */}
+            {/* Shows once somebody is ticked, and stays in sight while the list scrolls.
+                The icon is left off on a phone, so it all fits on one line. */}
             {chosen.length > 0 && <Paper variant="outlined" sx={{ position: 'sticky', top: 8, zIndex: 2, px: { xs: 1, sm: 2 }, py: 0.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
               <Typography sx={{ flexGrow: 1 }}>{chosen.length} selected</Typography>
               <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => setSelected(new Set())}>Clear</Button>
-              <Button variant="contained" startIcon={<MailIcon />} sx={{ minHeight: 44 }} onClick={() => setAsking(true)}>Ask to update</Button>
+              <Button variant="contained" startIcon={<MailIcon />} sx={{ minHeight: 44, '& .MuiButton-startIcon': { display: { xs: 'none', sm: 'inherit' } } }} onClick={() => setAsking(true)}>Ask to update</Button>
             </Paper>}
             {searchError && <Alert severity="error">{searchError}</Alert>}
             {searchOn && !searchData && !searchError && <CircularProgress size={24} aria-label="Searching stations" />}

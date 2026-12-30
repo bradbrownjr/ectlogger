@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
-import { useAuth } from '../../contexts/AuthContext';
 import type { TeamMemberResponse } from '../../services/api';
 import { askedText } from '../../utils/teamAskUpdate';
 import AskUpdateDialog from './AskUpdateDialog';
@@ -8,10 +7,9 @@ import AskUpdateDialog from './AskUpdateDialog';
 // ========== ASK ONE MEMBER WITH AN ACCOUNT TO CHECK THEIR RECORD ==========
 // A record without an account has the Invite button instead (MemberInvites.tsx).
 export default function MemberAskUpdate({ teamId, member, onChanged }: { teamId: number; member: TeamMemberResponse; onChanged: () => void }) {
-  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
-  const asked = askedText(member, user?.prefer_utc);
+  const asked = askedText(member);
   return (
     <Stack spacing={1}>
       <Typography variant="subtitle1" component="h3">Record check</Typography>

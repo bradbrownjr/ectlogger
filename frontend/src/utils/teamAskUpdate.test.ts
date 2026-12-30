@@ -15,7 +15,7 @@ describe('asking members to update', () => {
   });
   it('shows when a member was asked, and when the email did not go out', () => {
     expect(askedText({})).toBe('');
-    expect(askedText({ update_asked_at: '2026-12-30T15:00:00Z', update_ask_status: 'waiting' }, true)).toMatch(/^Asked .*2026/);
+    expect(askedText({ update_asked_at: '2026-12-30T15:00:00Z', update_ask_status: 'waiting' })).toBe('Asked Dec 30, 2026');
     expect(askedText({ update_asked_at: '2026-12-30T15:00:00Z', update_ask_status: 'not_sent' })).toBe('Request email not sent');
   });
   it('lists who was asked and who has no account', () => {
