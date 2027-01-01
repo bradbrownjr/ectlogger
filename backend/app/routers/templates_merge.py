@@ -21,7 +21,7 @@ from app.models import (
     UserRole,
 )
 from app.routers.ncs_rotation import resync_pending_duty_ncs
-from app.routers.ncs_schedule import stamp_rotation_anchor
+from app.routers.ncs_schedule import begin_rotation_edit, stamp_rotation_anchor
 from app.services.skip_dates import same_rule
 from app.schemas import (
     TemplateMergeConflict,
@@ -360,6 +360,7 @@ async def merge_templates(
     # so its assignment count has to restart from here or the merged schedule stays
     # phase-shifted against the roster it now shows.
     if rotation_moved:
+        begin_rotation_edit(target, existing_rotation)
         stamp_rotation_anchor(target)
 
     # 5. Move schedule overrides

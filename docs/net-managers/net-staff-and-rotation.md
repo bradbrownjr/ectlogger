@@ -54,8 +54,17 @@ When you swap someone in, choose what happens to the dates after it:
 
 - **Just this date** (the default). Everyone else keeps their dates, and the operator who was replaced waits for their next turn. Use this when your operators hold a numbered week, such as the fourth Sunday.
 - **Move everyone down a week.** The operator who was replaced takes the next date in the rotation, and everyone after them moves down too. On a schedule that isn't weekly, it reads **Move everyone down one date**.
+- **Trade dates.** The two operators take each other's turn: the one you pick takes this date, and the one they replace takes that operator's next turn. The dialog shows which date that is before you save. It's offered only when the operator you pick has a later turn in the rotation.
 
-To trade dates between two operators, make two swaps, one on each date, with **Just this date**. The undo arrow beside a swap puts that date back, and anyone the swap moved down moves back up. A fifth-week operator's date doesn't offer the choice, because the rotation already pauses there.
+The undo arrow beside a swap puts that date back. Undoing either half of a trade puts both dates back, and undoing a swap that moved everyone down moves them back up. A fifth-week operator's date doesn't offer these choices, because the rotation already pauses there.
+
+### Starting a new order on a later date
+
+A change to the rotation takes effect at the next net, starting with #1. To have it begin later, open the **Rotation Order** tab, pick a date under **Start this order on**, and then add, remove or reorder operators. Dates before the one you picked keep the previous order, including anyone you have since removed, and you can still swap them. From that date, the new order begins with #1.
+
+Pick the date first. Removing an operator also removes their swaps, and with a start date set, only swaps from that date on are removed. Swaps you made earlier for dates after the start stay in place, so check the **Schedule** tab.
+
+To go back, choose **The next net**. If you haven't changed the order, everyone keeps the dates they had.
 
 ### When a date is skipped
 

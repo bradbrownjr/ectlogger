@@ -42,6 +42,7 @@ interface ScheduleEntry {
   override_reason: string | null;
   override_id: number | null;
   shifts_rotation?: boolean;
+  trade_date?: string | null;
   is_skipped?: boolean;
   skip_label?: string | null;
 }
@@ -73,6 +74,9 @@ interface TemplateSummary {
   fifth_week_user_callsign: string | null;
   fifth_week_user_name: string | null;
 }
+
+// What a swap does to the dates after it.
+type SwapKind = 'once' | 'trade' | 'shift';
 
 interface NCSStaffScheduleTabProps {
   hasTemplateContext: boolean;
@@ -125,21 +129,37 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
   const [swapUser, setSwapUser] = useState<SchedulePerson | null>(null);
   const [swapReason, setSwapReason] = useState('');
   const [isCancellation, setIsCancellation] = useState(false);
-  const [shiftsRotation, setShiftsRotation] = useState(false);
+  const [swapKind, setSwapKind] = useState<SwapKind>('once');
 
   const handleOpenSwapDialog = (entry: ScheduleEntry) => {
     setSelectedEntry(entry);
     setSwapUser(null);
     setSwapReason('');
     setIsCancellation(false);
-    setShiftsRotation(false);
+    setSwapKind('once');
     setSwapDialogOpen(true);
   };
 
-  // The rotation already pauses on a fifth-week operator's date, so there is
-  // nobody to move down.
-  const canShiftRotation = !!selectedEntry && !selectedEntry.is_fifth_week;
+  // A fifth-week operator's date is outside the rotation: nobody to move
+  // down, and no turn of theirs to trade.
+  const inRotation = !!selectedEntry && !selectedEntry.is_fifth_week;
   const stepLabel = templateSummary?.schedule_type === 'weekly' ? 'a week' : 'one date';
+
+  // The next turn of whoever is picked, which a trade gives to the operator
+  // they replace. Swapped, cancelled and fifth-week dates aren't their turn.
+  const nextTurnOf = (person: SchedulePerson | null) => {
+    if (!person || !selectedEntry) return undefined;
+    const who = { user_id: person.user_id, user_callsign: person.callsign };
+    return scheduleEntries.find((e) => e.date > selectedEntry.date
+      && !e.is_override && !e.is_cancelled && !e.is_fifth_week && samePerson(who, e));
+  };
+  const tradeEntry = nextTurnOf(swapUser);
+  const onDuty = selectedEntry?.user_callsign || 'The operator on duty';
+  const tradeHelp = !swapUser
+    ? 'Each operator takes the other one\'s turn.'
+    : tradeEntry
+      ? `${onDuty} takes ${swapUser.callsign}'s next turn, ${formatScheduleEntryDate(tradeEntry.date)}.`
+      : `${swapUser.callsign} has no later turn to trade.`;
 
   const handleCreateOverride = async () => {
     if (!scheduleId || !selectedEntry) return;
@@ -150,7 +170,8 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
         replacement_user_id: isCancellation ? null : swapUser?.user_id ?? null,
         replacement_callsign: isCancellation || !swapUser || swapUser.user_id != null ? null : swapUser.callsign,
         reason: swapReason || undefined,
-        shifts_rotation: canShiftRotation && !isCancellation && shiftsRotation,
+        shifts_rotation: inRotation && !isCancellation && swapKind === 'shift',
+        trade_date: inRotation && !isCancellation && swapKind === 'trade' ? tradeEntry?.date : undefined,
       });
 
       setSwapDialogOpen(false);
@@ -162,7 +183,9 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
 
   const handleCancelOverride = async (entry: ScheduleEntry) => {
     const overrideId = entry.override_id;
-    const question = entry.shifts_rotation
+    const question = entry.trade_date
+      ? `Undo this trade? ${formatScheduleEntryDate(entry.date)} and ${formatScheduleEntryDate(entry.trade_date)} both go back to the normal rotation.`
+      : entry.shifts_rotation
       ? `Undo this swap? Everyone it moved down ${stepLabel} moves back up.`
       : 'Cancel this swap and revert to the normal rotation?';
     if (!scheduleId || overrideId == null || !confirm(question)) return;
@@ -250,7 +273,7 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
                           {entry.user_callsign || 'TBD'}
                           {entry.user_name && ` (${entry.user_name})`}
                         </Typography>
-                        {entry.is_override && <Chip label="Swap" size="small" color="warning" />}
+                        {entry.is_override && <Chip label={entry.trade_date ? 'Trade' : 'Swap'} size="small" color="warning" />}
                         {entry.is_fifth_week && <Chip label="5th" size="small" color="info" variant="outlined" />}
                       </Box>
                     )}
@@ -328,6 +351,8 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
               value={swapUser}
               onChange={(_: any, value: SchedulePerson | null) => {
                 setSwapUser(value);
+                // Nothing to trade with the new pick
+                if (swapKind === 'trade' && !nextTurnOf(value)) setSwapKind('once');
               }}
               renderInput={(params: any) => (
                 <TextField {...params} label="Replacement NCS" fullWidth />
@@ -337,24 +362,26 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
           )}
 
           {/* ========== What the swap does to later dates ========== */}
-          {!isCancellation && canShiftRotation && (
+          {!isCancellation && inRotation && (
             <RadioGroup
               aria-label="Later dates"
-              value={shiftsRotation ? 'shift' : 'once'}
-              onChange={(e) => setShiftsRotation(e.target.value === 'shift')}
+              value={swapKind}
+              onChange={(e) => setSwapKind(e.target.value as SwapKind)}
               sx={{ mb: 2 }}
             >
               {[
                 { value: 'once', label: 'Just this date', help: 'Everyone else keeps their dates.' },
+                { value: 'trade', label: 'Trade dates', help: tradeHelp, disabled: !tradeEntry },
                 {
                   value: 'shift',
                   label: `Move everyone down ${stepLabel}`,
-                  help: `${selectedEntry?.user_callsign || 'The operator on duty'} takes the next date in the rotation, and all later dates move too.`,
+                  help: `${onDuty} takes the next date in the rotation, and all later dates move too.`,
                 },
               ].map((choice) => (
                 <FormControlLabel
                   key={choice.value}
                   value={choice.value}
+                  disabled={choice.disabled}
                   control={<Radio />}
                   sx={{ alignItems: 'flex-start', mb: 0.5 }}
                   label={

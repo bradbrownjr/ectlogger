@@ -46,6 +46,7 @@ from app.models import (
     NetCallsignRole,
     NetRole,
     NetTemplate,
+    NCSPreviousRotationMember,
     NCSRotationMember,
     NCSScheduleOverride,
     TeamInvite,
@@ -223,10 +224,11 @@ async def rename_placeholder(db: AsyncSession, template_id: int, old: str, new: 
             await db.delete(row)
         else:
             row.callsign = new
-    for row in (await db.execute(select(NCSRotationMember).where(
-            NCSRotationMember.template_id == template_id, NCSRotationMember.callsign == old,
-            NCSRotationMember.user_id.is_(None)))).scalars().all():
-        row.callsign = new
+    for model in (NCSRotationMember, NCSPreviousRotationMember):
+        for row in (await db.execute(select(model).where(
+                model.template_id == template_id, model.callsign == old,
+                model.user_id.is_(None)))).scalars().all():
+            row.callsign = new
     for field in ("replacement_callsign", "original_callsign"):
         column = getattr(NCSScheduleOverride, field)
         for row in (await db.execute(select(NCSScheduleOverride).where(
@@ -415,6 +417,7 @@ async def _placeholder_template_ids(db: AsyncSession, callsign: str) -> set:
     for model, column in (
         (TemplateStaff, TemplateStaff.callsign),
         (NCSRotationMember, NCSRotationMember.callsign),
+        (NCSPreviousRotationMember, NCSPreviousRotationMember.callsign),
     ):
         result = await db.execute(
             select(model.template_id).where(column == callsign, model.user_id.is_(None))
@@ -469,16 +472,16 @@ async def _claim_one_callsign(db: AsyncSession, user: User, callsign: str, templ
             # the flag over to whoever takes it.
             row.is_co_manager = False
             rows.append({"table": "template_staff", "action": "linked", "id": row.id, "template_id": row.template_id})
-    rotation_rows = (await db.execute(scoped(
-        select(NCSRotationMember).where(NCSRotationMember.callsign == callsign, NCSRotationMember.user_id.is_(None)),
-        NCSRotationMember,
-    ))).scalars().all()
-    for row in rotation_rows:
-        # A rotation may list the same operator twice on purpose (every
-        # other week, say), so a rotation entry is always linked, never merged.
-        row.user_id = user.id
-        row.callsign = None
-        rows.append({"table": "ncs_rotation_members", "action": "linked", "id": row.id, "template_id": row.template_id})
+    for model in (NCSRotationMember, NCSPreviousRotationMember):
+        rotation_rows = (await db.execute(scoped(
+            select(model).where(model.callsign == callsign, model.user_id.is_(None)), model,
+        ))).scalars().all()
+        for row in rotation_rows:
+            # A rotation may list the same operator twice on purpose (every
+            # other week, say), so a rotation entry is always linked, never merged.
+            row.user_id = user.id
+            row.callsign = None
+            rows.append({"table": model.__tablename__, "action": "linked", "id": row.id, "template_id": row.template_id})
 
     for field in ("replacement", "original"):
         callsign_col = getattr(NCSScheduleOverride, f"{field}_callsign")
@@ -665,8 +668,9 @@ async def revert_callsign_claim(db: AsyncSession, claim: CallsignClaim, by_user:
                 db.add(TemplateStaff(template_id=row["template_id"], callsign=callsign,
                                      is_active=row["data"].get("is_active", True), is_co_manager=False))
                 restored += 1
-        elif table == "ncs_rotation_members" and action == "linked":
-            entry = await db.get(NCSRotationMember, row["id"])
+        elif table in ("ncs_rotation_members", "ncs_previous_rotation_members") and action == "linked":
+            model = NCSRotationMember if table == "ncs_rotation_members" else NCSPreviousRotationMember
+            entry = await db.get(model, row["id"])
             if entry and entry.user_id == claim.user_id:
                 entry.user_id, entry.callsign = None, callsign
                 restored += 1
@@ -731,6 +735,7 @@ async def revert_all_claims(db: AsyncSession, user: User, by_user: User) -> set:
 _TABLE_LABELS = {
     "template_staff": "net staff",
     "ncs_rotation_members": "NCS rotation",
+    "ncs_previous_rotation_members": "NCS rotation",
     "ncs_schedule_overrides": "a swap",
     "net_templates": "5th-week NCS",
     "net_callsign_roles": "net roles",

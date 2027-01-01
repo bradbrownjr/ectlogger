@@ -91,10 +91,13 @@ All notable changes to ECTLogger are documented here.
 ## New Features
 
 * **Schedule: Move the rotation down when you swap** — When you put someone else on a date, you can now have everyone after it move down a week, so the operator who was replaced takes the next net instead of losing a turn.
+* **Schedule: Choose when a new rotation starts** — When you change the NCS rotation, you can now pick the date the new order begins. Earlier dates keep the operators they already had, so you can set up next month's rotation without disturbing this month's.
+* **Schedule: Trade dates between two operators** — When you swap someone in, you can now have the two operators take each other's turn in one step, instead of making two swaps.
 
 ## Bug Fixes
 
 * **Schedule: Rotation changes show right away** — After you reorder the NCS rotation, the Schedule tab now shows the new dates without closing and reopening the Staff window.
+* **Mobile: Rotation names stay readable** — On a phone, long names in the rotation list no longer run under the buttons.
 
 ---
 

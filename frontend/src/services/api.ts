@@ -758,6 +758,9 @@ export const ncsRotationApi = {
   // callsign corrects a callsign-only member's typo; link gives it to the account that now has it.
   updateMember: (templateId: number, memberId: number, data: { is_active?: boolean; callsign?: string; link?: boolean }) =>
     api.patch(`/templates/${templateId}/ncs-rotation/members/${memberId}`, data),
+  // The local date (YYYY-MM-DD) the current order begins; null = the next net.
+  setStartDate: (templateId: number, startDate: string | null) =>
+    api.put(`/templates/${templateId}/ncs-rotation/start-date`, { start_date: startDate }),
   
   // Schedule
   getSchedule: (templateId: number, weeks?: number) => 
@@ -769,7 +772,7 @@ export const ncsRotationApi = {
   listOverrides: (templateId: number) => 
     api.get(`/templates/${templateId}/ncs-rotation/overrides`),
   // Neither replacement field = cancel the net.
-  createOverride: (templateId: number, data: { scheduled_date: string; replacement_user_id?: number | null; replacement_callsign?: string | null; reason?: string; shifts_rotation?: boolean }) =>
+  createOverride: (templateId: number, data: { scheduled_date: string; replacement_user_id?: number | null; replacement_callsign?: string | null; reason?: string; shifts_rotation?: boolean; trade_date?: string | null }) =>
     api.post(`/templates/${templateId}/ncs-rotation/overrides`, data),
   deleteOverride: (templateId: number, overrideId: number) => 
     api.delete(`/templates/${templateId}/ncs-rotation/overrides/${overrideId}`),
