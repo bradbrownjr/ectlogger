@@ -2305,6 +2305,14 @@ class NCSScheduleOverrideCreate(BaseModel):
     # Move the replaced operator and everyone after down one date. Ignored
     # for a cancel, which follows the schedule's rotation_skip_mode.
     shifts_rotation: bool = False
+    # Trade one for one: the later date the replacement is on duty, which the
+    # operator they replaced takes.
+    trade_date: Optional[datetime] = None
+
+
+class NCSRotationStartUpdate(BaseModel):
+    # The local date the current order begins; null = the next net.
+    start_date: Optional[date] = None
 
 
 class NCSScheduleOverrideResponse(BaseModel):
@@ -2323,6 +2331,7 @@ class NCSScheduleOverrideResponse(BaseModel):
     replacement_user_callsign: Optional[str] = None
     is_cancellation: bool = False
     shifts_rotation: bool = False
+    trade_date: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -2338,6 +2347,7 @@ class NCSScheduleOverrideResponse(BaseModel):
             replacement_user_id=override.replacement_user_id,
             reason=override.reason,
             shifts_rotation=override.shifts_rotation,
+            trade_date=override.trade_date,
             created_by_id=override.created_by_id,
             created_at=override.created_at,
             original_user_name=public_display_name(override.original_user.name if override.original_user else None, signed_in),
@@ -2365,6 +2375,7 @@ class NCSScheduleEntry(BaseModel):
     override_reason: Optional[str] = None
     override_id: Optional[int] = None  # ID of the override, if this is an override
     shifts_rotation: bool = False  # The override moved everyone after it down one date
+    trade_date: Optional[datetime] = None  # The other date, when the override is half of a trade
     # A skip date or a cancelled net (services/skip_dates.py), with its label.
     # is_cancelled is also True, so code that only asks "is anyone on duty"
     # treats it like a rotation cancel.
@@ -2385,6 +2396,8 @@ class NCSScheduleResponse(BaseModel):
     fifth_week_has_account: bool = True
     schedule: List[NCSScheduleEntry]
     rotation_members: List[NCSRotationMemberResponse]
+    # The date a new order begins, while it is still to come.
+    rotation_start_date: Optional[date] = None
 
 
 # ========== SKIP DATES (services/skip_dates.py) ==========

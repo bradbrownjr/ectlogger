@@ -438,6 +438,14 @@ class NetTemplate(Base):
     # at position 1. Null = never edited, fall back to the created_at-derived anchor.
     # See routers/ncs_schedule.py::get_rotation_anchor_date.
     rotation_anchor_date = Column(DateTime(timezone=True), nullable=True)
+    # The local date a manager picked for the current order to begin (W1BKW,
+    # 2027-01-01). Dates before it run on previous_rotation_members, counted
+    # from previous_rotation_anchor. Null = the order began at its last edit.
+    rotation_start_date = Column(Date, nullable=True)
+    previous_rotation_anchor = Column(DateTime(timezone=True), nullable=True)
+    # When previous_rotation_members was saved. Null = never, which is not the
+    # same as an earlier rotation that was empty.
+    previous_rotation_saved_at = Column(DateTime(timezone=True), nullable=True)
     # What a skipped date does to the NCS rotation (migration 108). 'sit_out':
     # the operator on duty misses it and everyone keeps their dates (how a
     # rotation cancel has always worked). 'wait': the rotation does not move on
@@ -459,6 +467,11 @@ class NetTemplate(Base):
     nets = relationship("Net", back_populates="template")
     staff = relationship("TemplateStaff", back_populates="template", cascade="all, delete-orphan")
     rotation_members = relationship("NCSRotationMember", back_populates="template", cascade="all, delete-orphan", order_by="NCSRotationMember.position")
+    # selectin: the schedule math reads it wherever a template is loaded.
+    previous_rotation_members = relationship(
+        "NCSPreviousRotationMember", cascade="all, delete-orphan", lazy="selectin",
+        order_by="NCSPreviousRotationMember.position",
+    )
     schedule_overrides = relationship("NCSScheduleOverride", back_populates="template", cascade="all, delete-orphan")
     topic_history = relationship("TopicHistory", back_populates="template", cascade="all, delete-orphan")
     # Dates the schedule does not meet (migration 108). SQLite foreign keys are
@@ -1553,6 +1566,24 @@ class NCSRotationMember(Base):
     user = relationship("User")
 
 
+class NCSPreviousRotationMember(Base):
+    """The order a schedule's rotation ran in before the current one: its active
+    operators only. Used for dates before NetTemplate.rotation_start_date.
+    Written by routers/ncs_schedule.py::begin_rotation_edit."""
+    __tablename__ = "ncs_previous_rotation_members"
+
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("net_templates.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    callsign = Column(String(50), nullable=True)  # Set only while user_id is NULL
+    position = Column(Integer, nullable=False)
+
+    user = relationship("User", lazy="selectin")
+
+    # compute_ncs_schedule reads this off either kind of member.
+    is_active = True
+
+
 class NCSScheduleOverride(Base):
     """Override/swap for a specific date in the NCS rotation"""
     __tablename__ = "ncs_schedule_overrides"
@@ -1570,6 +1601,9 @@ class NCSScheduleOverride(Base):
     # takes the next date and everyone after moves down one (W1BKW,
     # 2027-01-01). False: this date only.
     shifts_rotation = Column(Boolean, nullable=False, default=False, server_default="0")
+    # Set on both swaps of a one-for-one trade: the other one's scheduled_date.
+    # Undoing either undoes both.
+    trade_date = Column(DateTime(timezone=True), nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

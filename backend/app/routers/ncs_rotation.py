@@ -3,14 +3,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from sqlalchemy.orm import selectinload
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 from pydantic import BaseModel, EmailStr
 
 from app.database import get_db
 from app.audit import record_schedule_event, user_label
 from app.models import (
-    Net, NetCallsignRole, NetRole, NetStatus, NetTemplate, NCSRotationMember, NCSScheduleOverride, TeamInvite, User,
+    NCSPreviousRotationMember, Net, NetCallsignRole, NetRole, NetStatus, NetTemplate, NCSRotationMember, NCSScheduleOverride, TeamInvite, User,
     NetTemplateSubscription, TemplateStaff
 )
 from app.services.callsign_people import (
@@ -26,7 +26,7 @@ from app.services.callsign_people import (
 )
 from app.schemas import (
     NCSRotationMemberCreate, NCSRotationMemberResponse, NCSRotationMemberReorder,
-    NCSScheduleOverrideCreate, NCSScheduleOverrideResponse,
+    NCSRotationStartUpdate, NCSScheduleOverrideCreate, NCSScheduleOverrideResponse,
     NCSScheduleEntry, NCSScheduleResponse,
     TemplateStaffCreate, TemplateStaffResponse,
     public_display_name,
@@ -41,8 +41,11 @@ from app.utils import format_net_date
 from app.permissions import can_manage_schedule_team, check_template_permission
 from app.routers.ncs_schedule import (
     calculate_schedule_dates,
+    begin_rotation_edit,
     compute_anchored_ncs_schedule,
     ncs_schedule_load_options,
+    rotation_start_local,
+    set_rotation_start,
     stamp_rotation_anchor,
     template_utc_to_local,
 )
@@ -239,6 +242,11 @@ async def resync_pending_duty_ncs(
         select(NCSScheduleOverride).options(selectinload(NCSScheduleOverride.replacement_user))
         .where(NCSScheduleOverride.template_id == template_id)
     )).scalars().all()
+    # Loads .user on rows the edit just added (see ncs_schedule_load_options).
+    await db.execute(
+        select(NCSPreviousRotationMember).options(selectinload(NCSPreviousRotationMember.user))
+        .where(NCSPreviousRotationMember.template_id == template_id)
+    )
     if not members:
         return
 
@@ -380,6 +388,7 @@ async def add_rotation_member(
         ):
             raise HTTPException(status_code=400, detail="Already in the rotation")
     
+    begin_rotation_edit(template, template.rotation_members)
     # Get next position
     max_position = max([m.position for m in template.rotation_members], default=0)
     
@@ -447,6 +456,11 @@ async def remove_rotation_member(
             (NCSScheduleOverride.original_callsign == member.callsign) |
             (NCSScheduleOverride.replacement_callsign == member.callsign)
         )
+    begin_rotation_edit(template, template.rotation_members)
+    start = rotation_start_local(template)
+    if start is not None:
+        # They stay on duty until the new order begins, and so do their swaps.
+        refers_to_member = refers_to_member & (NCSScheduleOverride.scheduled_date >= start)
     await db.execute(
         delete(NCSScheduleOverride).where(
             NCSScheduleOverride.template_id == template_id,
@@ -457,6 +471,9 @@ async def remove_rotation_member(
     record_schedule_event(db, "schedule.rotation_removed", current_user, template, subject_user_id=member.user_id,
                           details={"station": await _station_label(db, member.user_id, member.callsign)})
     await db.delete(member)
+    if len(template.rotation_members) == 1:
+        # The last one out: with no rotation there is no start date to wait for.
+        template.rotation_start_date = None
     # Roster composition changed -- restart the rotation from this point.
     stamp_rotation_anchor(template)
     await db.commit()
@@ -476,6 +493,9 @@ async def clear_all_rotation_members(
     if not await check_template_permission(db, template, current_user):
         raise HTTPException(status_code=403, detail="Permission denied")
     
+    begin_rotation_edit(template, template.rotation_members)
+    template.rotation_start_date = None
+
     # Delete all overrides for this template
     await db.execute(
         delete(NCSScheduleOverride).where(
@@ -543,6 +563,7 @@ async def update_rotation_member(
             new_callsign=update.callsign, link=update.link,
         )
     if update.is_active is not None:
+        begin_rotation_edit(template, template.rotation_members)
         member.is_active = update.is_active
         # Roster composition (who's actually cycling) changed -- restart from here.
         stamp_rotation_anchor(template)
@@ -573,6 +594,7 @@ async def reorder_rotation_members(
     if not await check_template_permission(db, template, current_user):
         raise HTTPException(status_code=403, detail="Permission denied")
     
+    begin_rotation_edit(template, template.rotation_members)
     # Update positions
     for i, member_id in enumerate(reorder_data.member_ids, start=1):
         result = await db.execute(
@@ -596,6 +618,55 @@ async def reorder_rotation_members(
         NCSRotationMemberResponse.from_orm_with_user(member, True)
         for member in sorted(template.rotation_members, key=lambda m: m.position)
     ]
+
+
+@router.put("/start-date", response_model=NCSRotationStartUpdate)
+async def update_rotation_start(
+    template_id: int,
+    data: NCSRotationStartUpdate,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Pick the date the current order begins, or null for the next net.
+    Dates before it keep the order that ran before."""
+    template = await get_template_or_404(template_id, db)
+
+    if not await check_template_permission(db, template, current_user):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    if data.start_date is not None:
+        if is_manual_start(template.schedule_type):
+            raise HTTPException(status_code=400, detail="This schedule has no dates of its own")
+        if not template.rotation_members:
+            raise HTTPException(status_code=400, detail="Add operators to the rotation first")
+        today = template_utc_to_local(template, datetime.utcnow()).date()
+        if not today <= data.start_date <= today + timedelta(days=366):
+            raise HTTPException(status_code=400, detail="Pick a date from today to a year from now")
+
+    before = template.rotation_start_date
+    set_rotation_start(template, template.rotation_members, data.start_date)
+    if template.rotation_start_date != before:
+        record_schedule_event(db, "schedule.rotation_start_changed", current_user, template,
+                              details={"from": str(before) if before else None,
+                                       "to": str(data.start_date) if data.start_date else None})
+    await db.commit()
+    await resync_pending_duty_ncs(db, template_id, background_tasks)
+    return NCSRotationStartUpdate(start_date=template.rotation_start_date)
+
+
+async def _clear_trade_partner(db: AsyncSession, override: NCSScheduleOverride, *, remove: bool) -> None:
+    """Take the other half of a trade off the schedule (undo), or leave it as
+    an ordinary swap (this half is being replaced)."""
+    if override.trade_date is None:
+        return
+    for other in (await db.execute(select(NCSScheduleOverride).where(
+            NCSScheduleOverride.template_id == override.template_id,
+            NCSScheduleOverride.scheduled_date == override.trade_date,
+            NCSScheduleOverride.trade_date == override.scheduled_date))).scalars().all():
+        if remove:
+            await db.delete(other)
+        else:
+            other.trade_date = None
 
 
 @router.get("/schedule", response_model=NCSScheduleResponse)
@@ -637,7 +708,13 @@ async def get_ncs_schedule(
         rotation_members=[
             NCSRotationMemberResponse.from_orm_with_user(m, current_user is not None)
             for m in sorted(template.rotation_members, key=lambda m: m.position)
-        ]
+        ],
+        rotation_start_date=(
+            template.rotation_start_date
+            if template.rotation_start_date
+            and template.rotation_start_date >= template_utc_to_local(template, datetime.utcnow()).date()
+            else None
+        ),
     )
 
 
@@ -711,11 +788,31 @@ async def create_schedule_override(
     # account or a callsign with no account yet.
     is_cancellation = override_data.replacement_user_id is None and not override_data.replacement_callsign
     shifts_rotation = override_data.shifts_rotation and not is_cancellation
+    trade_date = None if is_cancellation else override_data.trade_date
+    if trade_date is not None and shifts_rotation:
+        raise HTTPException(status_code=400, detail="A trade can't also move everyone down")
     replacement = (
         Person(None, None) if is_cancellation
         else await resolve_person(db, override_data.replacement_user_id, override_data.replacement_callsign)
     )
     
+    if trade_date is not None:
+        # The app shows the date before asking; check it is still that
+        # operator's own turn, since the rotation may have changed since.
+        theirs = compute_anchored_ncs_schedule(
+            template, [trade_date], template.rotation_members, other_overrides,
+            await load_skip_set(db, template),
+        )
+        entry = theirs[0] if theirs else None
+        if (
+            entry is None or trade_date.date() == override_data.scheduled_date.date()
+            or entry.is_cancelled or entry.is_override
+            or (entry.user_id, None if entry.user_id else entry.user_callsign)
+            != (replacement.user_id, None if replacement.user_id else replacement.callsign)
+            or not (original_user_id or original_callsign)
+        ):
+            raise HTTPException(status_code=409, detail="The schedule has changed since you opened it. Reopen it and try the trade again.")
+
     # Check if override already exists for this date
     result = await db.execute(
         select(NCSScheduleOverride).where(
@@ -726,6 +823,8 @@ async def create_schedule_override(
     existing = result.scalar_one_or_none()
     if existing:
         # Update existing override
+        await _clear_trade_partner(db, existing, remove=False)
+        existing.trade_date = trade_date
         existing.replacement_user_id = replacement.user_id
         existing.replacement_callsign = replacement.callsign
         existing.reason = override_data.reason
@@ -744,9 +843,23 @@ async def create_schedule_override(
             replacement_callsign=replacement.callsign,
             reason=override_data.reason,
             shifts_rotation=shifts_rotation,
+            trade_date=trade_date,
             created_by_id=current_user.id
         )
         db.add(override)
+    if trade_date is not None:
+        # The other half: the operator who was replaced takes that turn.
+        db.add(NCSScheduleOverride(
+            template_id=template_id,
+            scheduled_date=trade_date,
+            original_user_id=replacement.user_id,
+            original_callsign=replacement.callsign,
+            replacement_user_id=original_user_id,
+            replacement_callsign=original_callsign,
+            reason=override_data.reason,
+            trade_date=override_data.scheduled_date,
+            created_by_id=current_user.id,
+        ))
     
     await db.commit()
     
@@ -855,6 +968,7 @@ async def delete_schedule_override(
     if not override:
         raise HTTPException(status_code=404, detail="Override not found")
     
+    await _clear_trade_partner(db, override, remove=True)
     await db.delete(override)
     await db.commit()
     # The net for that date goes back to the rotation's pick.

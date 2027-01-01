@@ -11,6 +11,7 @@ import {
   Chip,
   TextField,
   Autocomplete,
+  MenuItem,
   Tooltip,
   FormControlLabel,
   Radio,
@@ -24,6 +25,7 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import BlockIcon from '@mui/icons-material/Block';
 import { personKey, personLabel, samePerson, SchedulePerson } from '../../utils/staffPeople';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatScheduleEntryDate } from './NCSStaffScheduleTab';
 import { isRecurringScheduleType, RotationSkipMode } from '../../utils/skipDates';
 
 // user_id is null for an operator added by callsign with no account yet.
@@ -90,6 +92,10 @@ interface NCSStaffRotationTabProps {
   handleUpdateFifthWeekUser: (selected: SchedulePerson | null) => void;
   skipModeSaving: boolean;
   handleUpdateRotationSkipMode: (mode: RotationSkipMode) => void;
+  scheduleEntries: { date: string; is_cancelled: boolean; is_override: boolean }[];
+  rotationStart: string | null;
+  rotationStartSaving: boolean;
+  handleUpdateRotationStart: (startDate: string | null) => void;
 }
 
 // ========== ROTATION TAB ==========
@@ -120,6 +126,10 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
   handleUpdateFifthWeekUser,
   skipModeSaving,
   handleUpdateRotationSkipMode,
+  scheduleEntries,
+  rotationStart,
+  rotationStartSaving,
+  handleUpdateRotationStart,
 }) => {
   const { isAuthenticated } = useAuth();
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -132,6 +142,16 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
       </Typography>
     );
   }
+
+  // The net dates a new order can begin on. The saved one is always listed,
+  // even when its net has since been cancelled or moved.
+  const startChoices = scheduleEntries.filter((e) => !e.is_cancelled).map((e) => e.date.slice(0, 10));
+  if (rotationStart && !startChoices.includes(rotationStart)) startChoices.unshift(rotationStart);
+  // Noon, so the day reads the same in any time zone
+  const dayLabel = (day: string) => formatScheduleEntryDate(`${day}T12:00:00`);
+  const laterSwaps = rotationStart
+    ? scheduleEntries.filter((e) => e.is_override && e.date.slice(0, 10) >= rotationStart).length
+    : 0;
 
   return (
     <Box>
@@ -165,6 +185,33 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
             Add Staff to Rotation
           </Button>
         </Box>
+      )}
+
+      {/* ========== When this order starts ==========
+          Recurring schedules with a rotation. Dates before the one picked
+          keep the order that ran before. */}
+      {isRecurringScheduleType(templateSummary?.schedule_type) && members.length > 0 && (
+        canEdit && isScheduleContext ? (
+          <TextField
+            select
+            fullWidth
+            size="small"
+            label="Start this order on"
+            value={rotationStart ?? 'next'}
+            onChange={(e) => handleUpdateRotationStart(e.target.value === 'next' ? null : e.target.value)}
+            disabled={rotationStartSaving}
+            helperText={rotationStart
+              ? `Dates before ${dayLabel(rotationStart)} keep the previous order.${laterSwaps > 0
+                ? ` Swaps already made from that date on: ${laterSwaps}. Check them on the Schedule tab.` : ''}`
+              : 'A change to the order starts again from #1 at the next net. To start it later, pick the date before you make changes.'}
+            sx={{ mb: 2 }}
+          >
+            <MenuItem value="next">The next net</MenuItem>
+            {startChoices.map((day) => <MenuItem key={day} value={day}>{dayLabel(day)}</MenuItem>)}
+          </TextField>
+        ) : rotationStart && (
+          <Typography variant="body2" sx={{ mb: 2 }}>This order starts {dayLabel(rotationStart)}.</Typography>
+        )
       )}
 
       {members.length === 0 ? (

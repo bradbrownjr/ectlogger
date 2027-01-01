@@ -182,6 +182,9 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
   const [templateSummary, setTemplateSummary] = useState<TemplateSummary | null>(null);
   const [fifthWeekSaving, setFifthWeekSaving] = useState(false);
   const [skipModeSaving, setSkipModeSaving] = useState(false);
+  // The date a new rotation order begins (YYYY-MM-DD), while it is to come
+  const [rotationStart, setRotationStart] = useState<string | null>(null);
+  const [rotationStartSaving, setRotationStartSaving] = useState(false);
 
   // Email dialog state (staff/subscribers/all)
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
@@ -299,6 +302,7 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
         setStaff(staffRes.data);
         setMembers(membersRes.data);
         setScheduleEntries(scheduleRes.data.schedule || []);
+        setRotationStart(scheduleRes.data.rotation_start_date ?? null);
         
         // Only fetch users list if user can edit
         if (canEdit) {
@@ -614,6 +618,19 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
     }
   };
 
+  const handleUpdateRotationStart = async (startDate: string | null) => {
+    if (!schedule) return;
+    setRotationStartSaving(true);
+    try {
+      await ncsRotationApi.setStartDate(schedule.id, startDate);
+      await fetchData();
+    } catch (err: any) {
+      setError(getErrorMessage(err, 'Failed to change when the order starts'));
+    } finally {
+      setRotationStartSaving(false);
+    }
+  };
+
   const handleMoveMember = async (memberId: number, direction: 'up' | 'down') => {
     if (!schedule) return;
 
@@ -782,6 +799,10 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
       handleUpdateFifthWeekUser={handleUpdateFifthWeekUser}
       skipModeSaving={skipModeSaving}
       handleUpdateRotationSkipMode={handleUpdateRotationSkipMode}
+      scheduleEntries={scheduleEntries}
+      rotationStart={rotationStart}
+      rotationStartSaving={rotationStartSaving}
+      handleUpdateRotationStart={handleUpdateRotationStart}
     />
   );
 
