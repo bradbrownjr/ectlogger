@@ -283,6 +283,10 @@ def compute_ncs_schedule(
       rotation_skip_mode_since: dates before it already happened as sit-out,
       and recounting them would move every later operator the moment a
       manager switched.
+
+    A swap with shifts_rotation set also holds the rotation: the replacement
+    is an extra turn, so the operator they replaced takes the next date and
+    everyone after moves down one. Any other swap changes its own date only.
     """
     if not rotation_members or not dates:
         return []
@@ -329,6 +333,9 @@ def compute_ncs_schedule(
 
         # Check for override
         override = override_lookup.get(date_key)
+        # A swap that moves everyone down. The rotation's own operator was
+        # never on duty for this date, even if the date is skipped later.
+        swap_shifts = override is not None and bool(override.shifts_rotation)
         skip_label = skips.skip_label(date, template_local_to_utc(template, date)) if skips else None
 
         if skip_label is not None:
@@ -346,7 +353,7 @@ def compute_ncs_schedule(
                 skip_label=skip_label,
                 override_id=override.id if override else None,
             )
-            if not is_fifth_week_slot and not holds_rotation:
+            if not is_fifth_week_slot and not holds_rotation and not swap_shifts:
                 normal_index += 1
         elif override:
             replacement_callsign = getattr(override, 'replacement_callsign', None)
@@ -375,13 +382,15 @@ def compute_ncs_schedule(
                     is_fifth_week=False,
                     is_cancelled=False,
                     override_reason=override.reason,
-                    override_id=override.id
+                    override_id=override.id,
+                    shifts_rotation=swap_shifts,
                 )
             # Overrides should preserve the normal rotation progression so
             # downstream assignments don't shift. The exceptions are a
             # configured fifth-week slot, which intentionally pauses rotation,
-            # and a cancel on a schedule whose rotation waits.
-            if not is_fifth_week_slot and not (entry.is_cancelled and holds_rotation):
+            # a cancel on a schedule whose rotation waits, and a swap the
+            # manager asked to move everyone down.
+            if not is_fifth_week_slot and not swap_shifts and not (entry.is_cancelled and holds_rotation):
                 normal_index += 1
         elif is_fifth_week_slot:
             entry = NCSScheduleEntry(

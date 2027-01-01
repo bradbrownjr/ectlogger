@@ -2434,6 +2434,9 @@ class NCSScheduleOverrideCreate(BaseModel):
     replacement_user_id: Optional[int] = None
     replacement_callsign: Optional[str] = Field(None, max_length=20)
     reason: Optional[str] = Field(None, max_length=500)
+    # Move the replaced operator and everyone after down one date. Ignored
+    # for a cancel, which follows the schedule's rotation_skip_mode.
+    shifts_rotation: bool = False
 
 
 class NCSScheduleOverrideResponse(BaseModel):
@@ -2451,6 +2454,7 @@ class NCSScheduleOverrideResponse(BaseModel):
     replacement_user_name: Optional[str] = None
     replacement_user_callsign: Optional[str] = None
     is_cancellation: bool = False
+    shifts_rotation: bool = False
 
     class Config:
         from_attributes = True
@@ -2465,6 +2469,7 @@ class NCSScheduleOverrideResponse(BaseModel):
             original_user_id=override.original_user_id,
             replacement_user_id=override.replacement_user_id,
             reason=override.reason,
+            shifts_rotation=override.shifts_rotation,
             created_by_id=override.created_by_id,
             created_at=override.created_at,
             original_user_name=public_display_name(override.original_user.name if override.original_user else None, signed_in),
@@ -2491,6 +2496,7 @@ class NCSScheduleEntry(BaseModel):
     is_cancelled: bool = False
     override_reason: Optional[str] = None
     override_id: Optional[int] = None  # ID of the override, if this is an override
+    shifts_rotation: bool = False  # The override moved everyone after it down one date
     # A skip date or a cancelled net (services/skip_dates.py), with its label.
     # is_cancelled is also True, so code that only asks "is anyone on duty"
     # treats it like a rotation cancel.

@@ -769,7 +769,7 @@ export const ncsRotationApi = {
   listOverrides: (templateId: number) => 
     api.get(`/templates/${templateId}/ncs-rotation/overrides`),
   // Neither replacement field = cancel the net.
-  createOverride: (templateId: number, data: { scheduled_date: string; replacement_user_id?: number | null; replacement_callsign?: string | null; reason?: string }) =>
+  createOverride: (templateId: number, data: { scheduled_date: string; replacement_user_id?: number | null; replacement_callsign?: string | null; reason?: string; shifts_rotation?: boolean }) =>
     api.post(`/templates/${templateId}/ncs-rotation/overrides`, data),
   deleteOverride: (templateId: number, overrideId: number) => 
     api.delete(`/templates/${templateId}/ncs-rotation/overrides/${overrideId}`),

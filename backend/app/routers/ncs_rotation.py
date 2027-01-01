@@ -692,10 +692,9 @@ async def create_schedule_override(
     # every swap regardless of the date, recording a wrong name in the audit trail and
     # in the cancellation notice below.
     dates = [override_data.scheduled_date]
-    # Other dates' overrides stay in: on a schedule whose rotation waits, an
-    # earlier cancel decides who is on duty here. (When the operator sits a
-    # cancel out, an override moves the rotation on like any date, so this
-    # is the same answer as leaving them all out.)
+    # Other dates' overrides stay in: an earlier swap that moved everyone
+    # down, or an earlier cancel on a schedule whose rotation waits, decides
+    # who is on duty here.
     other_overrides = [
         o for o in template.schedule_overrides
         if o.scheduled_date.date() != override_data.scheduled_date.date()
@@ -711,6 +710,7 @@ async def create_schedule_override(
     # No replacement at all cancels the net; otherwise the replacement is an
     # account or a callsign with no account yet.
     is_cancellation = override_data.replacement_user_id is None and not override_data.replacement_callsign
+    shifts_rotation = override_data.shifts_rotation and not is_cancellation
     replacement = (
         Person(None, None) if is_cancellation
         else await resolve_person(db, override_data.replacement_user_id, override_data.replacement_callsign)
@@ -729,6 +729,7 @@ async def create_schedule_override(
         existing.replacement_user_id = replacement.user_id
         existing.replacement_callsign = replacement.callsign
         existing.reason = override_data.reason
+        existing.shifts_rotation = shifts_rotation
         existing.original_user_id = original_user_id
         existing.original_callsign = original_callsign
         override = existing
@@ -742,6 +743,7 @@ async def create_schedule_override(
             replacement_user_id=replacement.user_id,
             replacement_callsign=replacement.callsign,
             reason=override_data.reason,
+            shifts_rotation=shifts_rotation,
             created_by_id=current_user.id
         )
         db.add(override)

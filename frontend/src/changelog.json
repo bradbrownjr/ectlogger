@@ -1,8 +1,8 @@
 {
-  "version": "2027.01.01",
+  "version": "2027.01.01b",
   "entries": [
     {
-      "version": "2027.01.01",
+      "version": "2027.01.01b",
       "date": "2027-01-01",
       "major": "ECTLogger Version 2",
       "sections": [
@@ -162,6 +162,31 @@
             },
             {
               "text": "Dark mode: Date and time buttons you can see — The calendar and clock icons in date and time boxes now stand out against the dark background."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2027.01.01",
+      "date": "2027-01-01",
+      "sections": [
+        {
+          "title": "New Features",
+          "type": "feature",
+          "items": [
+            {
+              "text": "Schedule: Move the rotation down when you swap — When you put someone else on a date, you can now have everyone after it move down a week, so the operator who was replaced takes the next net instead of losing a turn.",
+              "userImpact": true
+            }
+          ]
+        },
+        {
+          "title": "Bug Fixes",
+          "type": "bugfix",
+          "items": [
+            {
+              "text": "Schedule: Rotation changes show right away — After you reorder the NCS rotation, the Schedule tab now shows the new dates without closing and reopening the Staff window."
             }
           ]
         }
