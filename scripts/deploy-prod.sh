@@ -4,6 +4,8 @@
 #   scripts/deploy-prod.sh                            deploy main as it is on GitHub
 #   scripts/deploy-prod.sh feature/log-corrections    merge the branch into main first
 #   ... --skip-checks                                 skip check-all.sh (already run on this code)
+#   ... --skip-beta                                   leave beta alone (it is testing another branch,
+#                                                     such as release/v2, whose database main can't read)
 #
 # Run it from the development checkout on the beta host, only after Brad has
 # approved the change and its changelog wording (and has not said "hold prod").
@@ -31,9 +33,11 @@ PROD=ectlogger@app.ectlogger.us
 DEV=$(cd "$(dirname "$0")/.." && pwd)
 BRANCH=""
 SKIP_CHECKS=0
+SKIP_BETA=0
 for arg in "$@"; do
   case "$arg" in
     --skip-checks) SKIP_CHECKS=1 ;;
+    --skip-beta) SKIP_BETA=1 ;;
     -*) echo "unknown option $arg" >&2; exit 2 ;;
     *) BRANCH=$arg ;;
   esac
@@ -144,8 +148,12 @@ if [[ -n "$MIGRATIONS" ]] || grep -q '^backend/' <<<"$CHANGED"; then
 fi
 
 # ---- 6. Beta follows main ----
-step "Bringing beta to the same main"
-"$DEV/scripts/deploy-beta.sh" main
+if (( SKIP_BETA )); then
+  step "Leaving beta on its own branch (--skip-beta)"
+else
+  step "Bringing beta to the same main"
+  "$DEV/scripts/deploy-beta.sh" main
+fi
 
 # ---- 7. Production is up ----
 step "Confirming production is up"
