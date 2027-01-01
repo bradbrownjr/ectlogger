@@ -240,6 +240,8 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
                 borderColor: dragOverIdx === idx ? 'primary.main' : 'divider',
                 borderRadius: 1,
                 mb: 0.5,
+                // Room for the four buttons, which sit on top of the row
+                pr: canEdit && isScheduleContext ? '148px' : 2,
                 cursor: canEdit && isScheduleContext ? 'grab' : 'default',
                 transition: 'border-color 0.15s, box-shadow 0.15s',
                 boxShadow: dragOverIdx === idx ? '0 0 0 2px rgba(25,118,210,0.25)' : 'none',
@@ -250,8 +252,8 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
               <ListItemText
                 primary={
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Chip label={`#${idx + 1}`} size="small" color="primary" variant="outlined" />
-                    <Typography>
+                    <Chip sx={{ flexShrink: 0 }} label={`#${idx + 1}`} size="small" color="primary" variant="outlined" />
+                    <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                       {member.user_callsign}
                       {member.user_name && ` (${member.user_name})`}
                     </Typography>
