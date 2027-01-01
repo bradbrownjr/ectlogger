@@ -38,6 +38,7 @@ from app.utils import normalize_email
 # account column.
 SOFT_UNIQUE: Dict[Tuple[str, str], Tuple[str, ...]] = {
     ("ncs_rotation_members", "user_id"): ("template_id",),
+    ("ncs_previous_rotation_members", "user_id"): ("template_id",),
     ("net_template_subscriptions", "user_id"): ("template_id",),
     ("net_roles", "user_id"): ("net_id", "role"),
     ("net_invitations", "user_id"): ("net_id",),
@@ -64,6 +65,7 @@ LABELS = {
     ("net_templates", "owner_id"): "Schedules managed",
     ("template_staff", "user_id"): "Schedule staff spots",
     ("ncs_rotation_members", "user_id"): "NCS rotation spots",
+    ("ncs_previous_rotation_members", "user_id"): "Earlier NCS rotation spots",
     ("ncs_schedule_overrides", "original_user_id"): "NCS swaps (gave a turn)",
     ("ncs_schedule_overrides", "replacement_user_id"): "NCS swaps (took a turn)",
     ("ncs_schedule_overrides", "created_by_id"): "NCS swaps arranged",

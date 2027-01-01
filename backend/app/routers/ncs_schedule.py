@@ -6,14 +6,14 @@ objects as arguments and return computed schedules.  Extracted here so
 they can be unit-tested without a running database.
 """
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional
 
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, WEEKLY, rrule
 from sqlalchemy.orm import selectinload
 
-from app.models import NCSRotationMember, NCSScheduleOverride, NetTemplate
+from app.models import NCSPreviousRotationMember, NCSRotationMember, NCSScheduleOverride, NetTemplate
 from app.schemas import NCSScheduleEntry
 from app.services.demo_nets import is_manual_start
 from app.services.skip_dates import SkipSet, wait_since_local
@@ -158,12 +158,84 @@ def stamp_rotation_anchor(template: NetTemplate) -> None:
     and the cycle carries on normally from there.
 
     Call this from every route that changes which members are in the rotation or what
-    order they sit in. Naive UTC to match the rest of the codebase's timestamps.
+    order they sit in, after begin_rotation_edit. Naive UTC to match the rest of the
+    codebase's timestamps. An order waiting for its start date keeps that date.
     """
-    template.rotation_anchor_date = datetime.utcnow()
+    if template.rotation_start_date is None:
+        template.rotation_anchor_date = datetime.utcnow()
+
+
+# ========== ROTATION START DATE ==========
+# A manager can pick the date a new order begins; dates before it run on the
+# order before this one. That order is saved by the first edit after it last
+# ran a net, so it doesn't matter whether the date is picked before the edits
+# or after them.
+
+def rotation_start_local(template: NetTemplate) -> Optional[datetime]:
+    """Local midnight of the date the current order begins, if one was picked."""
+    start = getattr(template, 'rotation_start_date', None)
+    return datetime(start.year, start.month, start.day) if start else None
+
+
+def _local_now(template: NetTemplate) -> datetime:
+    return template_utc_to_local(template, datetime.utcnow())
+
+
+def _save_previous_rotation(template: NetTemplate, members: List[NCSRotationMember]) -> None:
+    template.previous_rotation_members = [
+        NCSPreviousRotationMember(user_id=m.user_id, callsign=m.callsign, position=i)
+        for i, m in enumerate(sorted((m for m in members if m.is_active), key=lambda m: m.position), start=1)
+    ]
+    template.previous_rotation_anchor = template.rotation_anchor_date
+    template.previous_rotation_saved_at = datetime.utcnow()
+
+
+def begin_rotation_edit(template: NetTemplate, members: List[NCSRotationMember]) -> None:
+    """Call before changing the rotation, with its members as they stand.
+
+    Saves the order if it has already run a net (its first date has passed).
+    An order still being put together is not worth keeping: the one before it
+    is, and that is already saved. A start date that has passed is cleared,
+    so this edit takes effect from the next net as usual.
+    """
+    first = get_rotation_anchor_date(template)
+    if first is None or first <= _local_now(template):
+        _save_previous_rotation(template, members)
+        template.rotation_start_date = None
+
+
+def set_rotation_start(template: NetTemplate, members: List[NCSRotationMember], start: Optional[date]) -> None:
+    """Begin the current order on a local date, or (None) at the next net."""
+    begin_rotation_edit(template, members)
+    if start is not None:
+        if template.previous_rotation_saved_at is None:
+            # Edited before orders were saved: what is on the schedule now is
+            # the best record of what came before.
+            _save_previous_rotation(template, members)
+        template.rotation_start_date = start
+        template.rotation_anchor_date = template_local_to_utc(
+            template, datetime(start.year, start.month, start.day))
+        return
+    if template.rotation_start_date is None:
+        return
+    template.rotation_start_date = None
+    current = [(m.user_id, m.callsign) for m in sorted(members, key=lambda m: m.position) if m.is_active]
+    if current == [(m.user_id, m.callsign) for m in template.previous_rotation_members]:
+        # Nothing was changed after all, so carry on where the order was
+        # instead of starting it over at #1.
+        template.rotation_anchor_date = template.previous_rotation_anchor
+    else:
+        template.rotation_anchor_date = datetime.utcnow()
 
 
 def get_rotation_anchor_date(template: NetTemplate) -> Optional[datetime]:
+    """First occurrence the current order counts from; see _first_occurrence."""
+    # getattr keeps this safe against a model instance predating the column
+    # (e.g. a database that has not run migration 061 yet).
+    return _first_occurrence(template, getattr(template, 'rotation_anchor_date', None))
+
+
+def _first_occurrence(template: NetTemplate, roster_anchor: Optional[datetime]) -> Optional[datetime]:
     """Return the first scheduled occurrence the rotation counts from.
 
     The rotation's first active member serves this anchor date, and every later
@@ -175,7 +247,8 @@ def get_rotation_anchor_date(template: NetTemplate) -> Optional[datetime]:
 
     Two possible anchor sources, in priority order:
 
-    1. ``template.rotation_anchor_date`` — stamped by the roster-editing routes in
+    1. ``roster_anchor``, the template's rotation_anchor_date (or
+       previous_rotation_anchor for the order before it) — stamped by the roster-editing routes in
        ``ncs_rotation.py`` whenever the membership or order of the rotation changes.
        Because the divisor and the position-to-operator mapping both change on such
        an edit, a creation-date anchor would leave the computed order permanently
@@ -198,9 +271,6 @@ def get_rotation_anchor_date(template: NetTemplate) -> Optional[datetime]:
     if is_manual_start(template.schedule_type):
         return None
 
-    # getattr keeps this safe against a model instance predating the column
-    # (e.g. a database that has not run migration 061 yet).
-    roster_anchor = getattr(template, 'rotation_anchor_date', None)
     source = roster_anchor or template.created_at
     if not source:
         return None
@@ -238,11 +308,37 @@ def compute_anchored_ncs_schedule(
     Pass it from every caller that has a database session: without it a skip
     rule or cancelled net shows as an ordinary date, and a schedule whose
     rotation waits on skipped dates computes the wrong operator.
+
+    Dates before the template's rotation_start_date run on its previous
+    rotation, whatever rotation_members says.
     """
+    start = rotation_start_local(template)
+    if start is not None and rotation_members:
+        before = [d for d in target_dates if d < start]
+        if before:
+            return _compute_from_anchor(
+                template, before, template.previous_rotation_members,
+                _first_occurrence(template, template.previous_rotation_anchor), overrides, skips,
+            ) + _compute_from_anchor(
+                template, [d for d in target_dates if d >= start], rotation_members,
+                get_rotation_anchor_date(template), overrides, skips,
+            )
+    return _compute_from_anchor(
+        template, target_dates, rotation_members, get_rotation_anchor_date(template), overrides, skips)
+
+
+def _compute_from_anchor(
+    template: NetTemplate,
+    target_dates: List[datetime],
+    rotation_members: List[NCSRotationMember],
+    anchor: Optional[datetime],
+    overrides: List[NCSScheduleOverride],
+    skips: Optional[SkipSet],
+) -> List[NCSScheduleEntry]:
+    """compute_anchored_ncs_schedule for one order, counted from its anchor."""
     if not target_dates or not rotation_members:
         return compute_ncs_schedule(template, target_dates, rotation_members, overrides, skips)
 
-    anchor = get_rotation_anchor_date(template)
     window_end = max(target_dates)
     # No anchor (ad-hoc / no created_at) or the request precedes the anchor: fall back
     # to the legacy per-list-position behavior rather than guessing.
@@ -384,6 +480,7 @@ def compute_ncs_schedule(
                     override_reason=override.reason,
                     override_id=override.id,
                     shifts_rotation=swap_shifts,
+                    trade_date=override.trade_date,
                 )
             # Overrides should preserve the normal rotation progression so
             # downstream assignments don't shift. The exceptions are a
