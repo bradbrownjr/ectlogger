@@ -19,6 +19,9 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
 } from '@mui/material';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import UndoIcon from '@mui/icons-material/Undo';
@@ -38,6 +41,7 @@ interface ScheduleEntry {
   is_cancelled: boolean;
   override_reason: string | null;
   override_id: number | null;
+  shifts_rotation?: boolean;
   is_skipped?: boolean;
   skip_label?: string | null;
 }
@@ -121,14 +125,21 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
   const [swapUser, setSwapUser] = useState<SchedulePerson | null>(null);
   const [swapReason, setSwapReason] = useState('');
   const [isCancellation, setIsCancellation] = useState(false);
+  const [shiftsRotation, setShiftsRotation] = useState(false);
 
   const handleOpenSwapDialog = (entry: ScheduleEntry) => {
     setSelectedEntry(entry);
     setSwapUser(null);
     setSwapReason('');
     setIsCancellation(false);
+    setShiftsRotation(false);
     setSwapDialogOpen(true);
   };
+
+  // The rotation already pauses on a fifth-week operator's date, so there is
+  // nobody to move down.
+  const canShiftRotation = !!selectedEntry && !selectedEntry.is_fifth_week;
+  const stepLabel = templateSummary?.schedule_type === 'weekly' ? 'a week' : 'one date';
 
   const handleCreateOverride = async () => {
     if (!scheduleId || !selectedEntry) return;
@@ -139,6 +150,7 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
         replacement_user_id: isCancellation ? null : swapUser?.user_id ?? null,
         replacement_callsign: isCancellation || !swapUser || swapUser.user_id != null ? null : swapUser.callsign,
         reason: swapReason || undefined,
+        shifts_rotation: canShiftRotation && !isCancellation && shiftsRotation,
       });
 
       setSwapDialogOpen(false);
@@ -148,8 +160,12 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
     }
   };
 
-  const handleCancelOverride = async (overrideId: number) => {
-    if (!scheduleId || !confirm('Cancel this swap and revert to the normal rotation?')) return;
+  const handleCancelOverride = async (entry: ScheduleEntry) => {
+    const overrideId = entry.override_id;
+    const question = entry.shifts_rotation
+      ? `Undo this swap? Everyone it moved down ${stepLabel} moves back up.`
+      : 'Cancel this swap and revert to the normal rotation?';
+    if (!scheduleId || overrideId == null || !confirm(question)) return;
 
     try {
       await ncsRotationApi.deleteOverride(scheduleId, overrideId);
@@ -229,7 +245,7 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
                     <TableCell align="right">
                       {entry.override_id != null && (entry.is_override || entry.is_skipped) && (
                         <Tooltip title="Revert to normal rotation">
-                          <IconButton size="small" onClick={() => handleCancelOverride(entry.override_id!)} color="error">
+                          <IconButton size="small" onClick={() => handleCancelOverride(entry)} color="error">
                             <UndoIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -298,6 +314,38 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
               )}
               sx={{ mb: 2 }}
             />
+          )}
+
+          {/* ========== What the swap does to later dates ========== */}
+          {!isCancellation && canShiftRotation && (
+            <RadioGroup
+              aria-label="Later dates"
+              value={shiftsRotation ? 'shift' : 'once'}
+              onChange={(e) => setShiftsRotation(e.target.value === 'shift')}
+              sx={{ mb: 2 }}
+            >
+              {[
+                { value: 'once', label: 'Just this date', help: 'Everyone else keeps their dates.' },
+                {
+                  value: 'shift',
+                  label: `Move everyone down ${stepLabel}`,
+                  help: `${selectedEntry?.user_callsign || 'The operator on duty'} takes the next date in the rotation, and all later dates move too.`,
+                },
+              ].map((choice) => (
+                <FormControlLabel
+                  key={choice.value}
+                  value={choice.value}
+                  control={<Radio />}
+                  sx={{ alignItems: 'flex-start', mb: 0.5 }}
+                  label={
+                    <Box sx={{ pt: 1 }}>
+                      <Typography variant="body2">{choice.label}</Typography>
+                      <Typography variant="caption" color="text.secondary">{choice.help}</Typography>
+                    </Box>
+                  }
+                />
+              ))}
+            </RadioGroup>
           )}
 
           <TextField

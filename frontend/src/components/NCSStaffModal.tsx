@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -600,6 +600,20 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
     }
   };
 
+  // A new order restarts the rotation, so every date on the Schedule tab can
+  // change. Reloads only those dates: a full fetchData would flash the list
+  // being reordered. Quick clicks overlap, so only the latest reply is used.
+  const scheduleReload = useRef(0);
+  const reloadScheduleEntries = async (id: number) => {
+    const request = ++scheduleReload.current;
+    try {
+      const res = await ncsRotationApi.getSchedule(id, 12);
+      if (request === scheduleReload.current) setScheduleEntries(res.data.schedule || []);
+    } catch (err: any) {
+      setError(getErrorMessage(err, 'The new order is saved, but the Schedule tab could not be reloaded'));
+    }
+  };
+
   const handleMoveMember = async (memberId: number, direction: 'up' | 'down') => {
     if (!schedule) return;
 
@@ -617,6 +631,7 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
 
     try {
       await ncsRotationApi.reorderMembers(schedule.id, memberIds);
+      await reloadScheduleEntries(schedule.id);
     } catch (err: any) {
       setReorderError(getErrorMessage(err, 'Failed to sync rotation order — please try again.'));
       await fetchData(); // revert on error
@@ -635,6 +650,7 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
 
     try {
       await ncsRotationApi.reorderMembers(schedule.id, memberIds);
+      await reloadScheduleEntries(schedule.id);
     } catch (err: any) {
       setReorderError(getErrorMessage(err, 'Failed to sync rotation order — please try again.'));
       await fetchData(); // revert on error

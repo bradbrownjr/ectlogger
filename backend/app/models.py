@@ -1566,6 +1566,10 @@ class NCSScheduleOverride(Base):
     original_callsign = Column(String(50), nullable=True)
     replacement_callsign = Column(String(50), nullable=True)
     reason = Column(String(500))  # Optional reason for the swap
+    # True: the replacement is an extra turn, so the operator they replaced
+    # takes the next date and everyone after moves down one (W1BKW,
+    # 2027-01-01). False: this date only.
+    shifts_rotation = Column(Boolean, nullable=False, default=False, server_default="0")
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

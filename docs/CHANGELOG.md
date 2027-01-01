@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-29
+revised: 2027-01-01
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,18 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# January 1, 2027
+
+## New Features
+
+* **Schedule: Move the rotation down when you swap** — When you put someone else on a date, you can now have everyone after it move down a week, so the operator who was replaced takes the next net instead of losing a turn.
+
+## Bug Fixes
+
+* **Schedule: Rotation changes show right away** — After you reorder the NCS rotation, the Schedule tab now shows the new dates without closing and reopening the Staff window.
 
 ---
 
