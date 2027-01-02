@@ -23,6 +23,7 @@ All notable changes to ECTLogger are documented here.
 * **Schedule: Move the rotation down when you swap** — When you put someone else on a date, you can now have everyone after it move down a week, so the operator who was replaced takes the next net instead of losing a turn.
 * **Schedule: Choose when a new rotation starts** — When you change the NCS rotation, you can now pick the date the new order begins. Earlier dates keep the operators they already had, so you can set up next month's rotation without disturbing this month's.
 * **Schedule: Trade dates between two operators** — When you swap someone in, you can now have the two operators take each other's turn in one step, instead of making two swaps.
+* **Check-in: Names and towns for new stations** — When net control enters a callsign ECTLogger hasn't seen before, the name and town are filled in from HamDB.org, so there's less to type. Anything you've already typed is kept.
 
 ## Bug Fixes
 
