@@ -291,8 +291,8 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
             <Box sx={{ pr: 2 }}>
               <Typography variant="body1">Look up new stations on HamDB.org</Typography>
               <Typography variant="caption" color="text.secondary" component="div">
-                When a callsign has no saved name or town, this server asks{' '}
-                <Link href="https://hamdb.org" target="_blank" rel="noopener noreferrer">HamDB.org</Link>, a free callbook of public license records, and fills in what it finds. Only the callsign is sent. Street addresses are not kept or shown.
+                When a callsign has no saved name or town, this server fills them in from{' '}
+                <Link href="https://hamdb.org" target="_blank" rel="noopener noreferrer">HamDB.org</Link>, a free callbook of public license records. It keeps a copy of the callbook (125 MB), updated weekly, and sends HamDB.org only the callsigns the copy doesn't have. Street addresses are not kept or shown.
               </Typography>
             </Box>
             <Switch

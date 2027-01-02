@@ -1454,7 +1454,8 @@ would sign everybody out on deploy.
 
 `app/geoip.py` gives every event a `location` ("City, Region, CC") at write time from
 DB-IP's IP to City Lite `.mmdb` (CC BY 4.0, read with `maxminddb`). The lookup is
-local, so no address leaves the server. The file lives at `backend/data/geoip/`
+local, so no address leaves the server. Backups leave it out (`backup/archive.py::_leave_out`).
+The file lives at `backend/data/geoip/`
 (gitignored, `GEOIP_DB_PATH` overrides) and `AuditPruneService` refreshes it when it
 is over 32 days old, unless `GEOIP_AUTO_DOWNLOAD=false`. A missing file means blank
 locations, never an error. The license requires the "IP Geolocation by DB-IP" link
@@ -1654,6 +1655,12 @@ then, for a name or location neither has, from `services/hamdb.py`. It runs only
 
 - **Never look up a callsign nobody entered.** HamDB's terms (https://hamdb.org/terms) ban
   filling a cache in bulk. Single lookups and a 24-hour cache are fine.
+- **The weekly file comes first** (`services/hamdb_file.py`, `backend/cache/hamdb/`, 125 MB).
+  A lookup in it takes about a millisecond; the live site, asked only about a callsign the
+  file lacks, can take over 2 seconds. The activity log's daily job reads `manifest.json`
+  when the last check is a week old and downloads when the SHA-256 changed. A new file is
+  checked before it replaces the old one. It is outside `backend/data/` because backups copy
+  all of that folder.
 - Only first name and town leave the module. The API also returns a street address and
   coordinates, which are dropped in `parse()`.
 - A lookup never raises and never takes more than 2 seconds. After two failures in a
