@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -16,6 +16,7 @@ import AppLogo from './AppLogo';
 import AppWordmark from './AppWordmark';
 import changelogData from '../changelog.json';
 import creditsData from '../credits.json';
+import api from '../services/api';
 
 interface AboutModalProps {
   open: boolean;
@@ -25,6 +26,16 @@ interface AboutModalProps {
 const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
   const version = changelogData.version;
   const honorableMentions = creditsData.honorable_mentions;
+
+  // HamDB.org is credited while this site looks callsigns up there
+  // (Admin > Security). If this can't be read, there is no credit line.
+  const [usesHamDb, setUsesHamDb] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    api.get('/settings/theme')
+      .then((r) => setUsesHamDb(!!r.data?.hamdb_lookup_enabled))
+      .catch(() => {});
+  }, [open]);
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
@@ -115,6 +126,15 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
               Jam3/nice-color-palettes
             </Link>
             {' '}(MIT, © Experience Monks).
+            {usesHamDb && (
+              <>
+                {' '}Callsign data from{' '}
+                <Link href="https://hamdb.org" target="_blank" rel="noopener noreferrer" underline="hover">
+                  HamDB.org
+                </Link>
+                .
+              </>
+            )}
           </Typography>
         </Box>
       </DialogContent>

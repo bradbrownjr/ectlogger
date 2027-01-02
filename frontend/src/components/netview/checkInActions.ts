@@ -22,7 +22,35 @@ import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
 
 // The profile fields callsign lookup fills into the check-in form.
 const LOOKUP_FIELDS = ['name', 'location', 'skywarn_number'] as const;
-export type LookupFilled = Partial<Record<(typeof LOOKUP_FIELDS)[number], string>>;
+type LookupField = (typeof LOOKUP_FIELDS)[number];
+export type LookupFilled = Partial<Record<LookupField, string>>;
+
+// The pop-up shown when HamDB.org filled something in, so net control knows
+// it is the license record and not what the station gave. Null when nothing
+// it found went into the form (backend/app/services/hamdb.py).
+export function hamDbMessage(data: any, before: any, after: any): string | null {
+  const used = (['name', 'location'] as const).filter((field) =>
+    data?.hamdb_fields?.includes(field) && after[field] === data[field] && before?.[field] !== data[field]);
+  if (!used.length) return null;
+  const what = used.map((field) => (field === 'name' ? 'name' : 'town')).join(' and ');
+  return `${what[0].toUpperCase()}${what.slice(1)} from HamDB.org`;
+}
+
+// Counts the check-in form's lookups, and the check-ins it has logged. A
+// lookup fills the form only if neither has happened since it was sent:
+// HamDB.org can take a couple of seconds, and a late answer would otherwise
+// land in the blank form meant for the next station.
+let formLookupTurn = 0;
+
+// What HamDB.org gave for each callsign in this window, so correcting a
+// mistyped callsign can tell its details from ones net control typed.
+const hamDbGave = new Map<string, LookupFilled>();
+function rememberHamDb(callsign: string, data: any) {
+  if (!data?.hamdb_fields?.length) return;
+  const gave: LookupFilled = {};
+  for (const field of data.hamdb_fields as LookupField[]) gave[field] = data[field];
+  hamDbGave.set(callsign.trim().toUpperCase(), gave);
+}
 
 // ========== CALLSIGN LOOKUP FILL RULE ==========
 // Which of the looked-up profile fields go into a form, shared by the new
@@ -90,6 +118,7 @@ export interface CheckInActionsDeps {
 
   setCheckInForm: (value: any) => void;
   setToastMessage: (value: string) => void;
+  setLookupMessage: (value: string) => void;  // LookupNotice.tsx
   setInlineEditingId: (value: number | null) => void;
   setInlineEditFocusField: (value: string | null) => void;
   setInlineEditValues: (value: any) => void;
@@ -131,7 +160,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     netId, net, checkIns, netRoles, user, isOwner, isAdmin,
     canManageCheckIns, userNetRole, ws,
     checkInForm, inlineEditingId, inlineEditValues, activeSpeakerId, inlineEditRowRef, lookupFilledRef,
-    setCheckInForm, setToastMessage, setInlineEditingId, setInlineEditFocusField,
+    setCheckInForm, setToastMessage, setLookupMessage, setInlineEditingId, setInlineEditFocusField,
     setInlineEditValues, setCheckIns, setActiveSpeakerId, setNet, setFilteredFrequencyIds,
     fetchCheckIns, fetchNetRoles, askDelete,
   } = deps;
@@ -146,6 +175,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
   // because they were no longer empty. Anything typed by hand is kept.
   const handleCallsignLookup = async (callsign: string) => {
     if (!callsign || callsign.length < 3) return;
+    const turn = ++formLookupTurn;
 
     let userData: any = {};
     try {
@@ -156,10 +186,14 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       // values below, so they aren't logged against this callsign.
       console.debug('Callsign lookup failed:', error);
     }
+    if (turn !== formLookupTurn) return;
+    rememberHamDb(callsign, userData);
 
     const fieldConfig = net?.field_config;
     const previous = lookupFilledRef.current;
     const { filled } = applyLookupFill(userData, fieldConfig, {}, previous);
+    const message = hamDbMessage(userData, checkInForm, applyLookupFill(userData, fieldConfig, checkInForm || {}, previous).values);
+    if (message) setLookupMessage(message);
 
     setCheckInForm((prev: any) => ({
       ...prev,
@@ -196,6 +230,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       }
       const response = await checkInApi.create(Number(netId), checkInData);
       lookupFilledRef.current = {};
+      formLookupTurn++;
 
       // Clear form for next check-in
       setCheckInForm({
@@ -540,10 +575,22 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       return null;
     }
 
+    // A licence record is weaker than what net control logged ("Robert" for
+    // the Bob on the air), so a HamDB.org value replaces the row's only when
+    // that is blank or is what HamDB.org gave for the old callsign.
+    rememberHamDb(callsign, data);
+    const old = hamDbGave.get((values.lookup_callsign ?? row.callsign ?? '').toUpperCase());
+    for (const field of (data.hamdb_fields || []) as LookupField[]) {
+      if (values[field] && values[field] !== old?.[field]) data = { ...data, [field]: undefined };
+    }
+
     setInlineEditValues((prev: any) => (
       (prev?.callsign || '').trim().toUpperCase() === callsign ? withInlineLookup(prev, data, callsign) : prev
     ));
-    return withInlineLookup(values, data, callsign);
+    const merged = withInlineLookup(values, data, callsign);
+    const message = hamDbMessage(data, values, merged);
+    if (message) setLookupMessage(message);
+    return merged;
   };
 
   // Whether the callsign cell holds the event's target

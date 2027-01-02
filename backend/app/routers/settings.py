@@ -99,6 +99,7 @@ def _build_settings_response(settings: AppSettings) -> AppSettingsResponse:
         custom_theme=CustomTheme(**json.loads(settings.custom_theme_json)) if settings.custom_theme_json else None,
         custom_logo_url=settings.custom_logo_url,
         gravatar_enabled=settings.gravatar_enabled if settings.gravatar_enabled is not None else True,
+        hamdb_lookup_enabled=bool(settings.hamdb_lookup_enabled),
         signin_alert_enabled=settings.signin_alert_enabled is not False,
         signin_alert_threshold=settings.signin_alert_threshold or 5,
         signin_alert_window_minutes=settings.signin_alert_window_minutes or 15,
@@ -188,6 +189,9 @@ async def update_settings(
         # session, so it reads an in-process cache that has to be refreshed here.
         set_gravatar_enabled(settings_update.gravatar_enabled)
 
+    if settings_update.hamdb_lookup_enabled is not None:
+        settings.hamdb_lookup_enabled = settings_update.hamdb_lookup_enabled
+
     # Security alerts (app/security_alerts.py)
     for field in (
         'signin_alert_enabled', 'signin_alert_threshold', 'signin_alert_window_minutes',
@@ -265,6 +269,8 @@ async def get_theme_settings(
         "custom_theme": json.loads(settings.custom_theme_json) if settings.custom_theme_json else None,
         "custom_logo_url": settings.custom_logo_url,
         "gravatar_enabled": settings.gravatar_enabled if settings.gravatar_enabled is not None else True,
+        # For the credit in the About dialog, which guests can open
+        "hamdb_lookup_enabled": bool(settings.hamdb_lookup_enabled),
     }
 
 

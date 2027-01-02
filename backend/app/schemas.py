@@ -384,12 +384,15 @@ class LiveLocationUpdate(BaseModel):
 # Callsign Lookup Response (limited info for privacy)
 class CallsignLookupResponse(BaseModel):
     """Limited user info returned when looking up by callsign - for NCS auto-fill.
-    Source indicates where the data came from: 'user', 'contact', or None if unknown.
+    Source indicates where the data came from: 'user', 'contact', 'hamdb', or None if unknown.
     """
     name: Optional[str] = None
     location: Optional[str] = None  # Live town (or grid) if recent, else the profile location
     skywarn_number: Optional[str] = None
-    source: Optional[str] = None  # 'user' or 'contact' — helps NCS know data origin
+    source: Optional[str] = None  # 'user', 'contact' or 'hamdb' — helps NCS know data origin
+    # Which of the fields above came from HamDB.org, for the pop-up that says so.
+    # Not the same as source: an account with no location can still get a town.
+    hamdb_fields: List[str] = []
 
     class Config:
         from_attributes = True
@@ -2100,6 +2103,8 @@ class AppSettingsResponse(BaseModel):
     # Avatars — when false no Gravatar URL is issued, so no browser contacts
     # gravatar.com. Uploaded profile photos are unaffected.
     gravatar_enabled: bool = True
+    # Fill in new stations from HamDB.org (services/hamdb.py)
+    hamdb_lookup_enabled: bool = False
     # Security alerts (app/security_alerts.py)
     signin_alert_enabled: bool = True
     signin_alert_threshold: int = 5
@@ -2137,6 +2142,8 @@ class AppSettingsUpdate(BaseModel):
     custom_theme: Optional[CustomTheme] = None
     # Avatars
     gravatar_enabled: Optional[bool] = None
+    # Callsign lookup
+    hamdb_lookup_enabled: Optional[bool] = None
     # Security alerts
     signin_alert_enabled: Optional[bool] = None
     signin_alert_threshold: Optional[int] = Field(None, ge=1, le=50)

@@ -7,7 +7,7 @@ from typing import List, Optional
 from io import BytesIO
 from PIL import Image, ImageOps
 from app.database import get_db
-from app.models import EmailBlock, User, UserEmail, UserRole, Contact, NetRole, CanHearReport, CheckIn, Frequency, net_frequencies
+from app.models import AppSettings, EmailBlock, User, UserEmail, UserRole, Contact, NetRole, CanHearReport, CheckIn, Frequency, net_frequencies
 from app.audit import record_event, field_changes, forget_user, user_label
 from app.services.demo_nets import not_on_demo_net
 from app.services.account_email import (
@@ -21,7 +21,7 @@ from app.email_service import EmailService
 from app.logger import logger
 from app.utils import AVATAR_DIR, user_callsigns
 from app.services.live_location import live_location_display
-from app.services import account_merge
+from app.services import account_merge, hamdb
 from app.services.account_duplicates import find_possible_duplicates
 from app.services.callsign_people import claim_and_queue_notices, find_user_by_callsign, revert_all_claims, revert_callsign_claim
 from app.band_utils import band_from_frequency_string
@@ -1062,7 +1062,8 @@ async def set_schedule_age_bypass(
     return UserResponse.from_orm(user)
 
 
-@router.get("/lookup/{callsign}", response_model=CallsignLookupResponse)
+# :path because a callsign can hold a slash (N1DUNE/M), which arrives decoded
+@router.get("/lookup/{callsign:path}", response_model=CallsignLookupResponse)
 async def lookup_by_callsign(
     callsign: str,
     current_user: User = Depends(get_current_user),
@@ -1075,7 +1076,8 @@ async def lookup_by_callsign(
     holds what net control last entered for the callsign. The account used to
     win outright, so a station whose profile has no location came up blank
     every week however often net control typed its town (N1UB, N1WSD,
-    2026-10-25). Future: QRZ lookup as tertiary source (roadmap).
+    2026-10-25). A name or town neither of them has comes from HamDB.org,
+    when the admin has turned that on.
     """
     callsign_upper = callsign.strip().upper()
     user = await find_user_by_callsign(db, callsign_upper)
@@ -1083,19 +1085,27 @@ async def lookup_by_callsign(
         select(Contact).where(Contact.callsign == callsign_upper)
     )).scalar_one_or_none()
 
-    if user is None and contact is None:
-        # No match found (future: QRZ lookup here)
-        return CallsignLookupResponse()
-
     def pick(account_value, contact_field):
         return account_value or (getattr(contact, contact_field) if contact else None)
 
-    return CallsignLookupResponse(
+    found = CallsignLookupResponse(
         name=pick(user.name if user else None, 'name'),
         location=pick((live_location_display(user) or user.location) if user else None, 'location'),
         skywarn_number=pick(user.skywarn_number if user else None, 'skywarn_number'),
-        source='user' if user else 'contact',
+        source='user' if user else 'contact' if contact else None,
     )
+
+    # ========== HAMDB.ORG: only what is still missing ==========
+    missing = [f for f in ('name', 'location') if not getattr(found, f)]
+    if missing and await db.scalar(select(AppSettings.hamdb_lookup_enabled).limit(1)):
+        details = await hamdb.lookup_station(callsign_upper)
+        for field in missing:
+            if value := getattr(details, field):
+                setattr(found, field, value)
+                found.hamdb_fields.append(field)
+        if found.hamdb_fields and not found.source:
+            found.source = 'hamdb'
+    return found
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

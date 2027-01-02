@@ -4,7 +4,7 @@ summary: Adding a station, editing a row in place, fixing a misheard callsign or
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2027-01-01
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/logging-check-ins/
@@ -31,6 +31,8 @@ A third way in is the toolbar's **Check in** button (see [The net control desk](
 On a phone or a narrow window, NCS and Logger also get a collapsible **New Check-in** panel above the check-in list, whatever your own check-in status.
 
 When you type a callsign into the check-in form and move on to the next field, ECTLogger fills in that station's Name, Location, and Spotter # from their profile. Anything their profile leaves blank, or everything if they have no account, comes from what net control entered for them last time. A station using location awareness gets the town its GPS position is in, such as `Waterboro, ME`, instead of a grid square; hover over the location in the check-in list to see the grid. If you correct the callsign, the new station's details replace the ones filled in for the old one, but anything you typed yourself is left alone. Only fields this net shows are ever filled. A field the net has turned off is never filled in or sent, so a profile field you can't see can't stop you saving the check-in.
+
+If your administrator has turned on callsign lookup, a name or town that ECTLogger doesn't have yet comes from [HamDB.org](https://hamdb.org), a free callbook of public license records. A message at the top of the screen tells you when that happens. Check the town with the station: it's the license's mailing address, which may not be where they are tonight, and the name is the one on the license. Type over either one. A station signing with a suffix, such as `N1DUNE/M`, gets the name only. Stations outside the US and Canada are often not found, and GMRS callsigns never are.
 
 On a net with [sites](/docs/net-managers/sites/), the form has a **Site** box ahead of Location for where the station is tonight: a shelter, Home, Field Deployed, or Traveling. [Stations at sites](/docs/net-control/stations-at-sites/) covers it, and what happens when a station checks in from somewhere new.
 

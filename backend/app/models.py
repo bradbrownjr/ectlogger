@@ -1882,6 +1882,11 @@ class AppSettings(Base):
     # photos are unaffected; only the third-party lookup is disabled.
     gravatar_enabled = Column(Boolean, default=True)
 
+    # Fill in the name and town of a station ECTLogger doesn't know from
+    # HamDB.org (services/hamdb.py). Off until an admin turns it on, because
+    # it sends callsigns to an outside service.
+    hamdb_lookup_enabled = Column(Boolean, default=False, server_default="0", nullable=False)
+
     # Security alerts (app/security_alerts.py). Failed sign-ins email the
     # account's owner and every admin; a wrong two-factor code alerts on
     # the first one, since it means the password was right. Being muted by

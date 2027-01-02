@@ -1646,6 +1646,27 @@ their next restart — acceptable for a cosmetic switch, **not** acceptable for 
 security-relevant. Anything enforcing permissions must be read from the database inside
 the request.
 
+### Callsign lookup (HamDB.org)
+
+`GET /users/lookup/{callsign}` answers from the account, then the saved `Contact`, and only
+then, for a name or location neither has, from `services/hamdb.py`. It runs only when
+`AppSettings.hamdb_lookup_enabled` is on (Admin > Security, off by default).
+
+- **Never look up a callsign nobody entered.** HamDB's terms (https://hamdb.org/terms) ban
+  filling a cache in bulk. Single lookups and a 24-hour cache are fine.
+- Only first name and town leave the module. The API also returns a street address and
+  coordinates, which are dropped in `parse()`.
+- A lookup never raises and never takes more than 2 seconds. After two failures in a
+  row HamDB is left alone for a minute, and the server sends at most 30 requests a minute.
+- `hamdb_fields` in the response names the fields that came from HamDB. The check-in forms
+  say so in a pop-up (`checkInActions.ts::hamDbMessage`), and the About dialog credits
+  HamDB.org while the lookup is on.
+- Correcting a callsign in the list replaces a row's value with HamDB's only when it is
+  blank or is what HamDB gave for the old callsign in the same window
+  (`checkInActions.ts::runInlineLookup`).
+
+Tests: `backend/tests/test_hamdb_lookup.py`, `checkInActions.test.ts`.
+
 ### Avatars and Gravatar
 
 `get_avatar_url()` returns a Gravatar URL **without checking whether the image exists**.

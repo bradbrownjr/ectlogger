@@ -76,6 +76,7 @@ async def test_guest_can_view_default_theme(client):
         # Exposed here (rather than the admin-only GET /settings) so the profile
         # page can avoid offering Gravatar on an instance that has it disabled.
         "gravatar_enabled": True,
+        "hamdb_lookup_enabled": False,
     }
 
 
