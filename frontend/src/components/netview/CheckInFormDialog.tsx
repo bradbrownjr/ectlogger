@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { hamDbNote } from './HamDbNote';
+import type { LookupFilled } from './checkInActions';
 import {
   Dialog,
   DialogTitle,
@@ -114,6 +116,8 @@ interface CheckInFormDialogProps {
   coverageSites?: CoverageSite[];
   // The station's usual town, which picking Home in the Site box fills in.
   savedTown?: string;
+  // What the last callsign lookup filled in, to credit HamDB.org
+  lookupFilled?: LookupFilled;
 }
 
 const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
@@ -139,6 +143,7 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
   pollResponses,
   coverageSites = [],
   savedTown,
+  lookupFilled,
 }) => {
   // A built-in field's label, as the admin named it.
   const labelOf = (name: string) => fieldLabel(fieldDefinitions, name);
@@ -244,7 +249,7 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
               fullWidth
               required={fieldConfig.name.required}
               error={isSpammy('name', checkInForm.name)}
-              helperText={isSpammy('name', checkInForm.name) ? NAME_FIELD_EMAIL_WARNING : undefined}
+              helperText={isSpammy('name', checkInForm.name) ? NAME_FIELD_EMAIL_WARNING : hamDbNote('name', checkInForm, lookupFilled)}
             />
           )}
 
@@ -267,7 +272,7 @@ const CheckInFormDialog: React.FC<CheckInFormDialogProps> = ({
               fullWidth
               required={fieldConfig.location.required}
               error={isSpammy('location', checkInForm.location)}
-              helperText={isSpammy('location', checkInForm.location) ? FIELD_SPAM_WARNING : undefined}
+              helperText={isSpammy('location', checkInForm.location) ? FIELD_SPAM_WARNING : hamDbNote('location', checkInForm, lookupFilled)}
             />
           )}
 

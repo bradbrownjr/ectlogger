@@ -38,6 +38,7 @@ import { useSiteCoverage } from '../hooks/useSiteCoverage';
 import SiteField, { netHasSites } from '../components/netview/SiteField';
 import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
 import { getCheckInActions, type LookupFilled } from '../components/netview/checkInActions';
+import { hamDbNote } from '../components/netview/HamDbNote';
 import { getCheckInStatusHelpers } from '../components/netview/checkInStatusHelpers';
 import { buildStaffRoleRank, compareCheckInsByRole } from '../components/netview/checkInSort';
 import { visibleStationRows } from '../utils/stationRows';
@@ -592,7 +593,7 @@ const NetPaneWindow: React.FC = () => {
               required
             />
             {net?.field_config?.name?.enabled && (
-              <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
+              <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" helperText={hamDbNote('name', checkInForm, lookupFilledRef.current)} sx={{ width: 120 }} />
             )}
             {/* Site, ahead of Location, on a net with sites */}
             {netHasSites(siteCoverage.sites) && (
@@ -607,7 +608,7 @@ const NetPaneWindow: React.FC = () => {
               </Box>
             )}
             {net?.field_config?.location?.enabled && (
-              <TextField size="small" value={checkInForm.location} onChange={(e) => setCheckInForm({ ...checkInForm, location: e.target.value })} placeholder={labelOf('location')} sx={{ width: 150 }} />
+              <TextField size="small" value={checkInForm.location} onChange={(e) => setCheckInForm({ ...checkInForm, location: e.target.value })} placeholder={labelOf('location')} helperText={hamDbNote('location', checkInForm, lookupFilledRef.current)} sx={{ width: 150 }} />
             )}
             <CompactDetailFields
               fieldConfig={net?.field_config}

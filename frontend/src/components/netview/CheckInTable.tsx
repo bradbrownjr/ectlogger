@@ -1,4 +1,5 @@
 import RevisionProjected from './RevisionProjected';
+import { hamDbNote } from './HamDbNote';
 import EarlierCorrections from './EarlierCorrections';
 import { liveRowNumbers, removedChannels } from '../../utils/logRevision';
 import RevisionOriginal from './RevisionOriginal';
@@ -727,6 +728,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                                 size="small"
                                 value={inlineEditValues.name || ''}
                                 onChange={(e) => handleInlineFieldChange('name', e.target.value)}
+                                helperText={hamDbNote('name', inlineEditValues, inlineEditValues.lookup_filled)}
                                 onKeyDown={handleInlineKeyDown}
                                 onBlur={handleInlineBlur}
                                 autoFocus={inlineEditFocusField === 'name'}
@@ -774,6 +776,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               size="small"
                               value={inlineEditValues.location || ''}
                               onChange={(e) => handleInlineFieldChange('location', e.target.value)}
+                              helperText={hamDbNote('location', inlineEditValues, inlineEditValues.lookup_filled)}
                               onKeyDown={handleInlineKeyDown}
                               onBlur={handleInlineBlur}
                               autoFocus={inlineEditFocusField === 'location'}
