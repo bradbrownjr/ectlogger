@@ -83,8 +83,9 @@ Gravatar, stops this.
 ## Callsign lookup
 
 If your instance has callsign lookup turned on, a callsign entered at check-in that has no
-saved name or location is sent to [HamDB.org](https://hamdb.org), a public callbook of
-license records. The instance's server makes the request, so HamDB.org doesn't see who
+saved name or location is looked up in a copy of [HamDB.org](https://hamdb.org)'s public
+license records kept on the instance's server. A callsign that isn't in the copy is sent to
+HamDB.org. The instance's server makes the request, so HamDB.org doesn't see who
 asked or which net it was for. ECTLogger uses the first name and town it gets back, and
 discards the street address and coordinates.
 

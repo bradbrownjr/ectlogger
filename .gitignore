@@ -86,6 +86,9 @@ backend/database-*.sql
 
 # GeoIP database (app/geoip.py), downloaded monthly, ~130 MB
 backend/data/geoip/
+
+# HamDB.org callbook file (app/services/hamdb_file.py), checked weekly, ~125 MB
+backend/cache/
 *.mmdb
 *.mmdb.gz
 scripts/net-load/net-load-*.csv
