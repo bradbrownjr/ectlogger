@@ -269,6 +269,8 @@ async def get_theme_settings(
         "custom_theme": json.loads(settings.custom_theme_json) if settings.custom_theme_json else None,
         "custom_logo_url": settings.custom_logo_url,
         "gravatar_enabled": settings.gravatar_enabled if settings.gravatar_enabled is not None else True,
+        # For the credit in the About dialog, which guests can open
+        "hamdb_lookup_enabled": bool(settings.hamdb_lookup_enabled),
     }
 
 

@@ -12,7 +12,7 @@ vi.mock('../../services/api', () => ({
   userApi: { lookupByCallsign: vi.fn() },
 }));
 
-import { applyLookupFill, getCheckInActions } from './checkInActions';
+import { applyLookupFill, getCheckInActions, hamDbMessage } from './checkInActions';
 import { callsignRoleApi, checkInApi, netBlockApi, userApi } from '../../services/api';
 
 // ========== TEST HARNESS ==========
@@ -235,10 +235,12 @@ describe('handleCallsignLookup', () => {
     expect(h.formNow()).toMatchObject({ name: 'Carol', location: 'Windham, ME' });
   });
 
-  it('records which filled fields came from HamDB.org', () => {
-    const { filled } = applyLookupFill(
-      { name: 'Patty', location: 'Gray, ME', hamdb_fields: ['location'] }, SHOWN, {}, {});
-    expect(filled).toEqual({ name: 'Patty', location: 'Gray, ME', hamdb: ['location'] });
+  it('names only what HamDB.org put in the form', () => {
+    const data = { name: 'Robert', location: 'Gray, ME', hamdb_fields: ['name', 'location'] };
+    const filled = { name: 'Robert', location: 'Gray, ME' };
+    expect(hamDbMessage(data, {}, filled)).toBe('Name and town from HamDB.org');
+    expect(hamDbMessage(data, { name: 'Bob' }, { ...filled, name: 'Bob' })).toBe('Town from HamDB.org');
+    expect(hamDbMessage({ ...data, hamdb_fields: [] }, {}, filled)).toBeNull();
   });
 });
 

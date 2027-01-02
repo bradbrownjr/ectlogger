@@ -390,7 +390,7 @@ class CallsignLookupResponse(BaseModel):
     location: Optional[str] = None  # Live town (or grid) if recent, else the profile location
     skywarn_number: Optional[str] = None
     source: Optional[str] = None  # 'user', 'contact' or 'hamdb' — helps NCS know data origin
-    # Which of the fields above came from HamDB.org, so each can be credited.
+    # Which of the fields above came from HamDB.org, for the pop-up that says so.
     # Not the same as source: an account with no location can still get a town.
     hamdb_fields: List[str] = []
 

@@ -1658,8 +1658,9 @@ then, for a name or location neither has, from `services/hamdb.py`. It runs only
   coordinates, which are dropped in `parse()`.
 - A lookup never raises and never takes more than 2 seconds. After two failures in a
   row HamDB is left alone for a minute, and the server sends at most 30 requests a minute.
-- `hamdb_fields` in the response names the fields to credit. `HamDbNote.tsx` shows the
-  credit under each one in every check-in form.
+- `hamdb_fields` in the response names the fields that came from HamDB. The check-in forms
+  say so in a pop-up (`checkInActions.ts::hamDbMessage`), and the About dialog credits
+  HamDB.org while the lookup is on.
 - Correcting a callsign in the list replaces a row's value with HamDB's only when it is
   blank or is what HamDB gave for the old callsign in the same window
   (`checkInActions.ts::runInlineLookup`).

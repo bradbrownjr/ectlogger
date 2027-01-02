@@ -23,8 +23,18 @@ import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
 // The profile fields callsign lookup fills into the check-in form.
 const LOOKUP_FIELDS = ['name', 'location', 'skywarn_number'] as const;
 type LookupField = (typeof LOOKUP_FIELDS)[number];
-// hamdb: which of the filled fields came from HamDB.org (see HamDbNote.tsx).
-export type LookupFilled = Partial<Record<LookupField, string>> & { hamdb?: LookupField[] };
+export type LookupFilled = Partial<Record<LookupField, string>>;
+
+// The pop-up shown when HamDB.org filled something in, so net control knows
+// it is the license record and not what the station gave. Null when nothing
+// it found went into the form (backend/app/services/hamdb.py).
+export function hamDbMessage(data: any, before: any, after: any): string | null {
+  const used = (['name', 'location'] as const).filter((field) =>
+    data?.hamdb_fields?.includes(field) && after[field] === data[field] && before?.[field] !== data[field]);
+  if (!used.length) return null;
+  const what = used.map((field) => (field === 'name' ? 'name' : 'town')).join(' and ');
+  return `${what[0].toUpperCase()}${what.slice(1)} from HamDB.org`;
+}
 
 // Counts the check-in form's lookups, and the check-ins it has logged. A
 // lookup fills the form only if neither has happened since it was sent:
@@ -79,8 +89,6 @@ export function applyLookupFill(
     else if (untouched && !(keepUnmatched && !found)) values[field] = found || '';
     else values[field] = current[field] || '';
   }
-  const fromHamDb = LOOKUP_FIELDS.filter((field) => filled[field] && data?.hamdb_fields?.includes(field));
-  if (fromHamDb.length) filled.hamdb = fromHamDb;
   return { values, filled };
 }
 
@@ -183,6 +191,8 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     const fieldConfig = net?.field_config;
     const previous = lookupFilledRef.current;
     const { filled } = applyLookupFill(userData, fieldConfig, {}, previous);
+    const message = hamDbMessage(userData, checkInForm, applyLookupFill(userData, fieldConfig, checkInForm || {}, previous).values);
+    if (message) setToastMessage(message);
 
     setCheckInForm((prev: any) => ({
       ...prev,
@@ -576,7 +586,10 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     setInlineEditValues((prev: any) => (
       (prev?.callsign || '').trim().toUpperCase() === callsign ? withInlineLookup(prev, data, callsign) : prev
     ));
-    return withInlineLookup(values, data, callsign);
+    const merged = withInlineLookup(values, data, callsign);
+    const message = hamDbMessage(data, values, merged);
+    if (message) setToastMessage(message);
+    return merged;
   };
 
   // Whether the callsign cell holds the event's target

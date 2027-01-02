@@ -33,7 +33,6 @@ import { activeNcsRoles, mergeStationRoles, roleMatchesCheckIn } from '../utils/
 import { useSneakInHighlight } from '../components/netview/sneakInHighlight';
 import { STATUS_SELECT_MENU_PROPS } from '../components/netview/statusSelectMenuProps';
 import { getCheckInActions, type LookupFilled } from '../components/netview/checkInActions';
-import { hamDbNote } from '../components/netview/HamDbNote';
 import CheckInMobileList from '../components/netview/CheckInMobileList';
 import CheckInTable from '../components/netview/CheckInTable';
 import NetViewSidePanels from '../components/netview/NetViewSidePanels';
@@ -2233,7 +2232,6 @@ const NetView: React.FC = () => {
                           size="small"
                           value={checkInForm.name}
                           onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })}
-                          helperText={hamDbNote('name', checkInForm, lookupFilledRef.current)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
@@ -2268,7 +2266,6 @@ const NetView: React.FC = () => {
                           size="small"
                           value={checkInForm.location}
                           onChange={(e) => setCheckInForm({ ...checkInForm, location: e.target.value })}
-                          helperText={hamDbNote('location', checkInForm, lookupFilledRef.current)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
@@ -2540,7 +2537,6 @@ const NetView: React.FC = () => {
                       label={labelOf('name')}
                       value={checkInForm.name}
                       onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })}
-                      helperText={hamDbNote('name', checkInForm, lookupFilledRef.current)}
                       autoComplete="off"
                       fullWidth
                       required={net.field_config.name.required}
@@ -2564,7 +2560,6 @@ const NetView: React.FC = () => {
                       label={labelOf('location')}
                       value={checkInForm.location}
                       onChange={(e) => setCheckInForm({ ...checkInForm, location: e.target.value })}
-                      helperText={hamDbNote('location', checkInForm, lookupFilledRef.current)}
                       fullWidth
                       required={net.field_config.location.required}
                     />
@@ -2852,7 +2847,7 @@ const NetView: React.FC = () => {
                       required
                     />
                     {net?.field_config?.name?.enabled && (
-                      <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" helperText={hamDbNote('name', checkInForm, lookupFilledRef.current)} sx={{ width: 120 }} />
+                      <TextField size="small" value={checkInForm.name} onChange={(e) => setCheckInForm({ ...checkInForm, name: e.target.value })} placeholder={labelOf('name')} autoComplete="off" sx={{ width: 120 }} />
                     )}
                     {/* Site, ahead of Location, on a net with sites */}
                     {netHasSites(siteCoverage.sites) && (
@@ -2867,7 +2862,7 @@ const NetView: React.FC = () => {
                       </Box>
                     )}
                     {net?.field_config?.location?.enabled && (
-                      <TextField size="small" value={checkInForm.location} onChange={(e) => setCheckInForm({ ...checkInForm, location: e.target.value })} placeholder={labelOf('location')} helperText={hamDbNote('location', checkInForm, lookupFilledRef.current)} sx={{ width: 150 }} />
+                      <TextField size="small" value={checkInForm.location} onChange={(e) => setCheckInForm({ ...checkInForm, location: e.target.value })} placeholder={labelOf('location')} sx={{ width: 150 }} />
                     )}
                     <CompactDetailFields
                       fieldConfig={net?.field_config}
@@ -3028,7 +3023,6 @@ const NetView: React.FC = () => {
         customFields={getEnabledCustomFields()}
         coverageSites={siteCoverage.sites}
         savedTown={lookupFilledRef.current.location || selfCheckInLocation}
-        lookupFilled={lookupFilledRef.current}
         dialog={checkInDialog}
         participantsOnly={!!net?.participants_only}
         fieldDefinitions={fieldDefinitions as any[]}
