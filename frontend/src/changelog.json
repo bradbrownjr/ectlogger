@@ -1,8 +1,8 @@
 {
-  "version": "2027.01.01c",
+  "version": "2027.01.01d",
   "entries": [
     {
-      "version": "2027.01.01c",
+      "version": "2027.01.01d",
       "date": "2027-01-01",
       "major": "ECTLogger Version 2",
       "sections": [
@@ -168,7 +168,7 @@
       ]
     },
     {
-      "version": "2027.01.01b",
+      "version": "2027.01.01c",
       "date": "2027-01-01",
       "sections": [
         {
@@ -185,6 +185,10 @@
             },
             {
               "text": "Schedule: Trade dates between two operators — When you swap someone in, you can now have the two operators take each other's turn in one step, instead of making two swaps."
+            },
+            {
+              "text": "Check-in: Names and towns for new stations — When net control enters a callsign ECTLogger hasn't seen before, the name and town are filled in from HamDB.org, so there's less to type. Anything you've already typed is kept.",
+              "userImpact": true
             }
           ]
         },

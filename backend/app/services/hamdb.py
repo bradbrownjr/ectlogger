@@ -13,9 +13,9 @@ a list to fill a cache, is not. Call this only for a callsign somebody entered.
 HamDB also returns the licensee's street address and coordinates. They are
 dropped here: only what StationDetails holds may leave this module.
 
-Everything about the source is behind lookup_station(), so the weekly offline
-file (https://downloads.hamdb.org, same fields without the street address) can
-take the API's place for an install with no internet.
+lookup_station() looks in HamDB's weekly file first (services/hamdb_file.py) and
+asks the live site only about a callsign the file doesn't have: a licence newer
+than the file, a typo, or a country HamDB barely covers.
 """
 import asyncio
 import re
@@ -27,6 +27,7 @@ from typing import Optional
 import httpx
 
 from app.logger import logger
+from app.services import hamdb_file
 
 API_URL = "https://api.hamdb.org/v1"
 APP_NAME = "ectlogger"  # HamDB asks each client to name itself
@@ -150,7 +151,10 @@ async def lookup_station(callsign: str) -> StationDetails:
 
     now = time.monotonic()
     cached = _cache.get(base)
-    if cached and now - cached[0] < CACHE_SECONDS:
+    record = await asyncio.to_thread(hamdb_file.find, base)
+    if record:
+        details = parse(record)
+    elif cached and now - cached[0] < CACHE_SECONDS:
         details = cached[1]
     else:
         while _sent and now - _sent[0] >= 60:

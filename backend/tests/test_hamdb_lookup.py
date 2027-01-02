@@ -5,12 +5,19 @@ The records are HamDB's own answers from 2027-01-01, shortened to the fields
 read. No test contacts HamDB.
 """
 import asyncio
+import gzip
+import hashlib
+import io
+import json
+import os
+import sqlite3
 
 import pytest
 from sqlalchemy import select
 
 from app.models import AppSettings, Contact
-from app.services import hamdb
+from app.audit import refresh_callbook_file
+from app.services import hamdb, hamdb_file
 from tests.conftest import auth_headers
 
 CLUB_US = {"status": "A", "fname": "", "name": "ARRL HQ OPERATORS CLUB", "addr1": "225 MAIN ST",
@@ -22,8 +29,9 @@ PERSON_CA = {"status": "", "fname": "David Killam", "name": "Cosman", "addr2": "
 
 
 @pytest.fixture(autouse=True)
-def fresh():
+def fresh(monkeypatch, tmp_path):
     hamdb.reset()
+    monkeypatch.setattr(hamdb_file, "CACHE_DIR", tmp_path / "hamdb")
     yield
     hamdb.reset()
 
@@ -195,3 +203,119 @@ async def test_callsign_with_a_slash_reaches_the_lookup(client, db, owner, fake_
 async def test_admin_can_turn_it_on(client, admin):
     resp = await client.put("/api/settings", json={"hamdb_lookup_enabled": True}, headers=auth_headers(admin))
     assert resp.status_code == 200 and resp.json()["hamdb_lookup_enabled"] is True
+
+
+# ========== The weekly file (services/hamdb_file.py) ==========
+
+def packed_file(tmp_path, *rows, table="callsigns"):
+    """A gzipped file with HamDB's own table layout."""
+    path = tmp_path / "source.sqlite"
+    path.unlink(missing_ok=True)
+    db = sqlite3.connect(path)
+    db.execute(f"CREATE TABLE {table} (call TEXT PRIMARY KEY NOT NULL, fname TEXT, name TEXT, class TEXT, "
+               "status TEXT, city TEXT, state TEXT, country TEXT, grid TEXT, lat TEXT, lon TEXT) WITHOUT ROWID")
+    db.executemany(f"INSERT INTO {table} (call, fname, name, status, city, state, country) VALUES (?,?,?,?,?,?,?)", rows)
+    db.commit()
+    db.close()
+    return gzip.compress(path.read_bytes())
+
+
+W1AW_ROW = ("W1AW", "", "ARRL HQ OPERATORS CLUB", "A", "NEWINGTON", "CT", "United States")
+VE1_ROW = ("VE1AAA", "David Killam", "Cosman", "A", "HALIFAX", "NS", "Canada")
+
+
+@pytest.fixture()
+def site(monkeypatch):
+    """Stand in for downloads.hamdb.org; records what was fetched."""
+    state = {"file": b"", "sha": None, "fetched": []}
+
+    def _open(name, timeout):
+        state["fetched"].append(name)
+        if name == "manifest.json":
+            sha = state["sha"] or hashlib.sha256(state["file"]).hexdigest()
+            return io.BytesIO(json.dumps({"files": {"sqlite_gz": {"sha256": sha}}}).encode())
+        return io.BytesIO(state["file"])
+
+    monkeypatch.setattr(hamdb_file, "_open_url", _open)
+    return state
+
+
+def make_check_due():
+    os.utime(hamdb_file._stamp_path(), (0, 0))
+
+
+@pytest.mark.asyncio
+async def test_file_answers_first_and_the_live_site_only_for_what_it_lacks(site, tmp_path, fake_hamdb):
+    records, calls = fake_hamdb
+    records["N1ZZZ"] = PERSON_US
+    site["file"] = packed_file(tmp_path, W1AW_ROW, VE1_ROW)
+    assert await hamdb_file.refresh(True) is True
+
+    assert await hamdb.lookup_station("W1AW") == hamdb.StationDetails("ARRL HQ OPERATORS CLUB", "Newington, CT")
+    assert await hamdb.lookup_station("VE1AAA/M") == hamdb.StationDetails("David", None)
+    assert calls == []
+    assert (await hamdb.lookup_station("N1ZZZ")).name == "Pat"
+    assert calls == ["N1ZZZ"]
+
+
+@pytest.mark.asyncio
+async def test_checks_weekly_and_downloads_only_a_new_file(site, tmp_path):
+    site["file"] = packed_file(tmp_path, W1AW_ROW)
+    await hamdb_file.refresh(True)
+    site["fetched"].clear()
+
+    assert await hamdb_file.refresh(True) is False
+    assert site["fetched"] == []          # not due
+    make_check_due()
+    assert await hamdb_file.refresh(True) is False
+    assert site["fetched"] == ["manifest.json"]  # due, same file
+
+    site["file"] = packed_file(tmp_path, W1AW_ROW, VE1_ROW)
+    make_check_due()
+    assert await hamdb_file.refresh(True) is True
+    assert hamdb_file.find("VE1AAA")["addr2"] == "HALIFAX"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("problem", ["checksum", "layout", "too big"])
+async def test_a_bad_download_leaves_the_old_file_in_use(site, tmp_path, monkeypatch, problem):
+    site["file"] = packed_file(tmp_path, W1AW_ROW)
+    await hamdb_file.refresh(True)
+    make_check_due()
+    site["file"] = packed_file(tmp_path, VE1_ROW, table="renamed" if problem == "layout" else "callsigns")
+    if problem == "checksum":
+        site["sha"] = "0" * 64
+    if problem == "too big":
+        monkeypatch.setattr(hamdb_file, "MAX_UNPACKED_BYTES", 10)
+
+    assert await hamdb_file.refresh(True) is False
+    assert hamdb_file.find("W1AW") and not hamdb_file.find("VE1AAA")
+    assert sorted(p.name for p in hamdb_file.CACHE_DIR.iterdir()) == ["hamdb_lite.sha256", "hamdb_lite.sqlite"]
+    # Tried again at the next daily run, not in a week
+    site["fetched"].clear()
+    await hamdb_file.refresh(True)
+    assert "manifest.json" in site["fetched"]
+
+
+@pytest.mark.asyncio
+async def test_nothing_is_downloaded_while_the_lookup_is_off(site):
+    assert await hamdb_file.refresh(False) is False
+    assert site["fetched"] == [] and hamdb_file.find("W1AW") is None
+
+
+@pytest.mark.asyncio
+async def test_a_damaged_file_falls_back_to_the_live_site(fake_hamdb):
+    records, _ = fake_hamdb
+    records["W1AW"] = CLUB_US
+    hamdb_file.CACHE_DIR.mkdir(parents=True)
+    hamdb_file._db_path().write_bytes(b"not a database")
+    assert (await hamdb.lookup_station("W1AW")).location == "Newington, CT"
+
+
+@pytest.mark.asyncio
+async def test_the_daily_job_follows_the_admin_switch(db, site, tmp_path):
+    site["file"] = packed_file(tmp_path, W1AW_ROW)
+    assert await refresh_callbook_file(db) is False
+    assert site["fetched"] == []
+    await turn_on(db)
+    assert await refresh_callbook_file(db) is True

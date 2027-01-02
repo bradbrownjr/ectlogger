@@ -25,12 +25,13 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, Optional, Tuple
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import geoip
 from app.config import settings
-from app.models import AuditEvent, User
+from app.models import AppSettings, AuditEvent, User
+from app.services import hamdb_file
 
 AUDIT_RETENTION_DAYS = 3 * 365
 AUDIT_IP_RETENTION_DAYS = 365
@@ -178,9 +179,16 @@ async def prune_audit_events(db: AsyncSession, now: Optional[datetime] = None) -
     return deleted.rowcount or 0, blanked.rowcount or 0
 
 
+async def refresh_callbook_file(db: AsyncSession) -> bool:
+    """Update HamDB.org's callbook file, if an admin has the lookup turned on."""
+    lookup_on = await db.scalar(select(AppSettings.hamdb_lookup_enabled).limit(1))
+    return await hamdb_file.refresh(bool(lookup_on))
+
+
 class AuditPruneService:
     """Once a day in the web service: prune_audit_events, and refresh the
-    GeoIP file when it is a month old (geoip.refresh_database)."""
+    GeoIP file when it is a month old (geoip.refresh_database) and HamDB.org's
+    callbook file when it is a week old (services/hamdb_file.py)."""
 
     INTERVAL_SECONDS = 24 * 3600
 
@@ -217,6 +225,11 @@ class AuditPruneService:
                 await geoip.refresh_database()
             except Exception as exc:
                 logger.error("GEOIP", f"GeoIP refresh failed: {exc}")
+            try:
+                async with AsyncSessionLocal() as db:
+                    await refresh_callbook_file(db)
+            except Exception as exc:
+                logger.error("HAMDB", f"Callbook file refresh failed: {exc}")
             await asyncio.sleep(self.INTERVAL_SECONDS)
 
 
