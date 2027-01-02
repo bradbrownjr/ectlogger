@@ -38,6 +38,7 @@ import { useSiteCoverage } from '../hooks/useSiteCoverage';
 import SiteField, { netHasSites } from '../components/netview/SiteField';
 import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
 import { getCheckInActions, type LookupFilled } from '../components/netview/checkInActions';
+import LookupNotice from '../components/netview/LookupNotice';
 import { getCheckInStatusHelpers } from '../components/netview/checkInStatusHelpers';
 import { buildStaffRoleRank, compareCheckInsByRole } from '../components/netview/checkInSort';
 import { visibleStationRows } from '../utils/stationRows';
@@ -85,6 +86,7 @@ const NetPaneWindow: React.FC = () => {
   const { netId, paneType } = useParams<{ netId: string; paneType: string }>();
   const { user } = useAuth();
   const [toastMessage, setToastMessage] = useState('');
+  const [lookupMessage, setLookupMessage] = useState('');
   const [, setHighlightCheckIn] = useState(false);
   const [activeSpeakerId, setActiveSpeakerId] = useState<number | null>(null);
   const [bulkCheckInActive, setBulkCheckInActive] = useState(false);
@@ -450,7 +452,7 @@ const NetPaneWindow: React.FC = () => {
     netId, net, checkIns, netRoles: stationRoles, user, isOwner, isAdmin, owner,
     canManageCheckIns, userNetRole, ws,
     checkInForm, inlineEditingId, inlineEditValues, activeSpeakerId, inlineEditRowRef, lookupFilledRef,
-    setCheckInForm, setToastMessage, setInlineEditingId, setInlineEditFocusField,
+    setCheckInForm, setToastMessage, setLookupMessage, setInlineEditingId, setInlineEditFocusField,
     setInlineEditValues, setCheckIns, setActiveSpeakerId, setNet, setFilteredFrequencyIds,
     fetchCheckIns, fetchNetRoles, askDelete: deletePrompt.ask,
   });
@@ -662,6 +664,7 @@ const NetPaneWindow: React.FC = () => {
       )}
 
       {deletePrompt.dialog}
+      <LookupNotice message={lookupMessage} onClose={() => setLookupMessage('')} />
       <Snackbar open={toastMessage !== ''} autoHideDuration={6000} onClose={() => setToastMessage('')} message={toastMessage} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </Box>
   );

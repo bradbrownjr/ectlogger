@@ -43,6 +43,7 @@ function harness(initialRows: any[], overrides: any = {}) {
     lookupFilledRef: { current: {} },
     setCheckInForm: vi.fn(),
     setToastMessage: (m: string) => { toasts.push(m); },
+    setLookupMessage: () => {},
     setInlineEditingId: vi.fn(),
     setInlineEditFocusField: vi.fn(),
     setInlineEditValues: vi.fn(),
