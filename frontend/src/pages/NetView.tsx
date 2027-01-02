@@ -36,6 +36,7 @@ import { roleMatchesCheckIn } from '../utils/stationRoles';
 import { useSneakInHighlight } from '../components/netview/sneakInHighlight';
 import { STATUS_SELECT_MENU_PROPS } from '../components/netview/statusSelectMenuProps';
 import { getCheckInActions, type CheckInActions, type LookupFilled } from '../components/netview/checkInActions';
+import LookupNotice from '../components/netview/LookupNotice';
 import CheckInMobileList from '../components/netview/CheckInMobileList';
 import CheckInTable from '../components/netview/CheckInTable';
 import NetViewSidePanels from '../components/netview/NetViewSidePanels';
@@ -213,6 +214,7 @@ const NetView: React.FC = () => {
   const [selectedRole, setSelectedRole] = useState<string>('NCS');
   const [activeSpeakerId, setActiveSpeakerId] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string>('');
+  const [lookupMessage, setLookupMessage] = useState('');
   // Email log again (Reports menu, closed nets)
   const [resendLogOpen, setResendLogOpen] = useState(false);
   // Live presence signal from BulkCheckIn.tsx (see useNetWebSocket.ts's
@@ -1695,7 +1697,7 @@ const NetView: React.FC = () => {
       netId, net, checkIns, netRoles: stationRoles, user, isOwner, isAdmin, owner,
       canManageCheckIns, userNetRole, ws,
       checkInForm, inlineEditingId, inlineEditValues, activeSpeakerId, inlineEditRowRef, lookupFilledRef,
-      setCheckInForm, setToastMessage, setInlineEditingId, setInlineEditFocusField,
+      setCheckInForm, setToastMessage, setLookupMessage, setInlineEditingId, setInlineEditFocusField,
       setInlineEditValues, setCheckIns, setActiveSpeakerId, setNet, setFilteredFrequencyIds,
       fetchCheckIns, fetchNetRoles, askDelete: deletePrompt.ask,
     }),
@@ -3493,6 +3495,7 @@ const NetView: React.FC = () => {
         }
       />
 
+      <LookupNotice message={lookupMessage} onClose={() => setLookupMessage('')} />
       <Snackbar
         open={toastMessage !== ''}
         autoHideDuration={pendingArchive ? null : 6000}

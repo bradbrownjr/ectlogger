@@ -120,6 +120,7 @@ export interface CheckInActionsDeps {
 
   setCheckInForm: (value: any) => void;
   setToastMessage: (value: string) => void;
+  setLookupMessage: (value: string) => void;  // LookupNotice.tsx
   setInlineEditingId: (value: number | null) => void;
   setInlineEditFocusField: (value: string | null) => void;
   setInlineEditValues: (value: any) => void;
@@ -164,7 +165,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     netId, net, checkIns, netRoles, user, isOwner, isAdmin,
     canManageCheckIns, userNetRole, ws,
     checkInForm, inlineEditingId, inlineEditValues, activeSpeakerId, inlineEditRowRef, lookupFilledRef,
-    setCheckInForm, setToastMessage, setInlineEditingId, setInlineEditFocusField,
+    setCheckInForm, setToastMessage, setLookupMessage, setInlineEditingId, setInlineEditFocusField,
     setInlineEditValues, setCheckIns, setActiveSpeakerId, setNet, setFilteredFrequencyIds,
     fetchCheckIns, fetchNetRoles, askDelete,
   } = deps;
@@ -197,7 +198,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     const previous = lookupFilledRef.current;
     const { filled } = applyLookupFill(userData, fieldConfig, {}, previous);
     const message = hamDbMessage(userData, checkInForm, applyLookupFill(userData, fieldConfig, checkInForm || {}, previous).values);
-    if (message) setToastMessage(message);
+    if (message) setLookupMessage(message);
 
     setCheckInForm((prev: any) => ({
       ...prev,
@@ -616,7 +617,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     ));
     const merged = withInlineLookup(values, data, callsign);
     const message = hamDbMessage(data, values, merged);
-    if (message) setToastMessage(message);
+    if (message) setLookupMessage(message);
     return merged;
   };
 
