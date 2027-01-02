@@ -4,7 +4,7 @@ summary: Setting the backup passphrase, the schedule, and off-site copies, and c
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-29
+revised: 2027-01-01
 review_by: 2027-09-28
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/backups/
@@ -12,7 +12,7 @@ permalink: /docs/admins/backups/
 
 # Backups
 
-The **Backups** tab in the admin panel makes encrypted backups of the whole instance on a schedule, copies them to another server or to cloud storage, and shows whether recent ones worked. A backup holds everything needed to bring the instance back on a new server: the database (every net, check-in, chat message, user, and setting), every uploaded profile photo, chat image, and logo, and the server's configuration.
+The **Backups** tab in the admin panel makes encrypted backups of the whole instance on a schedule, copies them to another server or to cloud storage, and shows whether recent ones worked. A backup holds everything needed to bring the instance back on a new server: the database (every net, check-in, chat message, user, and setting), every uploaded profile photo, chat image, and logo, and the server's configuration. It leaves out two large files the server downloads again by itself: the one that turns an internet address into an approximate location for the activity log, and the HamDB.org callbook.
 
 Only admins see the tab. Restoring a backup is a job for whoever runs the server, and it happens at the command line, not here. [Backups for server operators](/docs/self-hosting/backups/) covers that side.
 

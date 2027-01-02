@@ -6,6 +6,7 @@ tar, encrypted to the instance's backup key (see keys.py). Inside:
     manifest.json               what is in it, with a SHA-256 per file
     database/ectlogger.db       SQLite snapshot   (or database/database.sql for PostgreSQL)
     data/...                    uploaded files: avatars, chat images, logos
+                                (not data/geoip, see _leave_out)
     config/backend.env          backend/.env  (SECRET_KEY, SMTP, ...)
     config/frontend.env         frontend/.env
 
@@ -86,6 +87,17 @@ def parse_backup_time(name: str) -> Optional[datetime]:
 
 # ========== BUILD ==========
 
+def _leave_out(folder: str, names: list[str]) -> set[str]:
+    """Skips data/geoip, the 125 MB address location file (app/geoip.py): the
+    server downloads it again about two minutes after a restore. Kept when
+    automatic downloads are off, since somebody put it there by hand."""
+    from app.config import settings  # lazy, as in _snapshot_database
+
+    if settings.geoip_auto_download and Path(folder) == paths.DATA_DIR:
+        return {"geoip"} & set(names)
+    return set()
+
+
 def build_backup(recipient: str, key_fingerprint: str, out_dir: Optional[Path] = None,
                  now: Optional[datetime] = None) -> BuiltBackup:
     """Snapshot the database and uploaded files into one encrypted file."""
@@ -100,7 +112,7 @@ def build_backup(recipient: str, key_fingerprint: str, out_dir: Optional[Path] =
 
         db_kind = _snapshot_database(tree / "database")
         if paths.DATA_DIR.is_dir():
-            shutil.copytree(paths.DATA_DIR, tree / "data", symlinks=False)
+            shutil.copytree(paths.DATA_DIR, tree / "data", symlinks=False, ignore=_leave_out)
         (tree / "config").mkdir()
         for name, source in paths.ENV_FILES.items():
             if source.is_file():

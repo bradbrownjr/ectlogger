@@ -182,6 +182,24 @@ def test_secret_key_that_cannot_open_two_factor_is_a_warning(instance, backup_ke
     assert archive.describe(result).startswith("Warning: ")
 
 
+@pytest.mark.parametrize("auto_download", [True, False])
+def test_location_file_is_left_out_when_the_server_can_download_it_again(
+        instance, backup_key, monkeypatch, auto_download):
+    monkeypatch.setattr(settings, "geoip_auto_download", auto_download)
+    (instance / "data" / "geoip").mkdir()
+    (instance / "data" / "geoip" / "dbip-city-lite.mmdb").write_bytes(b"locations")
+    # Only the top-level folder is skipped, never an upload that shares its name
+    (instance / "data" / "chat_images" / "geoip").mkdir()
+    (instance / "data" / "chat_images" / "geoip" / "b.jpg").write_bytes(b"jpeg")
+
+    built = archive.build_backup(backup_key.recipient, backup_key.fingerprint)
+    files = set(built.manifest["files"])
+    assert ("data/geoip/dbip-city-lite.mmdb" in files) is not auto_download
+    assert {"data/avatars/1.png", "data/chat_images/a.jpg", "data/chat_images/geoip/b.jpg"} <= files
+    result = archive.verify(built.path, keys.unwrap_identity(backup_key.wrapped_identity, PASS))
+    assert result.ok, result.problems
+
+
 def test_wrong_key_cannot_open_a_backup(instance, backup_key):
     built = archive.build_backup(backup_key.recipient, backup_key.fingerprint)
     stranger = keys.unwrap_identity(keys.generate_key("another long passphrase").wrapped_identity,
