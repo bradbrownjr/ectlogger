@@ -4,7 +4,7 @@ summary: What ECTLogger stores about you, who can see it, what leaves the instan
 kind: Explanation
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2027-01-01
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/PRIVACY/
@@ -16,7 +16,7 @@ ECTLogger is free, open-source net logging software built for Emergency Communic
 Teams and SKYWARN spotter nets. This page explains, in plain terms, what data an ECTLogger
 instance collects and why. It does not sell data, run ads, or share data with third parties
 beyond what's needed to run the service (email delivery, text messages you sign up for, and
-optionally Gravatar for avatars — see below).
+optionally Gravatar for avatars and HamDB.org for callsign lookup — see below).
 
 This policy describes the software's behavior. The operator of the specific ECTLogger
 instance you use (your ECT, ARES group, or SKYWARN coordinator) is the one who
@@ -96,11 +96,19 @@ image, your email address is hashed and sent to gravatar.com to look up an avata
 No other profile data is sent. Uploading your own avatar image, or your instance disabling
 Gravatar, stops this.
 
+## Callsign lookup
+
+If your instance has callsign lookup turned on, a callsign entered at check-in that has no
+saved name or location is sent to [HamDB.org](https://hamdb.org), a public callbook of
+license records. The instance's server makes the request, so HamDB.org doesn't see who
+asked or which net it was for. ECTLogger uses the first name and town it gets back, and
+discards the street address and coordinates.
+
 ## What we don't do
 
 ECTLogger has no advertising, no analytics or tracking scripts, and doesn't sell or share
 your data with third parties beyond the email delivery, the text messages you sign up for,
-and the optional Gravatar lookups described above.
+and the optional Gravatar and HamDB.org lookups described above.
 
 ## Your data, your control
 

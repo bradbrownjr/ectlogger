@@ -11,6 +11,7 @@ from app.routers import settings as app_settings_router
 from app.teams.library_seed import seed_library_references
 from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers, ical_feed, teams, tablet, email_blocks, texting, support
 from app.routers.teams_section_calendar import public_router as section_calendar_feed_router
+from app.services import hamdb
 from app.security import sanitize_html, get_client_ip, limiter
 from app.ncs_reminder_service import ncs_reminder_service
 from app.whats_new_service import whats_new_service
@@ -86,6 +87,7 @@ async def lifespan(_app: FastAPI):
         except Exception as exc:  # pragma: no cover - a database not yet upgraded has no table
             await db.rollback()
             print(f"Could not add the shared library references: {exc}")
+    await hamdb.warm_up()
     asyncio.create_task(_ws_heartbeat_loop())
     if _is_primary_process():
         # Only the primary process (port 8001) runs background services to

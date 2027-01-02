@@ -26,7 +26,6 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
-| [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
 | [Participation scoring](#participation-scoring) | Earn a point for each way you take part in a net, such as voice and digital, and see the totals across a schedule's nets. | Designing | — |
 | [Incident log and situational awareness feed](#incident-operations-log--situational-awareness-feed) | Log what you hear once, then get an ICS-214, a spreadsheet row, and a chat post from it. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
@@ -222,24 +221,6 @@ A net or schedule can already carry an audio stream link (Edit Net, Basic Info),
 **Open questions.** Where recordings are kept and for how long. Whether hamcast pushes to the relay over TLS (not written yet).
 
 **Docs:** Operators (listening to a net), Net managers (adding a stream link or a recording), Administrators (only if the relay is set up from the app).
-
-### QRZ Callsign Lookup
-
-**✨ Fill in a station's name and location from QRZ.com when it checks in** *(KC1JMH, 2026-12-05)*
-**Model:** Sonnet, with Opus review of how the key is stored.
-**Think:** think.
-**Docs:** admins (adding the QRZ key), net-managers (the lookup setting on a net or schedule), self-hosting (each instance brings its own key).
-
-**Blocked on QRZ's terms.** The lookup would run on one QRZ XML Logbook Data subscription, entered by the instance's admin, for every net that turns it on. Before building, confirm with QRZ that one subscription may serve lookups for a site with many users, or which licence that needs. QRZ refuses automated reads of its spec and data pages, so this has to be read by hand or asked by email.
-
-US and Canadian stations both use the app, so the lookup has to work outside the US. An FCC-only lookup is out of scope (see Out of Scope).
-
-- [ ] Admin settings: QRZ username and key, stored encrypted with the Fernet helper the two-factor secrets use, and never sent to the browser
-- [ ] A "Look up callsigns on QRZ" switch in the create and edit dialogs for nets and schedules, off by default. `build_net_from_template` copies it from schedule to net with no change there
-- [ ] Lookups fill empty fields only, and never overwrite what the station or net control typed
-- [ ] Results cached on the callsign's `Contact` record, so a callsign is looked up once rather than at every check-in
-- [ ] A failed or slow lookup never delays or blocks the check-in
-- [ ] Whatever attribution QRZ's terms ask for
 
 ### Net Report Builder and Coverage Statistics
 
@@ -632,6 +613,8 @@ Reconnect resilience also shipped separately: the net socket now reconnects inde
 
 **The offline-presence signal.** `backend/app/net_pause.py` already computes "no NCS present" and broadcasts `net_pause_change`, with a banner surface on the net view. Reuse that pattern rather than inventing a parallel one — but note the trigger differs: it keys off check-in *status*, not connectivity, so an NCS whose link drops still reads as present. The new signal should be driven by socket liveness, which `ConnectionManager` (`backend/app/main.py`) already observes when a WebSocket drops.
 
+**Callsign lookup without internet.** HamDB.org publishes its callbook as one weekly SQLite file: 39 MB to download, 125 MB unpacked, about 1.49 million callsigns with name, town and grid, and no street addresses (`https://downloads.hamdb.org/manifest.json`, checked 2027-01-01). Its terms allow an app to download or bundle it as long as HamDB.org is credited with a link and the data isn't sold. Put it behind `backend/app/services/hamdb.py::lookup_station`, which already keeps the source apart from the rest of the app. Compare the manifest's SHA-256 weekly and download only when it changes. A browser with no server to ask needs something smaller, such as the callsigns for one region.
+
 **Relationship to the TUI/packet client below:** that item also specifies offline command queuing and replay. The conflict rule and queue semantics should be designed once and shared, not solved twice with different answers.
 
 ### Native Desktop Client
@@ -702,7 +685,7 @@ Items that were raised but need clarification, reproduction steps, or a design d
 |---|---|
 | Disabling web self-check-in globally | Net managers can already configure this per-net if needed; a global kill switch is not warranted. |
 | Mobile station sort removal | Confirmed intentional and appreciated; making it optional (Milestone 1) is sufficient. |
-| FCC license lookup on check-in | US only, and the app serves Canadian stations too. See [QRZ Callsign Lookup](#qrz-callsign-lookup). (Brad, 2026-12-05) |
+| QRZ.com or FCC-only callsign lookup | QRZ needs a paid subscription whose terms may not cover a site with many users, and the FCC's records are US only. HamDB.org covers the US and Canada with no key. Profiles still link to QRZ.com. (Brad, 2027-01-01) |
 | RepeaterBook repeater search | Since 2026-03-03 its API is approval-only and paid for commercial use, and its policy names apps that re-serve repeater data to many users as unlikely to be approved. Repeaters stay entered by hand. (2026-12-05) |
 | Club management: dues, treasury, bylaws | Outside net and emergency communications, and free club tools already exist. (Brad, 2026-12-05) |
 

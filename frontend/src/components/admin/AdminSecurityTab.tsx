@@ -16,6 +16,7 @@ import {
   CircularProgress,
   TextField,
   Switch,
+  Link,
 } from '@mui/material';
 import SecurityIcon from '@mui/icons-material/Security';
 import ShieldIcon from '@mui/icons-material/Shield';
@@ -99,6 +100,10 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
   const [gravatarEnabled, setGravatarEnabled] = useState(true);
   const [gravatarSaving, setGravatarSaving] = useState(false);
 
+  // Callsign lookup: fill in new stations from HamDB.org.
+  const [hamdbEnabled, setHamdbEnabled] = useState(false);
+  const [hamdbSaving, setHamdbSaving] = useState(false);
+
   const fetchSecurityInfo = async () => {
     setSecurityLoading(true);
     try {
@@ -125,6 +130,7 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
         session_rolling_renewal: response.data.session_rolling_renewal ?? true,
       });
       setGravatarEnabled(response.data.gravatar_enabled ?? true);
+      setHamdbEnabled(response.data.hamdb_lookup_enabled ?? false);
       setAlertSettings({
         signin_alert_enabled: response.data.signin_alert_enabled ?? true,
         signin_alert_threshold: response.data.signin_alert_threshold ?? 5,
@@ -212,6 +218,20 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
     }
   };
 
+  const handleSaveHamdb = async (enabled: boolean) => {
+    setHamdbSaving(true);
+    setHamdbEnabled(enabled);
+    try {
+      await api.put('/settings', { hamdb_lookup_enabled: enabled });
+      showSnackbar(enabled ? 'HamDB.org lookup turned on' : 'HamDB.org lookup turned off', 'success');
+    } catch (error: any) {
+      setHamdbEnabled(!enabled); // revert so the switch reflects what is stored
+      showSnackbar(getErrorMessage(error, 'Failed to save the callsign lookup setting'), 'error');
+    } finally {
+      setHamdbSaving(false);
+    }
+  };
+
   return (
     <>
       {/* ========== SECURITY TAB ========== */}
@@ -263,6 +283,30 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
               checked={gravatarEnabled}
               disabled={gravatarSaving}
               onChange={(e) => handleSaveGravatar(e.target.checked)}
+            />
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* ========== CALLSIGN LOOKUP CARD ========== */}
+      <Card variant="outlined" sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>
+            Callsign Lookup
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ pr: 2 }}>
+              <Typography variant="body1">Look up new stations on HamDB.org</Typography>
+              <Typography variant="caption" color="textSecondary" component="div">
+                When a callsign has no saved name or town, this server asks{' '}
+                <Link href="https://hamdb.org" target="_blank" rel="noopener noreferrer">HamDB.org</Link>, a free callbook of public license records, and fills in what it finds. Only the callsign is sent. Street addresses are not kept or shown.
+              </Typography>
+            </Box>
+            <Switch
+              checked={hamdbEnabled}
+              disabled={hamdbSaving}
+              onChange={(e) => handleSaveHamdb(e.target.checked)}
+              slotProps={{ input: { 'aria-label': 'Look up new stations on HamDB.org' } }}
             />
           </Box>
         </CardContent>

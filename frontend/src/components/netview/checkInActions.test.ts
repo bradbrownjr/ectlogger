@@ -12,7 +12,7 @@ vi.mock('../../services/api', () => ({
   userApi: { lookupByCallsign: vi.fn() },
 }));
 
-import { applyLookupFill, getCheckInActions } from './checkInActions';
+import { applyLookupFill, getCheckInActions, hamDbMessage } from './checkInActions';
 import api, { callsignRoleApi, checkInApi, netBlockApi, userApi } from '../../services/api';
 
 // ========== TEST HARNESS ==========
@@ -254,6 +254,26 @@ describe('handleCallsignLookup', () => {
     await h.actions.handleCallsignLookup('N1BBB');
     expect(h.formNow()).toMatchObject({ name: 'Carol', location: 'Mobile on Route 302' });
   });
+
+  it('drops a late answer once the station is logged or another lookup has started', async () => {
+    const h = lookupHarness({ callsign: 'N1AAA', name: '', location: '', skywarn_number: '' });
+    let answer: (v: any) => void = () => {};
+    (userApi.lookupByCallsign as any).mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    const slow = h.actions.handleCallsignLookup('N1AAA');
+    found({ name: 'Carol', location: 'Windham, ME' });
+    await h.actions.handleCallsignLookup('N1BBB');
+    answer({ data: { name: 'Bob', location: 'Gray, ME' } });
+    await slow;
+    expect(h.formNow()).toMatchObject({ name: 'Carol', location: 'Windham, ME' });
+  });
+
+  it('names only what HamDB.org put in the form', () => {
+    const data = { name: 'Robert', location: 'Gray, ME', hamdb_fields: ['name', 'location'] };
+    const filled = { name: 'Robert', location: 'Gray, ME' };
+    expect(hamDbMessage(data, {}, filled)).toBe('Name and town from HamDB.org');
+    expect(hamDbMessage(data, { name: 'Bob' }, { ...filled, name: 'Bob' })).toBe('Town from HamDB.org');
+    expect(hamDbMessage({ ...data, hamdb_fields: [] }, {}, filled)).toBeNull();
+  });
 });
 
 // ========== INLINE SITE CORRECTION ==========
@@ -445,6 +465,25 @@ describe('inline callsign lookup', () => {
     h.actions.handleInlineBlur(callsignBlur);
     await settle();
     expect(h.valuesNow()).toMatchObject({ name: 'Bob', location: 'Gray, ME' });
+  });
+
+  it('does not replace a typed name with a licence record, but fills a blank town', async () => {
+    (userApi.lookupByCallsign as any).mockResolvedValue({ data: { name: 'Robert', location: 'Gray, ME', hamdb_fields: ['name', 'location'] } });
+    const h = inlineHarness({ name: 'Bob' }, { name: 'Bob' });
+    h.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(h.valuesNow()).toMatchObject({ name: 'Bob', location: 'Gray, ME' });
+  });
+
+  it("replaces what HamDB.org gave for the mistyped callsign", async () => {
+    const licence = (name: string, location: string) => ({ data: { name, location, hamdb_fields: ['name', 'location'] } });
+    (userApi.lookupByCallsign as any).mockResolvedValueOnce(licence('Wanda', 'Austin, TX'));
+    const h = inlineHarness({ name: 'Wanda', location: 'Austin, TX' }, { name: 'Wanda', location: 'Austin, TX' });
+    await h.actions.handleCallsignLookup('KC1RUG');
+    (userApi.lookupByCallsign as any).mockResolvedValueOnce(licence('Bruce', 'Limington, ME'));
+    h.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(h.valuesNow()).toMatchObject({ name: 'Bruce', location: 'Limington, ME' });
   });
 
   it('looks up on Enter in the callsign cell before saving', async () => {

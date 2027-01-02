@@ -18,7 +18,7 @@ import changelogData from '../changelog.json';
 import creditsData from '../credits.json';
 import { docsLink } from '../utils/docsLinks';
 import { SUPPORT_PAGE } from '../utils/support';
-import { supportApi } from '../services/api';
+import api, { supportApi } from '../services/api';
 
 interface AboutModalProps {
   open: boolean;
@@ -36,6 +36,16 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
     let active = true;
     supportApi.about().then(({ data }) => { if (active) setSupportOpen(data.open); }).catch(() => undefined);
     return () => { active = false; };
+  }, [open]);
+
+  // HamDB.org is credited while this site looks callsigns up there
+  // (Admin > Security). If this can't be read, there is no credit line.
+  const [usesHamDb, setUsesHamDb] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    api.get('/settings/theme')
+      .then((r) => setUsesHamDb(!!r.data?.hamdb_lookup_enabled))
+      .catch(() => {});
   }, [open]);
 
   return (
@@ -166,6 +176,15 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
               Jam3/nice-color-palettes
             </Link>
             {' '}(MIT, © Experience Monks).
+            {usesHamDb && (
+              <>
+                {' '}Callsign data from{' '}
+                <Link href="https://hamdb.org" target="_blank" rel="noopener noreferrer" underline="hover">
+                  HamDB.org
+                </Link>
+                .
+              </>
+            )}
           </Typography>
         </Box>
       </DialogContent>
