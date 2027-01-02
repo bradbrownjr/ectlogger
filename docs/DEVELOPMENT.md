@@ -2160,7 +2160,8 @@ would sign everybody out on deploy.
 
 `app/geoip.py` gives every event a `location` ("City, Region, CC") at write time from
 DB-IP's IP to City Lite `.mmdb` (CC BY 4.0, read with `maxminddb`). The lookup is
-local, so no address leaves the server. The file lives at `backend/data/geoip/`
+local, so no address leaves the server. Backups leave it out (`backup/archive.py::_leave_out`).
+The file lives at `backend/data/geoip/`
 (gitignored, `GEOIP_DB_PATH` overrides) and `AuditPruneService` refreshes it when it
 is over 32 days old, unless `GEOIP_AUTO_DOWNLOAD=false`. A missing file means blank
 locations, never an error. The license requires the "IP Geolocation by DB-IP" link
